@@ -2,7 +2,16 @@ import customtkinter as ctk
 
 from app.models.incident import IncidentStatus
 from app.services.monitoring_service import CameraStatus, MonitoringState
+from app.services.sync_service import SyncState
 from app.views.components import COLORS, PageView
+
+SYNC_COLORS = {
+    SyncState.NOT_PAIRED: COLORS["subtle"],
+    SyncState.CONNECTING: COLORS["warn"],
+    SyncState.ONLINE: COLORS["ok"],
+    SyncState.OFFLINE: COLORS["warn"],
+    SyncState.REVOKED: COLORS["danger"],
+}
 
 MONITORING_LABELS = {
     MonitoringState.STOPPED: ("Monitoring zatrzymany", COLORS["subtle"]),
@@ -30,11 +39,13 @@ class DashboardView(PageView):
             row=0, column=0, padx=20, pady=(18, 4), sticky="w"
         )
         self.user_label = ctk.CTkLabel(header, text="", text_color=COLORS["muted"])
-        self.user_label.grid(row=1, column=0, padx=20, pady=(0, 18), sticky="w")
+        self.user_label.grid(row=1, column=0, padx=20, pady=(0, 4), sticky="w")
+        self.sync_label = ctk.CTkLabel(header, text="", font=ctk.CTkFont(size=13))
+        self.sync_label.grid(row=2, column=0, padx=20, pady=(0, 18), sticky="w")
         ctk.CTkButton(
             header, text="Wyloguj", width=120, height=34, command=self.on_logout,
             fg_color=COLORS["neutral"], hover_color=COLORS["neutral_hover"],
-        ).grid(row=0, column=1, rowspan=2, padx=20)
+        ).grid(row=0, column=1, rowspan=3, padx=20)
 
         status_bar = ctk.CTkFrame(self, fg_color=COLORS["panel_alt"], corner_radius=12)
         status_bar.grid(row=1, column=0, columnspan=3, sticky="ew", padx=20, pady=(0, 6))
@@ -74,8 +85,10 @@ class DashboardView(PageView):
 
     def refresh(self):
         user = self.context.auth_service.current_user
+        credentials = self.context.connection.credentials
         if user is not None:
-            self.user_label.configure(text=f"Zalogowano: {user.full_name} ({user.role.label})")
+            family = f" · rodzina „{credentials.family_name}”, stacja „{credentials.device_name}”" if credentials else ""
+            self.user_label.configure(text=f"Zalogowano: {user.full_name} ({user.role.label}){family}")
         self.tick()
 
     def tick(self):
@@ -99,5 +112,13 @@ class DashboardView(PageView):
             text=f"Nowe incydenty: {new_count}",
             text_color=COLORS["danger"] if new_count else COLORS["ok"],
         )
+        sync = self.context.sync_service.status
+        text = sync.state.label
+        if sync.pending_incidents:
+            text += f" · zdarzenia czekające na wysłanie: {sync.pending_incidents}"
+        if sync.pending_changes:
+            text += f" · zmiany w kolejce: {sync.pending_changes}"
+        self.sync_label.configure(text=text, text_color=SYNC_COLORS[sync.state])
+
         if self.events_subtitle is not None:
             self.events_subtitle.configure(text=f"Incydenty i nagrania — nowe: {new_count}")

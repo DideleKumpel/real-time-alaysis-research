@@ -4,8 +4,9 @@ Moduł desktopowy systemu monitoringu (centrum zarządzania). Lokalnie analizuje
 wykrywa ruch, uruchamia YOLO (osoby i głowy), rozpoznaje twarze (DeepFace/Facenet) i zapisuje
 incydent z nagraniem, gdy pojawi się obca osoba albo osoba bez widocznej twarzy.
 
-Etap obecny: aplikacja działa samodzielnie (bez API) — dane w SQLite/JSON i plikach lokalnych.
-Kolejne etapy: serwer API, potem aplikacja mobilna.
+Etap obecny: stacja jest podłączona do **Guardian.API** — konta, rodziny i profile twarzy są na serwerze,
+a desktop wysyła incydenty z nagraniami i pobiera zmiany w bazie twarzy. Lokalna baza SQLite to cache
+(rozpoznawanie działa offline) i kolejka wysyłki. Kolejny etap: aplikacja mobilna.
 
 ## Uruchomienie
 
@@ -15,8 +16,37 @@ python main.py          # (run_mockup.py to alias)
 python -m pytest tests  # testy logiki bez ładowania modeli
 ```
 
-Przy pierwszym uruchomieniu zakładane jest konto administratora. Monitoring startuje razem
-z aplikacją (modele ładują się w tle ok. 10 s) i działa niezależnie od otwartego ekranu.
+Przy pierwszym uruchomieniu (brak `data/device.json`) startuje **kreator konfiguracji**:
+
+1. adres serwera (domyślnie `http://localhost:5138` — profil `http` Guardian.API) i sprawdzenie `GET /health`,
+2. logowanie albo założenie konta,
+3. wybór rodziny (wymagana rola Owner/Admin) albo utworzenie nowej,
+4. parowanie stacji — klucz `gdk_…` trafia do Menedżera poświadczeń Windows (`keyring`),
+5. import danych lokalnych: osoby ze „Znanych twarzy” → profile w API (osoba bez konta albo domownik
+   z kontem), zdjęcia wysyłane z istniejącymi wektorami; opcjonalnie historia zdarzeń.
+   Lokalne konta nie są przenoszone (hasła nie trafiają do serwera),
+6. wysłanie listy kamer i ustawień AI, start synchronizacji.
+
+Kolejne uruchomienia: logowanie kontem z API (członek rodziny stacji). Monitoring startuje razem
+z aplikacją (modele ładują się w tle ok. 10 s) i działa niezależnie od logowania i połączenia z serwerem.
+
+### Praca z API i tryb offline
+
+- **Dwie tożsamości:** klucz stacji (wątki w tle: incydenty, twarze, heartbeat, kamery, ustawienia)
+  i sesja użytkownika (JWT tylko w pamięci, odświeżany automatycznie) dla ekranów zarządzania.
+- **`SyncService`** (wątek w tle, pętla co 5 s): heartbeat co 60 s, wysyłka incydentów w etapach
+  metadane → nagranie → miniatura (każdy etap idempotentny dzięki UUID v7 nadawanemu lokalnie),
+  kolejka zmian `outbox` (kamery, ustawienia, status i usunięcie incydentu, usunięcie zdjęcia),
+  synchronizacja twarzy co 30 s (`face-sync`, 304 bez zmian).
+- **Bez połączenia** monitoring dalej nagrywa i rozpoznaje domowników; dane czekają lokalnie i są wysyłane
+  po powrocie serwera (backoff 2 s → 5 min). Odpowiedź 4xx odracza element o godzinę (bez zapętlania).
+- **Zdjęcia z API w stanie `Pending`** (np. z aplikacji mobilnej) stacja przetwarza tym samym potokiem
+  (YOLO → wycięcie głowy → DeepFace → warianty) i odsyła wynik; po zmianie modelu uzupełnia brakujące wektory.
+- **Odłączenie stacji** w API (`DELETE /families/{id}/devices/{deviceId}` albo wymiana klucza) → komunikat
+  i powrót do kreatora; dane lokalne zostają.
+- Stan połączenia i liczba elementów w kolejce są widoczne w panelu głównym, a stan wysyłki — przy każdym
+  zdarzeniu na ekranie „Zdarzenia”.
+- Migracja lokalnej bazy do schematu v3 zostawia kopię `data/guardian.db.v2.bak`.
 
 ## Struktura katalogów
 
@@ -31,6 +61,8 @@ Guardian.Desktop/
 │   ├── face_matcher.py         # odległość kosinusowa do bazy znanych osób
 │   └── pipeline.py             # ruch → YOLO → twarze → werdykt (per kamera)
 ├── app/
+│   ├── api/                    # klient Guardian.API: client, session (JWT), device (klucz stacji),
+│   │                           #   credentials (keyring), connection, dto, errors
 │   ├── bootstrap.py            # składanie zależności (AppContext)
 │   ├── config/settings.py      # wszystkie progi i ścieżki
 │   ├── models/                 # Camera, Incident, Person/FaceSample, User
@@ -40,10 +72,14 @@ Guardian.Desktop/
 │   │   ├── event_tracker.py       # klatki → zdarzenie → decyzja: zgłosić / zignorować
 │   │   ├── clip_recorder.py       # nagrania z buforem sprzed zdarzenia
 │   │   ├── incident_service.py    # zapis incydentu + miniatura
-│   │   ├── alert_service.py       # powiadomienia (teraz w UI, później przez API)
-│   │   ├── face_service.py        # baza znanych twarzy
-│   │   ├── auth_service.py        # logowanie, hasła PBKDF2
-│   │   ├── user_service.py        # członkowie rodziny i role
+│   │   ├── alert_service.py       # powiadomienie w oknie (telefony powiadamia API)
+│   │   ├── face_service.py        # lokalny cache bazy twarzy + dodawanie zdjęć
+│   │   ├── family_face_service.py # profile twarzy w API (osoba bez konta / domownik)
+│   │   ├── face_sync.py           # migawka z API → cache, wysyłka i przetwarzanie zdjęć
+│   │   ├── sync_service.py        # wątek synchronizacji (incydenty, outbox, twarze, heartbeat)
+│   │   ├── setup_service.py       # kreator: serwer, konto, rodzina, parowanie, import
+│   │   ├── auth_service.py        # logowanie kontem z API, rola w rodzinie stacji
+│   │   ├── user_service.py        # członkowie rodziny i zaproszenia (API)
 │   │   └── camera_service.py      # rejestr kamer
 │   ├── renderers/overlay.py    # rysowanie wyników AI na klatce
 │   ├── utils/
@@ -66,6 +102,7 @@ Guardian.Desktop/
    - wszystkie widoczne osoby rozpoznane jako domownicy → zdarzenie ignorowane, nagranie usuwane,
    - osoba bez twarzy w ≥ 3 klatkach → incydent „Osoba bez widocznej twarzy”.
 6. Incydent (nagranie H.264, miniatura, metadane) trafia do SQLite, a `AlertService` pokazuje alert.
+   `SyncService` wysyła go do API, które powiadamia domowników.
    Na ekranie „Zdarzenia” można odtworzyć nagranie i oznaczyć zdarzenie (potwierdzone / fałszywy alarm).
 
 ## Ustawienia AI (ekran „Ustawienia”, zapis w `data/app_settings.json`)
@@ -91,9 +128,3 @@ Test (19.10.2026; 6 zdjęć domownika z kamery 1, 12 klatek z kamery 0, 298 obcy
 
 Zysk daje głównie wariant niskiej rozdzielczości; ArcFace wymaga wyrównanej twarzy, więc nie działa
 na wycinkach głowy z YOLO.
-
-## Przygotowanie pod API
-
-Serwisy korzystają z interfejsów repozytoriów (`app/repositories/*` — `Protocol`). W etapie API
-wystarczy dodać implementacje klienckie (np. `ApiIncidentRepository`) i podmienić je w `bootstrap.py`;
-pole `Incident.synced` służy jako kolejka wysyłki nagrań na serwer.

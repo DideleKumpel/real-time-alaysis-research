@@ -3,7 +3,7 @@ import customtkinter as ctk
 from app.config import settings as config
 from app.config.sensitivity import SENSITIVITY_PROFILES, get_profile
 from app.models.app_settings import AiSettings
-from app.services.auth_service import AuthService
+from app.services.auth_service import ApiAuthService as AuthService
 from app.services.monitoring_service import MonitoringService, MonitoringState
 from app.services.settings_service import SettingsService
 from app.views.components import COLORS, PageView, build_back_footer, build_header, run_in_background

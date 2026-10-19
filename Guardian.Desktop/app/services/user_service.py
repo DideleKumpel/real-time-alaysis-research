@@ -1,71 +1,70 @@
 from __future__ import annotations
 
-from app.models.user import User, UserRole
-from app.repositories.user_repository import UserRepository
-from app.services.auth_service import AuthError, AuthService, build_user
+from app.api.connection import ApiConnection
+from app.models.user import Invitation, Member, UserRole
+from app.services.auth_service import ApiAuthService, AuthError, api_call
 from core.logger import get_logger
 
 logger = get_logger(__name__)
 
+INVITATION_DAYS = 7
 
-class UserService:
-    """Zarządzanie członkami rodziny (operacje zmieniające wymagają administratora)."""
 
-    def __init__(self, users: UserRepository, auth: AuthService):
-        self.users = users
+class ApiUserService:
+    """Członkowie rodziny stacji i zaproszenia — dane z API (wymaga połączenia).
+
+    Wszystkie metody wykonują żądania sieciowe, więc widoki wołają je w tle.
+    Uprawnienia sprawdza API; tutaj tylko szybka kontrola, żeby nie wysyłać zbędnych żądań.
+    """
+
+    def __init__(self, connection: ApiConnection, auth: ApiAuthService):
+        self.connection = connection
         self.auth = auth
 
-    def list_users(self) -> list[User]:
-        return self.users.list()
-
-    def add_member(
-        self, login: str, email: str, first_name: str, last_name: str, password: str, role: UserRole = UserRole.MEMBER
-    ) -> User:
-        self.auth.require_admin()
-        if self.users.get_by_login(login.strip()) is not None:
-            raise AuthError("Użytkownik o tym loginie już istnieje.")
-        user = self.users.add(build_user(login, email, first_name, last_name, password, role))
-        logger.info("Dodano użytkownika %s (%s)", user.login, user.role.value)
-        return user
-
-    def set_role(self, user_id: int, role: UserRole) -> User:
-        self.auth.require_admin()
-        user = self._get(user_id)
-        if user.role is UserRole.ADMIN and role is not UserRole.ADMIN:
-            self._ensure_not_last_admin(user)
-        user.role = role
-        self.users.update(user)
-        if self.auth.current_user is not None and self.auth.current_user.id == user.id:
-            self.auth.current_user = user  # sesja od razu widzi zmianę uprawnień
-        return user
-
-    def set_active(self, user_id: int, active: bool) -> User:
-        current = self.auth.require_admin()
-        user = self._get(user_id)
-        if not active and user.id == current.id:
-            raise AuthError("Nie możesz dezaktywować własnego konta.")
-        if not active and user.is_admin:
-            self._ensure_not_last_admin(user)
-        user.is_active = active
-        self.users.update(user)
-        return user
-
-    def delete_user(self, user_id: int) -> None:
-        current = self.auth.require_admin()
-        user = self._get(user_id)
-        if user.id == current.id:
-            raise AuthError("Nie możesz usunąć własnego konta.")
-        if user.is_admin:
-            self._ensure_not_last_admin(user)
-        self.users.delete(user_id)
-        logger.info("Usunięto użytkownika %s", user.login)
-
-    def _get(self, user_id: int) -> User:
-        user = self.users.get(user_id)
+    @property
+    def _family_id(self) -> str:
+        user = self.auth.current_user
         if user is None:
-            raise AuthError("Użytkownik nie istnieje.")
-        return user
+            raise AuthError("Zaloguj się ponownie.")
+        return user.family_id
 
-    def _ensure_not_last_admin(self, user: User) -> None:
-        if user.is_active and self.users.count_admins() <= 1:
-            raise AuthError("W systemie musi pozostać co najmniej jeden aktywny administrator.")
+    def list_members(self) -> list[Member]:
+        members = api_call(lambda: self.connection.session.list_members(self._family_id))
+        return sorted(members, key=lambda m: (list(UserRole).index(m.role), m.last_name.lower(), m.first_name.lower()))
+
+    def add_member(self, email: str, first_name: str, last_name: str, password: str, role: UserRole = UserRole.MEMBER) -> Member:
+        """Administrator zakłada konto domownikowi. Istniejące konto → zaproszenie."""
+        self.auth.require_admin()
+        if not all(value.strip() for value in (email, first_name, last_name, password)):
+            raise AuthError("Wypełnij wszystkie pola.")
+        member = api_call(lambda: self.connection.session.create_member(
+            self._family_id, email.strip(), first_name.strip(), last_name.strip(), password, role))
+        logger.info("Dodano członka rodziny %s (%s)", member.email, member.role.value)
+        return member
+
+    def set_role(self, user_id: str, role: UserRole) -> Member:
+        self.auth.require_admin()
+        member = api_call(lambda: self.connection.session.set_member_role(self._family_id, user_id, role))
+        current = self.auth.current_user
+        if current is not None and current.id == user_id:
+            current.role = role  # sesja od razu widzi zmianę uprawnień
+        return member
+
+    def remove_member(self, user_id: str) -> None:
+        current = self.auth.require_admin()
+        if current.id == user_id:
+            raise AuthError("Nie możesz usunąć z rodziny własnego konta.")
+        api_call(lambda: self.connection.session.remove_member(self._family_id, user_id))
+
+    def list_invitations(self) -> list[Invitation]:
+        self.auth.require_admin()
+        return api_call(lambda: self.connection.session.list_invitations(self._family_id))
+
+    def create_invitation(self, role: UserRole, email: str | None = None) -> Invitation:
+        self.auth.require_admin()
+        return api_call(lambda: self.connection.session.create_invitation(
+            self._family_id, role, (email or "").strip() or None, INVITATION_DAYS))
+
+    def revoke_invitation(self, invitation_id: str) -> None:
+        self.auth.require_admin()
+        api_call(lambda: self.connection.session.revoke_invitation(self._family_id, invitation_id))

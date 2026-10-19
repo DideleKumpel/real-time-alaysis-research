@@ -19,9 +19,23 @@ FACES_DIR = DATA_DIR / "faces"
 LOGS_DIR = DATA_DIR / "logs"
 LEGACY_FACE_DB_PATH = DATA_DIR / "face_database.pkl"
 APP_SETTINGS_PATH = DATA_DIR / "app_settings.json"   # ustawienia AI zmieniane z poziomu aplikacji
+DEVICE_CREDENTIALS_PATH = DATA_DIR / "device.json"    # parowanie z API (klucz stacji w Menedżerze poświadczeń)
 MODELS_DIR = APP_ROOT / "models"
 TRAINED_YOLO_DIR = PROJECT_ROOT / "models" / "YOLO"   # modele z części badawczej (runs/*/weights/best.pt)
 YOLO_COMPARISON_CSV = TRAINED_YOLO_DIR / "comperason" / "tabela_zbiorcza.csv"
+
+# --- Guardian.API ---------------------------------------------------------------
+APP_VERSION = "2.0.0"
+# Domyślny adres w kreatorze (profil "http" z Guardian.API/Properties/launchSettings.json).
+# W środowisku produkcyjnym używaj https://; certyfikat deweloperski .NET nie jest zaufany dla Pythona.
+API_DEFAULT_URL = "http://localhost:5138"
+API_CONNECT_TIMEOUT = 5.0
+API_TIMEOUT = 30.0
+API_UPLOAD_TIMEOUT = 60.0
+API_VERIFY_TLS = True
+SYNC_LOOP_SECONDS = 5.0
+SYNC_HEARTBEAT_SECONDS = 60.0
+SYNC_FACES_SECONDS = 30.0
 
 # --- Kamery -------------------------------------------------------------------
 CAPTURE_WIDTH = 1280

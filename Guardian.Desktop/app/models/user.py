@@ -1,28 +1,36 @@
-from dataclasses import dataclass, field
+"""Konta pochodzą z Guardian.API — desktop nie przechowuje haseł ani kont lokalnie."""
+
+from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
 
 class UserRole(str, Enum):
-    ADMIN = "admin"    # zarządza kamerami i rodziną
-    MEMBER = "member"  # członek rodziny — dostaje alerty, przegląda zdarzenia
+    """Rola w rodzinie (wartości jak w API)."""
+
+    OWNER = "Owner"    # właściciel rodziny
+    ADMIN = "Admin"    # zarządza kamerami, domownikami i twarzami
+    MEMBER = "Member"  # dostaje alerty, przegląda zdarzenia
 
     @property
     def label(self) -> str:
-        return {"admin": "Administrator", "member": "Członek rodziny"}[self.value]
+        return {"Owner": "Właściciel", "Admin": "Administrator", "Member": "Członek rodziny"}[self.value]
+
+    @property
+    def is_admin(self) -> bool:
+        return self is not UserRole.MEMBER
 
 
 @dataclass
 class User:
-    id: int | None
-    login: str
+    """Zalogowany użytkownik i jego rola w rodzinie tej stacji."""
+
+    id: str
     email: str
     first_name: str
     last_name: str
-    role: UserRole = UserRole.MEMBER
-    is_active: bool = True
-    created_at: datetime = field(default_factory=datetime.now)
-    password_hash: str = field(default="", repr=False)
+    role: UserRole
+    family_id: str
 
     @property
     def full_name(self) -> str:
@@ -30,4 +38,29 @@ class User:
 
     @property
     def is_admin(self) -> bool:
-        return self.role is UserRole.ADMIN
+        return self.role.is_admin
+
+
+@dataclass
+class Member:
+    user_id: str
+    email: str
+    first_name: str
+    last_name: str
+    role: UserRole
+    joined_at: datetime | None = None
+    notifications_enabled: bool = True
+    has_face_profile: bool = False
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+
+
+@dataclass
+class Invitation:
+    id: str
+    code: str
+    role: UserRole
+    email: str | None
+    expires_at: datetime | None
