@@ -6,3 +6,6 @@ numpy
 customtkinter
 pillow
 pytest
+httpx
+keyring
+respx

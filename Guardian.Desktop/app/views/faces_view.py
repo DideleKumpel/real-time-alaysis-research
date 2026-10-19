@@ -2,12 +2,15 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
-from app.models.person import Person
+from app.models.person import FaceSample, Person, PersonKind, SampleStatus
+from app.models.user import Member
 from app.renderers.overlay import draw_analysis
+from app.services.auth_service import ApiAuthService, AuthError
 from app.services.camera_service import CameraService
 from app.services.face_service import FaceEnrollmentError, FaceService
+from app.services.family_face_service import FamilyFaceService
 from app.services.monitoring_service import MonitoringService
-from app.services.user_service import UserService
+from app.services.user_service import ApiUserService
 from app.views.components import (
     COLORS,
     PageView,
@@ -23,11 +26,17 @@ from app.views.components import (
 PREVIEW_SIZE = (448, 252)
 SAMPLE_SIZE = (96, 96)
 SAMPLES_PER_ROW = 5
-NO_USER = "(bez powiązania)"
+MODE_FAMILY = "Osoba bez konta"
+MODE_MEMBER = "Domownik z kontem"
+NO_MEMBERS = "(brak domowników bez profilu)"
 
 
 class FacesView(PageView):
-    """Baza znanych twarzy (domowników), których pojawienie się system ignoruje."""
+    """Baza znanych twarzy (domowników), których pojawienie się system ignoruje.
+
+    Osoby są profilami twarzy w API (wymagają połączenia); zdjęcia działają od razu lokalnie
+    i są wysyłane w tle.
+    """
 
     tick_interval_ms = 100
 
@@ -36,17 +45,21 @@ class FacesView(PageView):
         parent,
         on_back,
         face_service: FaceService,
-        user_service: UserService,
+        family_faces: FamilyFaceService,
+        user_service: ApiUserService,
+        auth_service: ApiAuthService,
         camera_service: CameraService,
         monitoring: MonitoringService,
     ):
         super().__init__(parent)
         self.face_service = face_service
+        self.family_faces = family_faces
         self.user_service = user_service
+        self.auth_service = auth_service
         self.camera_service = camera_service
         self.monitoring = monitoring
         self.selected_person: Person | None = None
-        self._user_choices: dict[str, int | None] = {}
+        self._member_choices: dict[str, Member] = {}
         self._camera_choices: dict[str, str] = {}
         self._busy = False
 
@@ -78,16 +91,19 @@ class FacesView(PageView):
         self.persons_list = ctk.CTkScrollableFrame(left, fg_color=COLORS["panel_alt"], width=280)
         self.persons_list.grid(row=1, column=0, padx=12, pady=4, sticky="nsew")
 
-        form = ctk.CTkFrame(left, fg_color="transparent")
-        form.grid(row=2, column=0, padx=12, pady=(8, 14), sticky="ew")
-        form.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(form, text="Nowa osoba", text_color=COLORS["muted"]).grid(row=0, column=0, sticky="w")
-        self.name_entry = ctk.CTkEntry(form, placeholder_text="Imię, np. Anna")
-        self.name_entry.grid(row=1, column=0, sticky="ew", pady=4)
+        self.form = ctk.CTkFrame(left, fg_color="transparent")
+        self.form.grid(row=2, column=0, padx=12, pady=(8, 14), sticky="ew")
+        self.form.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(self.form, text="Nowa osoba", text_color=COLORS["muted"]).grid(row=0, column=0, sticky="w")
+        self.mode = ctk.CTkSegmentedButton(self.form, values=[MODE_FAMILY, MODE_MEMBER], command=self._switch_mode)
+        self.mode.set(MODE_FAMILY)
+        self.mode.grid(row=1, column=0, sticky="ew", pady=4)
+        self.name_entry = ctk.CTkEntry(self.form, placeholder_text="Imię, np. Babcia Anna")
+        self.name_entry.grid(row=2, column=0, sticky="ew", pady=4)
         self.name_entry.bind("<Return>", lambda event: self._add_person())
-        self.user_menu = ctk.CTkOptionMenu(form, values=[NO_USER])
-        self.user_menu.grid(row=2, column=0, sticky="ew", pady=4)
-        action_button(form, "Dodaj osobę", self._add_person, "#16a34a", width=280).grid(row=3, column=0, sticky="ew", pady=4)
+        self.member_menu = ctk.CTkOptionMenu(self.form, values=[NO_MEMBERS])
+        self.add_person_button = action_button(self.form, "Dodaj osobę", self._add_person, "#16a34a", width=280)
+        self.add_person_button.grid(row=3, column=0, sticky="ew", pady=4)
 
     def _build_details(self, parent):
         right = ctk.CTkFrame(parent, fg_color=COLORS["panel"], corner_radius=16)
@@ -127,13 +143,11 @@ class FacesView(PageView):
 
     # --- odświeżanie ------------------------------------------------------------
 
-    def refresh(self):
-        users = self.user_service.list_users()
-        self._user_choices = {NO_USER: None}
-        self._user_choices.update({f"{u.full_name} ({u.login})": u.id for u in users})
-        self.user_menu.configure(values=list(self._user_choices))
-        self.user_menu.set(NO_USER)
+    def _is_admin(self) -> bool:
+        user = self.auth_service.current_user
+        return user is not None and user.is_admin
 
+    def refresh(self):
         cameras = self.camera_service.list_cameras()
         self._camera_choices = {camera.name: camera.id for camera in cameras}
         values = list(self._camera_choices) or ["—"]
@@ -141,7 +155,34 @@ class FacesView(PageView):
         if self.camera_menu.get() not in values:
             self.camera_menu.set(values[0])
 
+        if self._is_admin():
+            self.form.grid()
+            self._load_members()
+        else:
+            self.form.grid_remove()
+            self._set_status("Podgląd — osoby i zdjęcia może dodawać tylko administrator.")
         self._refresh_person_list()
+
+    def _load_members(self):
+        """Domownicy z kontem, którzy nie mają jeszcze profilu twarzy (z API, w tle)."""
+        def done(members, error):
+            if error is not None:
+                self._member_choices = {}
+            else:
+                self._member_choices = {f"{m.full_name} ({m.email})": m for m in members if not m.has_face_profile}
+            values = list(self._member_choices) or [NO_MEMBERS]
+            self.member_menu.configure(values=values)
+            self.member_menu.set(values[0])
+
+        run_in_background(self, self.user_service.list_members, done)
+
+    def _switch_mode(self, mode: str):
+        if mode == MODE_MEMBER:
+            self.name_entry.grid_remove()
+            self.member_menu.grid(row=2, column=0, sticky="ew", pady=4)
+        else:
+            self.member_menu.grid_remove()
+            self.name_entry.grid()
 
     def _refresh_person_list(self):
         for child in self.persons_list.winfo_children():
@@ -157,9 +198,11 @@ class FacesView(PageView):
 
         for person in persons:
             selected = self.selected_person is not None and person.id == self.selected_person.id
+            badge = " 👤" if person.kind is PersonKind.USER else ""
+            local = " · tylko lokalnie" if person.remote_id is None else ""
             ctk.CTkButton(
                 self.persons_list,
-                text=f"{person.name}   ·   zdjęć: {person.sample_count}",
+                text=f"{person.name}{badge}   ·   zdjęć: {person.sample_count}{local}",
                 anchor="w",
                 height=34,
                 fg_color=COLORS["primary"] if selected else COLORS["panel"],
@@ -175,29 +218,45 @@ class FacesView(PageView):
             child.destroy()
 
         person = self.selected_person
-        enabled = "normal" if person is not None and not self._busy else "disabled"
+        editable = person is not None and not self._busy and self._is_admin()
         for button in (self.capture_button, self.files_button, self.delete_person_button):
-            button.configure(state=enabled)
+            button.configure(state="normal" if editable else "disabled")
+        self.add_person_button.configure(state="disabled" if self._busy else "normal")
 
         if person is None:
             self.person_title.configure(text="Wybierz osobę z listy")
             self.person_info.configure(text="")
             return
 
-        linked = next((label for label, uid in self._user_choices.items() if uid == person.user_id and uid is not None), None)
+        kind = "domownik z kontem" if person.kind is PersonKind.USER else "osoba bez konta"
         self.person_title.configure(text=person.name)
         self.person_info.configure(
-            text=f"Zdjęć: {person.sample_count}" + (f" · konto: {linked}" if linked else "")
+            text=f"{kind} · zdjęć przyjętych: {person.sample_count}"
             + (" · dodaj zdjęcie, inaczej osoba nie będzie rozpoznawana" if person.sample_count == 0 else "")
         )
 
         for index, sample in enumerate(self.face_service.list_samples(person.id)):
-            cell = ctk.CTkFrame(self.samples_frame, fg_color=COLORS["panel"], corner_radius=10)
-            cell.grid(row=index // SAMPLES_PER_ROW, column=index % SAMPLES_PER_ROW, padx=6, pady=6)
-            image = image_file_to_ctk_image(sample.image_path, SAMPLE_SIZE)
-            ctk.CTkLabel(cell, text="" if image else sample.source, image=image, width=SAMPLE_SIZE[0], height=SAMPLE_SIZE[1],
-                         text_color=COLORS["subtle"]).pack(padx=6, pady=(6, 2))
-            action_button(cell, "Usuń", lambda s=sample.id: self._delete_sample(s), COLORS["danger"], width=SAMPLE_SIZE[0]).pack(padx=6, pady=(0, 6))
+            self._build_sample(index, sample)
+
+    def _build_sample(self, index: int, sample: FaceSample):
+        cell = ctk.CTkFrame(self.samples_frame, fg_color=COLORS["panel"], corner_radius=10)
+        cell.grid(row=index // SAMPLES_PER_ROW, column=index % SAMPLES_PER_ROW, padx=6, pady=6)
+        image = image_file_to_ctk_image(sample.image_path, SAMPLE_SIZE)
+        ctk.CTkLabel(cell, text="" if image else sample.source, image=image, width=SAMPLE_SIZE[0], height=SAMPLE_SIZE[1],
+                     text_color=COLORS["subtle"]).pack(padx=6, pady=(6, 2))
+
+        if sample.status is SampleStatus.REJECTED:
+            note, color = f"odrzucone: {sample.rejection_reason or ''}", COLORS["danger_text"]
+        elif sample.status is SampleStatus.PENDING:
+            note, color = "oczekuje na analizę", COLORS["warn"]
+        elif not sample.synced:
+            note, color = "czeka na wysłanie", COLORS["subtle"]
+        else:
+            note, color = "", COLORS["subtle"]
+        if note:
+            ctk.CTkLabel(cell, text=note, text_color=color, wraplength=SAMPLE_SIZE[0], font=ctk.CTkFont(size=11)).pack(padx=6)
+        if self._is_admin():
+            action_button(cell, "Usuń", lambda s=sample.id: self._delete_sample(s), COLORS["danger"], width=SAMPLE_SIZE[0]).pack(padx=6, pady=(2, 6))
 
     def tick(self):
         camera_id = self._camera_choices.get(self.camera_menu.get())
@@ -220,25 +279,35 @@ class FacesView(PageView):
         self._refresh_person_list()
 
     def _add_person(self):
-        try:
-            person = self.face_service.create_person(self.name_entry.get(), self._user_choices.get(self.user_menu.get()))
-        except FaceEnrollmentError as exc:
-            self._set_status(str(exc), error=True)
-            return
-        self.name_entry.delete(0, "end")
-        self.user_menu.set(NO_USER)
-        self.selected_person = person
-        self._set_status(f"Dodano osobę {person.name}. Teraz dodaj zdjęcia twarzy.")
-        self._refresh_person_list()
+        if self.mode.get() == MODE_MEMBER:
+            member = self._member_choices.get(self.member_menu.get())
+            if member is None:
+                self._set_status("Wszyscy domownicy z kontem mają już profil twarzy (albo brak połączenia).", error=True)
+                return
+            task = lambda: self.family_faces.create_member_person(member)
+        else:
+            name = self.name_entry.get()
+            task = lambda: self.family_faces.create_family_person(name)
+
+        def describe(person):
+            self.name_entry.delete(0, "end")
+            self.selected_person = person
+            if self.mode.get() == MODE_MEMBER:
+                self._load_members()
+            return f"Dodano osobę {person.name}. Teraz dodaj zdjęcia twarzy."
+
+        self._run(task, describe, "Tworzenie profilu na serwerze…")
 
     def _delete_person(self):
         person = self.selected_person
         if person is None or not messagebox.askyesno("Usuń osobę", f"Usunąć „{person.name}” i wszystkie zdjęcia twarzy?", parent=self):
             return
-        self.face_service.delete_person(person.id)
-        self.selected_person = None
-        self._set_status(f"Usunięto osobę {person.name}.")
-        self._refresh_person_list()
+
+        def describe(_):
+            self.selected_person = None
+            return f"Usunięto osobę {person.name}."
+
+        self._run(lambda: self.family_faces.delete_person(person), describe, "Usuwanie…")
 
     def _delete_sample(self, sample_id: int):
         self.face_service.delete_sample(sample_id)
@@ -271,15 +340,15 @@ class FacesView(PageView):
 
         self._run(lambda: self.face_service.add_samples_from_files(person.id, paths), describe)
 
-    def _run(self, task, describe):
-        """Embedding liczony jest w tle, żeby nie blokować okna."""
+    def _run(self, task, describe, busy_text: str = "Analiza twarzy…"):
+        """Analiza twarzy i wywołania API działają w tle, żeby nie blokować okna."""
         self._busy = True
-        self._set_status("Analiza twarzy…")
+        self._set_status(busy_text)
         self._refresh_details()
 
         def done(result, error):
             self._busy = False
-            if isinstance(error, FaceEnrollmentError):
+            if isinstance(error, (FaceEnrollmentError, AuthError)):
                 self._set_status(str(error), error=True)
             elif error is not None:
                 self._set_status(f"Nieoczekiwany błąd: {error}", error=True)

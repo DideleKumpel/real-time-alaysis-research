@@ -2,7 +2,7 @@ from tkinter import messagebox
 
 import customtkinter as ctk
 
-from app.services.auth_service import AuthService
+from app.services.auth_service import ApiAuthService as AuthService
 from app.services.camera_service import CameraService
 from app.services.monitoring_service import CameraStatus, MonitoringService
 from app.views.components import COLORS, PageView, build_back_footer, build_header

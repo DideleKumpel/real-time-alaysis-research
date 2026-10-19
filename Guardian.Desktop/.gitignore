@@ -11,3 +11,7 @@ data/faces/
 data/logs/
 data/face_database.pkl*
 tmp_recordings/
+
+# Parowanie z Guardian.API (klucz stacji jest w Menedżerze poświadczeń Windows) i kopie bazy przed migracją
+data/device.json
+data/guardian.db.v*.bak

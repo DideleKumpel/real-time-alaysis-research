@@ -3,7 +3,8 @@ from tkinter import messagebox
 
 import customtkinter as ctk
 
-from app.models.incident import Incident, IncidentStatus
+from app.models.incident import Incident, IncidentStatus, UploadState
+from app.services.auth_service import ApiAuthService
 from app.services.incident_service import IncidentService
 from app.utils.system_utils import open_path, reveal_in_folder
 from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, image_file_to_ctk_image
@@ -17,6 +18,14 @@ FILTERS = {
     "Fałszywe alarmy": IncidentStatus.FALSE_ALARM,
 }
 
+UPLOAD_LABELS = {
+    UploadState.LOCAL: ("● tylko na tym komputerze", COLORS["subtle"]),
+    UploadState.NEW: ("⟳ czeka na wysłanie", COLORS["warn"]),
+    UploadState.METADATA: ("⟳ wysyłanie nagrania", COLORS["warn"]),
+    UploadState.VIDEO: ("⟳ wysyłanie miniatury", COLORS["warn"]),
+    UploadState.DONE: ("☁ wysłane na serwer", COLORS["ok"]),
+}
+
 STATUS_COLORS = {
     IncidentStatus.NEW: COLORS["danger"],
     IncidentStatus.CONFIRMED: "#ea580c",
@@ -25,9 +34,10 @@ STATUS_COLORS = {
 
 
 class EventsView(PageView):
-    def __init__(self, parent, on_back, incident_service: IncidentService):
+    def __init__(self, parent, on_back, incident_service: IncidentService, auth_service: ApiAuthService):
         super().__init__(parent)
         self.incident_service = incident_service
+        self.auth_service = auth_service
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
@@ -60,7 +70,9 @@ class EventsView(PageView):
 
         incidents = self.incident_service.list_incidents(FILTERS[self.filter.get()])
         new_count = self.incident_service.count(IncidentStatus.NEW)
-        self.subtitle.configure(text=f"Wyświetlono: {len(incidents)} · nowe incydenty: {new_count}")
+        pending = self.incident_service.pending_upload_count()
+        self.subtitle.configure(text=f"Wyświetlono: {len(incidents)} · nowe incydenty: {new_count}"
+                                     + (f" · czeka na wysłanie: {pending}" if pending else ""))
 
         if not incidents:
             ctk.CTkLabel(self.list_container, text="Brak zdarzeń w tej kategorii.", text_color=COLORS["muted"]).grid(
@@ -93,6 +105,10 @@ class EventsView(PageView):
             ctk.CTkLabel(info, text=f"Rozpoznani domownicy: {', '.join(incident.recognized_names)}", text_color=COLORS["subtle"]).pack(anchor="w")
         if not incident.video_path or not Path(incident.video_path).exists():
             ctk.CTkLabel(info, text="Brak pliku nagrania", text_color=COLORS["warn"]).pack(anchor="w")
+        upload_text, upload_color = UPLOAD_LABELS[incident.upload_state]
+        if incident.last_sync_error and incident.upload_state.is_pending:
+            upload_text, upload_color = f"⚠ błąd wysyłki: {incident.last_sync_error}", COLORS["danger_text"]
+        ctk.CTkLabel(info, text=upload_text, text_color=upload_color, font=ctk.CTkFont(size=12)).pack(anchor="w")
 
         ctk.CTkButton(row, text=incident.status.label, width=130, height=28, state="disabled",
                       fg_color=STATUS_COLORS[incident.status], text_color_disabled="white").grid(row=0, column=2, padx=12, pady=(12, 0), sticky="ne")
@@ -109,7 +125,9 @@ class EventsView(PageView):
         if incident.status is not IncidentStatus.FALSE_ALARM:
             action_button(actions, "Fałszywy alarm", lambda: self._set_status(incident, IncidentStatus.FALSE_ALARM),
                           COLORS["neutral"], width=130).pack(side="left", padx=4)
-        action_button(actions, "Usuń", lambda: self._delete(incident), COLORS["danger"], width=80).pack(side="left", padx=4)
+        user = self.auth_service.current_user
+        if user is not None and user.is_admin:  # w API usuwanie incydentu wymaga roli administratora
+            action_button(actions, "Usuń", lambda: self._delete(incident), COLORS["danger"], width=80).pack(side="left", padx=4)
 
     def _play(self, incident: Incident) -> None:
         try:
@@ -127,7 +145,7 @@ class EventsView(PageView):
         self.refresh()
 
     def _delete(self, incident: Incident) -> None:
-        if not messagebox.askyesno("Usuń incydent", "Usunąć incydent razem z nagraniem?", parent=self):
+        if not messagebox.askyesno("Usuń incydent", "Usunąć incydent razem z nagraniem (także z serwera)?", parent=self):
             return
         self.incident_service.delete_incident(incident.id)
         self.status_label.configure(text=f"Usunięto incydent #{incident.id}", text_color=COLORS["ok_text"])

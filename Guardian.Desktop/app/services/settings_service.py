@@ -4,6 +4,7 @@ import csv
 import re
 from dataclasses import replace
 from pathlib import Path
+from typing import Callable
 
 from app.config import settings as config
 from app.config.sensitivity import SensitivityProfile, get_profile
@@ -54,8 +55,10 @@ def discover_yolo_models() -> list[YoloModelOption]:
 class SettingsService:
     """Bieżące ustawienia AI (czułość, modele, augmentacja) zapisywane w data/app_settings.json."""
 
-    def __init__(self, repository: SettingsRepository, yolo_models: list[YoloModelOption] | None = None):
+    def __init__(self, repository: SettingsRepository, yolo_models: list[YoloModelOption] | None = None,
+                 on_change: Callable[[AiSettings], None] | None = None):
         self.repository = repository
+        self.on_change = on_change  # np. kolejkowanie wysyłki ustawień do API
         self.yolo_models = yolo_models if yolo_models is not None else discover_yolo_models()
         defaults = AiSettings(
             sensitivity=config.DEFAULT_SENSITIVITY,
@@ -94,3 +97,5 @@ class SettingsService:
         self.repository.save(settings)
         self.current = settings
         logger.info("Zapisano ustawienia AI: %s", settings)
+        if self.on_change is not None:
+            self.on_change(settings)

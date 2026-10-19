@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import threading
+from typing import Callable
 
 from app.models.camera import Camera
 from app.repositories.camera_repository import CameraRepository
@@ -14,8 +15,9 @@ class CameraService:
     (otwieranie tej samej kamery drugi raz blokowałoby wątek monitoringu).
     """
 
-    def __init__(self, repository: CameraRepository):
+    def __init__(self, repository: CameraRepository, on_change: Callable[[list[Camera]], None] | None = None):
         self.repository = repository
+        self.on_change = on_change  # np. kolejkowanie wysyłki listy kamer do API
         self._lock = threading.Lock()
         self._cameras = repository.load()
 
@@ -43,6 +45,7 @@ class CameraService:
             camera = Camera(id=self._next_id(), name=name, source=source, source_type=source_type)
             self._cameras.append(camera)
             self.repository.save(self._cameras)
+        self._notify()
         return camera
 
     def remove_camera(self, camera_id: str) -> bool:
@@ -52,7 +55,13 @@ class CameraService:
             removed = len(self._cameras) < before
             if removed:
                 self.repository.save(self._cameras)
+        if removed:
+            self._notify()
         return removed
+
+    def _notify(self) -> None:
+        if self.on_change is not None:
+            self.on_change(self.list_cameras())
 
     def _next_id(self) -> str:
         numbers = [int(m.group(1)) for c in self._cameras if (m := re.fullmatch(r"cam-(\d+)", c.id))]

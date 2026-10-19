@@ -5,72 +5,25 @@ import numpy as np
 import pytest
 
 from ai.augmentation import AUGMENTATIONS, generate_variants
-from ai.types import Detection
 from ai.yolo_detector import resolve_class_ids
 from app.config.sensitivity import get_profile
 from app.config.settings import DEFAULT_FACE_MODEL, FACE_MODELS
 from app.models.app_settings import AiSettings, YoloModelOption
 from app.models.camera import Camera
-from app.models.incident import IncidentReason, IncidentStatus
-from app.models.user import UserRole
+from app.models.incident import IncidentReason, IncidentStatus, UploadState
+from app.models.person import SampleStatus
 from app.repositories.camera_repository import JsonCameraRepository
-from app.repositories.database import Database
+from app.repositories.database import SCHEMA_V2, Database
 from app.repositories.face_repository import SqliteFaceRepository
 from app.repositories.incident_repository import SqliteIncidentRepository
 from app.repositories.settings_repository import JsonSettingsRepository
-from app.repositories.user_repository import SqliteUserRepository
-from app.services.auth_service import AuthError, AuthService, hash_password, verify_password
 from app.services.camera_service import CameraService
 from app.services.clip_recorder import ClipRecorder
 from app.services.event_tracker import EventSummary
 from app.services.face_service import FaceService
 from app.services.incident_service import IncidentService
 from app.services.settings_service import SettingsService
-from app.services.user_service import UserService
-
-
-def test_password_hashing():
-    stored = hash_password("tajne123")
-    assert verify_password("tajne123", stored)
-    assert not verify_password("inne", stored)
-
-
-def test_first_account_is_admin_and_login_works(database):
-    auth = AuthService(SqliteUserRepository(database))
-    assert not auth.has_users()
-    owner = auth.register_owner("dawid", "d@example.com", "Dawid", "M", "haslo123")
-    assert owner.role is UserRole.ADMIN
-
-    with pytest.raises(AuthError):
-        auth.register_owner("drugi", "x@example.com", "A", "B", "haslo123")
-    with pytest.raises(AuthError):
-        auth.login("dawid", "zle-haslo")
-    assert auth.login("DAWID", "haslo123").id == owner.id
-
-
-def test_user_management_rules(database):
-    repo = SqliteUserRepository(database)
-    auth = AuthService(repo)
-    users = UserService(repo, auth)
-    owner = auth.register_owner("dawid", "d@example.com", "Dawid", "M", "haslo123")
-
-    member = users.add_member("anna", "a@example.com", "Anna", "K", "haslo123")
-    assert member.role is UserRole.MEMBER
-    with pytest.raises(AuthError):
-        users.add_member("anna", "a2@example.com", "Anna", "K", "haslo123")
-    with pytest.raises(AuthError):
-        users.delete_user(owner.id)  # nie można usunąć siebie
-    with pytest.raises(AuthError):
-        users.set_role(owner.id, UserRole.MEMBER)  # ostatni administrator
-
-    users.set_active(member.id, False)
-    with pytest.raises(AuthError):
-        auth.login("anna", "haslo123")
-
-    auth.login("dawid", "haslo123")
-    auth.current_user = member  # członek rodziny nie ma uprawnień
-    with pytest.raises(AuthError):
-        users.add_member("piotr", "p@example.com", "Piotr", "W", "haslo123")
+from fakes import FakeDetector, FakeEmbedder
 
 
 def test_camera_ids_do_not_collide_after_removal(tmp_path):
@@ -109,25 +62,6 @@ def test_incident_lifecycle(database, tmp_path):
     assert service.count(IncidentStatus.NEW) == 0
     service.delete_incident(incident.id)
     assert service.count() == 0 and not video.exists()
-
-
-class FakeDetector:
-    is_loaded = True
-
-    def detect(self, frame):
-        return [], [Detection((10, 10, 110, 110), 0.9)]
-
-
-class FakeEmbedder:
-    """Embedding = średnia jasność kanałów — warianty (rozmycie, przyciemnienie) dają różne wektory."""
-
-    is_loaded = True
-
-    def __init__(self, model_name="Facenet"):
-        self.model_name = model_name
-
-    def embed(self, image):
-        return image.reshape(-1, 3).mean(axis=0).astype(np.float32) + 1
 
 
 def test_face_service_stores_variants_per_model(database, tmp_path):
@@ -173,6 +107,38 @@ def test_database_migrates_v1_face_samples(tmp_path):
     assert [s.id for s in repo.list_samples(1)] == [7]
     assert repo.embeddings_by_person("Facenet")["Dawid"].shape == (1, 128)
     assert repo.embeddings_by_person("ArcFace") == {}
+    database.close()
+
+
+def test_database_migrates_v2_to_v3_keeping_data(tmp_path):
+    """v3: konta lokalne znikają (są w API), osoby/zdjęcia/incydenty zostają, historia czeka jako „local”."""
+    path = tmp_path / "v2.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(SCHEMA_V2)
+    conn.execute("INSERT INTO users (login, email, first_name, last_name, password_hash, role, created_at)"
+                 " VALUES ('dawid', 'd@example.com', 'D', 'M', 'x', 'admin', '2026-10-19T12:00:00')")
+    conn.execute("INSERT INTO persons (id, name, user_id, created_at) VALUES (1, 'Dawid', 1, '2026-10-19T12:00:00')")
+    conn.execute("INSERT INTO face_samples (id, person_id, image_path, source, created_at) VALUES (5, 1, 'a.jpg', 'camera', '2026-10-19T12:00:00')")
+    conn.execute("INSERT INTO face_embeddings (sample_id, model, variant, embedding) VALUES (5, 'Facenet512', 'original', ?)",
+                 (np.ones(512, np.float32).tobytes(),))
+    conn.execute("INSERT INTO incidents (camera_id, camera_name, reason, status, started_at, ended_at)"
+                 " VALUES ('cam-1', 'Wejście', 'no_face', 'new', '2026-10-19T12:00:00', '2026-10-19T12:00:05')")
+    conn.execute("PRAGMA user_version = 2")
+    conn.commit()
+    conn.close()
+
+    database = Database(path)
+    tables = {row[0] for row in database.query("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert "users" not in tables and "outbox" in tables
+    faces = SqliteFaceRepository(database)
+    person = faces.list_persons()[0]
+    assert (person.name, person.remote_id, person.sample_count) == ("Dawid", None, 1)
+    sample = faces.list_samples(1)[0]
+    assert sample.status is SampleStatus.ACCEPTED and not sample.synced
+    incident = SqliteIncidentRepository(database).list()[0]
+    assert incident.upload_state is UploadState.LOCAL and incident.remote_id is None
+    assert database.query_one("PRAGMA foreign_key_check") is None
+    assert (tmp_path / "v2.db.v2.bak").exists()
     database.close()
 
 

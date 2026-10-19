@@ -281,8 +281,10 @@ class MonitoringService:
         face_service: FaceService,
         settings_service: SettingsService,
         config: MonitoringConfig,
+        on_incident: Callable[[], None] | None = None,
     ):
         self.pipeline = pipeline
+        self.on_incident = on_incident  # np. natychmiastowa wysyłka do API
         self.camera_service = camera_service
         self.incident_service = incident_service
         self.alert_service = alert_service
@@ -440,3 +442,5 @@ class MonitoringService:
     def _on_event_finished(self, camera: Camera, summary: EventSummary, video_path: Path | None) -> None:
         incident = self.incident_service.create_from_event(camera, summary, video_path)
         self.alert_service.publish(incident)
+        if self.on_incident is not None:
+            self.on_incident()

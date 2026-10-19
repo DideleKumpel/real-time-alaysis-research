@@ -5,23 +5,33 @@ from pathlib import Path
 import cv2
 
 from app.models.camera import Camera
-from app.models.incident import Incident, IncidentStatus
+from app.models.incident import Incident, IncidentStatus, UploadState
 from app.renderers.overlay import draw_analysis
 from app.repositories.incident_repository import IncidentRepository
+from app.repositories.outbox_repository import OutboxRepository
 from app.services.event_tracker import EventSummary
+from app.utils.ids import new_id
 from app.utils.image_utils import imwrite_unicode
 from core.logger import get_logger
 
 logger = get_logger(__name__)
 
 THUMBNAIL_WIDTH = 480
+OUTBOX_INCIDENT_STATUS = "incident_status"
+OUTBOX_INCIDENT_DELETE = "incident_delete"
 
 
 class IncidentService:
-    """Zapis i obsługa incydentów (nagranie + miniatura + metadane)."""
+    """Zapis i obsługa incydentów (nagranie + miniatura + metadane).
 
-    def __init__(self, repository: IncidentRepository, thumbnails_dir: str | Path):
+    Incydent jest zawsze najpierw zapisywany lokalnie (także bez połączenia z API), z identyfikatorem
+    UUID v7 nadanym od razu; do API wysyła go w tle `SyncService`. Zmiany statusu i usunięcia trafiają
+    do kolejki wysyłki (outbox).
+    """
+
+    def __init__(self, repository: IncidentRepository, thumbnails_dir: str | Path, outbox: OutboxRepository | None = None):
         self.repository = repository
+        self.outbox = outbox
         self.thumbnails_dir = Path(thumbnails_dir)
         self.thumbnails_dir.mkdir(parents=True, exist_ok=True)
 
@@ -40,6 +50,8 @@ class IncidentService:
             thumbnail_path=str(thumbnail_path) if thumbnail_path else None,
             persons_count=summary.persons_count,
             recognized_names=summary.recognized_names,
+            remote_id=new_id(),
+            upload_state=UploadState.NEW,
         )
         incident = self.repository.add(incident)
         logger.info("Zapisano incydent #%s: %s, kamera %s", incident.id, incident.reason.value, camera.id)
@@ -69,8 +81,16 @@ class IncidentService:
     def count(self, status: IncidentStatus | None = None) -> int:
         return self.repository.count(status)
 
+    def pending_upload_count(self) -> int:
+        return self.repository.count_pending_upload()
+
     def set_status(self, incident_id: int, status: IncidentStatus) -> None:
+        incident = self.repository.get(incident_id)
+        if incident is None:
+            return
         self.repository.update_status(incident_id, status)
+        if self._known_remotely(incident):
+            self.outbox.enqueue(OUTBOX_INCIDENT_STATUS, {"incidentId": incident.remote_id, "status": status.api_value})
 
     def delete_incident(self, incident_id: int) -> None:
         incident = self.repository.get(incident_id)
@@ -80,3 +100,10 @@ class IncidentService:
             if path:
                 Path(path).unlink(missing_ok=True)
         self.repository.delete(incident_id)
+        if self._known_remotely(incident):
+            self.outbox.enqueue(OUTBOX_INCIDENT_DELETE, {"incidentId": incident.remote_id})
+
+    def _known_remotely(self, incident: Incident) -> bool:
+        """Incydent mógł już trafić do API (wysłane metadane). Niewysłany zmienia się tylko lokalnie."""
+        return (self.outbox is not None and incident.remote_id is not None
+                and incident.upload_state not in (UploadState.LOCAL, UploadState.NEW))

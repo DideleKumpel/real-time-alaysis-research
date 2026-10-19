@@ -1,23 +1,29 @@
+from tkinter import messagebox
+
 import customtkinter as ctk
 
 from app.bootstrap import AppContext
 from app.models.incident import Incident
+from app.services.sync_service import SyncState
 from app.views.camera_manager_view import CameraManagerView
-from app.views.components import COLORS, PageView
+from app.views.components import COLORS, PageView, run_in_background
 from app.views.dashboard_view import DashboardView
 from app.views.events_view import EventsView
 from app.views.faces_view import FacesView
 from app.views.live_preview_view import LivePreviewView
 from app.views.login_view import LoginView
-from app.views.register_view import RegisterView
 from app.views.settings_view import SettingsView
+from app.views.setup_wizard_view import SetupWizardView
 from app.views.user_management_view import UserManagementView
 from core.logger import get_logger
 
 logger = get_logger(__name__)
 
 ALERT_POLL_MS = 300
+SYNC_POLL_MS = 2000
 TOAST_HIDE_MS = 8000
+PUBLIC_PAGES = ("login", "setup")
+REVOKED_MESSAGE = "Stacja została odłączona od rodziny (lub wymieniono jej klucz) — sparuj ją ponownie. Dane lokalne zostały zachowane."
 
 
 class AlertToast(ctk.CTkFrame):
@@ -68,9 +74,10 @@ class GuardianApp(ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
+        self.wizard = SetupWizardView(self, context.setup_service, context.connection.base_url, self.on_login)
         self.pages: dict[str, PageView] = {
-            "login": LoginView(self, context.auth_service, self.on_login, self.show_register),
-            "register": RegisterView(self, context.auth_service, self.show_login, self.on_login),
+            "setup": self.wizard,
+            "login": LoginView(self, context.auth_service, context.connection, self.on_login),
             "dashboard": DashboardView(
                 self,
                 context,
@@ -86,9 +93,9 @@ class GuardianApp(ctk.CTk):
             ),
             "cameras": CameraManagerView(self, self.show_dashboard, context.camera_service, context.monitoring_service, context.auth_service),
             "live": LivePreviewView(self, self.show_dashboard, context.camera_service, context.monitoring_service),
-            "events": EventsView(self, self.show_dashboard, context.incident_service),
-            "faces": FacesView(self, self.show_dashboard, context.face_service, context.user_service,
-                               context.camera_service, context.monitoring_service),
+            "events": EventsView(self, self.show_dashboard, context.incident_service, context.auth_service),
+            "faces": FacesView(self, self.show_dashboard, context.face_service, context.family_face_service,
+                               context.user_service, context.auth_service, context.camera_service, context.monitoring_service),
             "users": UserManagementView(self, self.show_dashboard, context.user_service, context.auth_service),
             "settings": SettingsView(self, self.show_dashboard, context.settings_service, context.monitoring_service,
                                      context.auth_service),
@@ -97,25 +104,28 @@ class GuardianApp(ctk.CTk):
             page.grid(row=0, column=0, sticky="nsew")
             page.grid_remove()
         self.current_page: str | None = None
+        self._revoked_handled = False
 
         self.toast = AlertToast(self, on_open=self._open_new_incidents)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        # Monitoring działa od startu aplikacji — niezależnie od zalogowanego użytkownika.
+        # Monitoring działa od startu aplikacji — niezależnie od zalogowanego użytkownika i połączenia z API.
         context.monitoring_service.start()
+        context.sync_service.start()
         self.after(ALERT_POLL_MS, self._poll_alerts)
+        self.after(SYNC_POLL_MS, self._poll_sync)
 
-        if context.auth_service.has_users():
+        if context.connection.is_paired:
             self.show_login()
         else:
-            self.show_register()
+            self.wizard.start()
+            self.show("setup")
 
     # --- nawigacja -----------------------------------------------------------------
 
     def show(self, name: str):
-        protected = name not in ("login", "register")
-        if protected and self.context.auth_service.current_user is None:
-            name = "login"
+        if name not in PUBLIC_PAGES and self.context.auth_service.current_user is None:
+            name = "login" if self.context.connection.is_paired else "setup"
 
         if self.current_page is not None:
             previous = self.pages[self.current_page]
@@ -132,9 +142,6 @@ class GuardianApp(ctk.CTk):
     def show_login(self):
         self.show("login")
 
-    def show_register(self):
-        self.show("register")
-
     def show_dashboard(self):
         self.show("dashboard")
 
@@ -142,10 +149,14 @@ class GuardianApp(ctk.CTk):
         self.show_dashboard()
 
     def logout(self):
-        self.context.auth_service.logout()
+        auth = self.context.auth_service
+        user = auth.current_user
+        auth.current_user = None  # ekrany od razu niedostępne; token unieważniany w tle
         self.show_login()
+        if user is not None:
+            run_in_background(self, auth.logout, lambda *_: None)
 
-    # --- alerty -------------------------------------------------------------------
+    # --- alerty i stan połączenia ---------------------------------------------------
 
     def _poll_alerts(self):
         try:
@@ -157,6 +168,26 @@ class GuardianApp(ctk.CTk):
         except Exception:
             logger.exception("Błąd obsługi alertów")
         self.after(ALERT_POLL_MS, self._poll_alerts)
+
+    def _poll_sync(self):
+        try:
+            if self.context.sync_service.status.state is SyncState.REVOKED and not self._revoked_handled:
+                self._handle_revoked()
+        except Exception:
+            logger.exception("Błąd sprawdzania stanu synchronizacji")
+        self.after(SYNC_POLL_MS, self._poll_sync)
+
+    def _handle_revoked(self):
+        """Odłączona stacja: klucz jest bezużyteczny — powrót do kreatora (dane lokalne zostają)."""
+        self._revoked_handled = True
+        context = self.context
+        context.auth_service.current_user = None
+        context.connection.forget_device()
+        context.sync_service.reset()
+        self.wizard.start(notice=REVOKED_MESSAGE)
+        self.show("setup")
+        messagebox.showwarning("Stacja odłączona", REVOKED_MESSAGE, parent=self)
+        self._revoked_handled = False  # po ponownym sparowaniu kolejne odłączenie też zostanie obsłużone
 
     def _open_new_incidents(self):
         events: EventsView = self.pages["events"]
