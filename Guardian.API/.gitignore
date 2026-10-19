@@ -1,0 +1,8 @@
+# Build i IDE
+bin/
+obj/
+.vs/
+*.user
+
+# Lokalna konfiguracja z sekretami (connection string, klucze) — nie commitować
+appsettings.Local.json
