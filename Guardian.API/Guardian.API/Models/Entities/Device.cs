@@ -15,6 +15,9 @@ public class Device
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Odłączenie stacji: klucz przestaje działać, historia zdarzeń zostaje.</summary>
+    public DateTime? RevokedAt { get; set; }
+
     public Family Family { get; set; } = null!;
     public ICollection<Camera> Cameras { get; set; } = [];
 }
