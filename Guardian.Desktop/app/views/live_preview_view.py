@@ -1,197 +1,118 @@
 import customtkinter as ctk
-import cv2
-import numpy as np
-from PIL import Image, ImageOps, ImageTk
 
-from app.bootstrap import bootstrap_application
-from app.services.live_preview_service import LivePreviewService
+from app.renderers.overlay import draw_analysis
+from app.services.camera_service import CameraService
+from app.services.monitoring_service import CameraStatus, MonitoringService, MonitoringState
+from app.views.components import (
+    COLORS,
+    VERDICT_STYLE,
+    PageView,
+    build_back_footer,
+    build_header,
+    clear_label_image,
+    frame_to_ctk_image,
+)
+
+PREVIEW_SIZE = (400, 225)
 
 
-class LivePreviewView(ctk.CTkFrame):
-    def __init__(self, parent, on_back, camera_service, live_service=None, ai_pipeline=None):
+class LivePreviewView(PageView):
+    """Podgląd kamer. Analiza AI działa w tle (MonitoringService) — widok tylko wyświetla wyniki."""
+
+    tick_interval_ms = 66  # ~15 FPS odświeżania podglądu
+
+    def __init__(self, parent, on_back, camera_service: CameraService, monitoring: MonitoringService):
         super().__init__(parent)
-        self.configure(fg_color="#0f172a")
-        self.on_back = on_back
         self.camera_service = camera_service
-        self.live_service = live_service or LivePreviewService()
-        self.ai_pipeline = ai_pipeline or bootstrap_application()
-        self.camera_tiles = []
+        self.monitoring = monitoring
+        self.tiles: list[dict] = []
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        header = ctk.CTkFrame(self, fg_color="#111827", corner_radius=16)
-        header.grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 12))
-        header.grid_columnconfigure(0, weight=1)
+        header = build_header(self, "Podgląd live", "Wczytywanie kamer…")
+        self.status_label = header.subtitle_label
 
-        ctk.CTkLabel(
-            header,
-            text="Podgląd live",
-            font=ctk.CTkFont(size=26, weight="bold"),
-            text_color="#f8fafc",
-        ).grid(row=0, column=0, padx=18, pady=(18, 4), sticky="w")
-
-        self.status_label = ctk.CTkLabel(header, text="Wczytywanie kamer…", text_color="#cbd5e1")
-        self.status_label.grid(row=1, column=0, padx=18, pady=(0, 18), sticky="w")
-
-        self.grid_container = ctk.CTkScrollableFrame(self, fg_color="#0b1220")
+        self.grid_container = ctk.CTkScrollableFrame(self, fg_color=COLORS["panel_alt"])
         self.grid_container.grid(row=1, column=0, sticky="nsew", padx=20, pady=8)
         self.grid_container.grid_columnconfigure((0, 1, 2), weight=1)
-        self.grid_container.grid_rowconfigure((0, 1, 2), weight=1)
-        self.grid_container.configure(width=1300, height=820)
 
-        self.footer = ctk.CTkFrame(self, fg_color="#111827", corner_radius=12)
-        self.footer.grid(row=2, column=0, sticky="ew", padx=20, pady=(8, 20))
-        self.footer.grid_columnconfigure(0, weight=1)
+        build_back_footer(self, on_back, row=2)
 
-        ctk.CTkButton(
-            self.footer,
-            text="Wróć do panelu",
-            command=self.on_back,
-            width=220,
-            height=38,
-            fg_color="#475569",
-            hover_color="#334155",
-        ).grid(row=0, column=0, padx=20, pady=14)
-
-        self._last_frame_refresh = 0.0
-        self.refresh_camera_list()
-        self.after(50, self.refresh_live_tiles)
-
-    def _clear_grid(self):
+    def refresh(self):
         for child in self.grid_container.winfo_children():
             child.destroy()
-        self.camera_tiles = []
+        self.tiles = []
 
-    def refresh_camera_list(self):
-        self._clear_grid()
-        cameras = self.camera_service.get_cameras()
-
+        cameras = self.camera_service.list_cameras()
         if not cameras:
-            self.status_label.configure(text="Brak dodanych kamer.", text_color="#cbd5e1")
-            empty = ctk.CTkLabel(self.grid_container, text="Brak kamer do podglądu", text_color="#cbd5e1")
-            empty.grid(row=0, column=0, padx=20, pady=20, sticky="w")
+            ctk.CTkLabel(self.grid_container, text="Brak kamer do podglądu", text_color=COLORS["muted"]).grid(
+                row=0, column=0, padx=20, pady=20, sticky="w"
+            )
             return
-
-        self.status_label.configure(text=f"Aktywny podgląd: {len(cameras)} kamer", text_color="#a7f3d0")
 
         for index, camera in enumerate(cameras):
-            row = index // 3
-            col = index % 3
-            tile = ctk.CTkFrame(self.grid_container, width=420, height=360, corner_radius=16, fg_color="#111827")
-            tile.grid(row=row, column=col, padx=14, pady=14, sticky="nsew")
-            tile.grid_propagate(False)
+            tile = ctk.CTkFrame(self.grid_container, corner_radius=16, fg_color=COLORS["panel"])
+            tile.grid(row=index // 3, column=index % 3, padx=12, pady=12, sticky="nsew")
+            tile.grid_columnconfigure(0, weight=1)
 
-            ctk.CTkLabel(tile, text=camera.get("name", "Kamera"), font=ctk.CTkFont(size=16, weight="bold"), text_color="#f8fafc").place(x=14, y=12)
+            ctk.CTkLabel(tile, text=camera.name, font=ctk.CTkFont(size=16, weight="bold"), text_color=COLORS["text"]).grid(
+                row=0, column=0, padx=14, pady=(12, 4), sticky="w"
+            )
+            connection = ctk.CTkLabel(tile, text="", font=ctk.CTkFont(size=12))
+            connection.grid(row=0, column=1, padx=14, pady=(12, 4), sticky="e")
 
-            status = camera.get("status", "disconnected")
-            status_color = "#22c55e" if status == "connected" else "#f87171"
-            ctk.CTkButton(
-                tile,
-                text=status,
-                width=96,
-                height=28,
-                fg_color=status_color,
-                hover_color=status_color,
-                state="disabled",
-            ).place(x=300, y=12)
+            preview = ctk.CTkLabel(tile, text="brak obrazu", width=PREVIEW_SIZE[0], height=PREVIEW_SIZE[1],
+                                   fg_color=COLORS["panel_alt"], text_color=COLORS["muted"])
+            preview.grid(row=1, column=0, columnspan=2, padx=12, pady=4)
 
-            preview = ctk.CTkLabel(tile, text="offline", width=360, height=240, text_color="#cbd5e1")
-            preview.place(x=20, y=58)
+            verdict = ctk.CTkLabel(tile, text="", font=ctk.CTkFont(size=13, weight="bold"))
+            verdict.grid(row=2, column=0, padx=14, pady=(4, 12), sticky="w")
+            details = ctk.CTkLabel(tile, text="", text_color=COLORS["subtle"], font=ctk.CTkFont(size=12))
+            details.grid(row=2, column=1, padx=14, pady=(4, 12), sticky="e")
 
-            status_label = ctk.CTkLabel(tile, text="NO MOTION", text_color="#4ade80", font=ctk.CTkFont(size=12, weight="bold"))
-            status_label.place(x=20, y=305)
+            self.tiles.append({"camera": camera, "preview": preview, "verdict": verdict, "connection": connection, "details": details})
 
-            ctk.CTkButton(
-                tile,
-                text="Aktywny",
-                width=360,
-                height=34,
-                fg_color="#7c3aed",
-                hover_color="#6d28d9",
-                state="disabled",
-            ).place(x=20, y=330)
+        self.tick()
 
-            self.camera_tiles.append({"camera": camera, "label": preview, "status_label": status_label})
+    def tick(self):
+        state = self.monitoring.state
+        if state is MonitoringState.LOADING:
+            message = self.monitoring.status_message or "Ładowanie modeli AI…"
+            self.status_label.configure(text=f"{message} Podgląd pojawi się za chwilę.", text_color=COLORS["warn"])
+        elif state is MonitoringState.ERROR:
+            self.status_label.configure(text=f"Błąd monitoringu: {self.monitoring.error}", text_color=COLORS["danger_text"])
+        else:
+            self.status_label.configure(text=f"Aktywny podgląd: {len(self.tiles)} kamer", text_color=COLORS["ok_text"])
 
-        for camera in cameras:
-            self.live_service.open_camera(camera, camera.get("source"), camera.get("source_type", "index"))
+        for tile in self.tiles:
+            self._update_tile(tile)
 
-    def refresh_live_tiles(self):
-        if not self.camera_tiles:
-            self.after(50, self.refresh_live_tiles)
+    def _update_tile(self, tile: dict):
+        snapshot = self.monitoring.snapshot(tile["camera"].id)
+        if snapshot is None or snapshot.status is not CameraStatus.ONLINE or snapshot.frame is None:
+            status = snapshot.status if snapshot else None
+            tile["connection"].configure(text=status.label if status else "—", text_color=COLORS["danger_text"])
+            clear_label_image(tile["preview"], "offline" if status is CameraStatus.OFFLINE else "łączenie…")
+            tile["verdict"].configure(text="")
+            tile["details"].configure(text="")
             return
 
-        now = __import__("time").monotonic()
-        refresh_interval = 1.0 / 20.0
+        tile["connection"].configure(text="● REC" if snapshot.recording else f"Online · {snapshot.fps:.0f} FPS",
+                                     text_color=COLORS["danger"] if snapshot.recording else COLORS["ok"])
 
-        if now - self._last_frame_refresh < refresh_interval:
-            self.after(50, self.refresh_live_tiles)
+        output = draw_analysis(snapshot.frame, snapshot.analysis, snapshot.recording)
+        image = frame_to_ctk_image(output, PREVIEW_SIZE)
+        tile["preview"].configure(image=image, text="")
+        tile["preview"].image = image
+
+        analysis = snapshot.analysis
+        if analysis is None:
+            tile["verdict"].configure(text="ANALIZA…", text_color=COLORS["subtle"])
+            tile["details"].configure(text="")
             return
 
-        self._last_frame_refresh = now
-
-        for item in self.camera_tiles:
-            camera = item["camera"]
-            label = item["label"]
-            status_label = item["status_label"]
-            frame = self.live_service.read_frame(camera)
-
-            if frame is None:
-                label.configure(text="offline", text_color="#fca5a5")
-                status_label.configure(text="OFFLINE", text_color="#fca5a5")
-                continue
-
-            try:
-                camera_key = str(camera.get("id", camera.get("source", "camera")))
-                result = self.ai_pipeline.process_frame(frame, camera_id=camera_key)
-                output = result.get("display", frame)
-                status_text = str(result.get("status_text", "NO MOTION")).upper()
-                print(f"[UI] camera={camera_key} status={status_text} display_shape={getattr(output, 'shape', 'no-shape')} dtype={getattr(output, 'dtype', 'no-dtype')}")
-                if status_text == "NO MOTION":
-                    color = "#4ade80"
-                elif status_text == "NO FACE DETECTED":
-                    color = "#fbbf24"
-                elif status_text == "UNKNOWN":
-                    color = "#ef4444"
-                else:
-                    color = "#22c55e"
-                status_label.configure(text=status_text, text_color=color)
-            except Exception as exc:
-                output = frame
-                print(f"[UI] EXCEPTION in AI processing: {exc}")
-                status_label.configure(text="NO MOTION", text_color="#4ade80")
-
-            try:
-                if output is None:
-                    raise ValueError("output frame is None")
-                output = np.asarray(output)
-                if output.ndim == 2:
-                    rgb = cv2.cvtColor(output, cv2.COLOR_GRAY2RGB)
-                elif output.ndim == 3 and output.shape[2] == 4:
-                    rgb = cv2.cvtColor(output, cv2.COLOR_BGRA2BGR)
-                elif output.ndim == 3 and output.shape[2] == 3:
-                    rgb = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
-                else:
-                    raise ValueError(f"unsupported frame shape: {output.shape}")
-                image = Image.fromarray(rgb)
-                image = ImageOps.pad(image, (340, 220), color=(15, 23, 42))
-                photo = ImageTk.PhotoImage(image)
-                label.configure(image=photo, text="")
-                label.image = photo
-            except Exception as exc:
-                print(f"[UI] FRAME_CONVERSION_ERROR: {exc} shape={getattr(output, 'shape', 'unknown')} type={type(output).__name__}")
-                fallback = frame.copy()
-                if fallback.ndim == 2:
-                    fallback = cv2.cvtColor(fallback, cv2.COLOR_GRAY2RGB)
-                elif fallback.ndim == 3 and fallback.shape[2] == 4:
-                    fallback = cv2.cvtColor(fallback, cv2.COLOR_BGRA2BGR)
-                else:
-                    fallback = cv2.cvtColor(fallback, cv2.COLOR_BGR2RGB)
-                image = Image.fromarray(fallback)
-                image = ImageOps.pad(image, (340, 220), color=(15, 23, 42))
-                photo = ImageTk.PhotoImage(image)
-                label.configure(image=photo, text="")
-                label.image = photo
-
-        self.after(50, self.refresh_live_tiles)
+        text, color = VERDICT_STYLE[analysis.verdict]
+        tile["verdict"].configure(text=text, text_color=color)
+        names = [face.name for face in analysis.faces if face.name]
+        tile["details"].configure(text=", ".join(names) if names else ("AI aktywne" if analysis.ai_active else "AI wstrzymane"))

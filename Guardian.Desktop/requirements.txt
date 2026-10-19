@@ -1,7 +1,8 @@
 opencv-python
 ultralytics
 deepface
-numpy
-scipy
 tf-keras
+numpy
+customtkinter
+pillow
 pytest

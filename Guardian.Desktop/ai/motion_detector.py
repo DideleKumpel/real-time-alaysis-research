@@ -3,32 +3,40 @@ import numpy as np
 
 
 class MotionDetector:
-    """Detekcja ruchu na klatce kamery."""
+    """Detekcja ruchu metodą różnicy kolejnych klatek (na pomniejszonym obrazie).
 
-    def __init__(self, history: int = 500, var_threshold: int = 25):
-        self.background_subtractor = cv2.createBackgroundSubtractorMOG2(
-            history=history,
-            varThreshold=var_threshold,
-            detectShadows=True,
-        )
-        self.previous_gray = None
+    Próg jest względny (udział zmienionych pikseli), więc nie zależy od rozdzielczości kamery.
+    """
 
-    def detect(self, frame: np.ndarray, threshold: int = 200) -> tuple[bool, np.ndarray]:
+    def __init__(self, diff_threshold: int = 25, min_area_ratio: float = 0.002, work_width: int = 320):
+        self.diff_threshold = diff_threshold
+        self.min_area_ratio = min_area_ratio
+        self.work_width = work_width
+        self._previous_gray = None
+        self._kernel = np.ones((3, 3), dtype=np.uint8)
+
+    def detect(self, frame: np.ndarray) -> tuple[bool, np.ndarray]:
+        height, width = frame.shape[:2]
+        if width > self.work_width:
+            scale = self.work_width / width
+            frame = cv2.resize(frame, (self.work_width, max(1, int(height * scale))), interpolation=cv2.INTER_AREA)
+
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        gray = cv2.GaussianBlur(gray, (21, 21), 0)
+        gray = cv2.GaussianBlur(gray, (7, 7), 0)
 
-        if self.previous_gray is None:
-            self.previous_gray = gray.copy()
-            return False, np.zeros_like(gray, dtype=np.uint8)
+        if self._previous_gray is None or self._previous_gray.shape != gray.shape:
+            self._previous_gray = gray
+            return False, np.zeros_like(gray)
 
-        diff = cv2.absdiff(self.previous_gray, gray)
-        _, binary = cv2.threshold(diff, 25, 255, cv2.THRESH_BINARY)
+        diff = cv2.absdiff(self._previous_gray, gray)
+        self._previous_gray = gray
 
-        kernel = np.ones((5, 5), dtype=np.uint8)
-        binary = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel)
-        binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
+        _, mask = cv2.threshold(diff, self.diff_threshold, 255, cv2.THRESH_BINARY)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, self._kernel)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, self._kernel)
 
-        motion_pixels = cv2.countNonZero(binary)
-        detected = motion_pixels > threshold
-        self.previous_gray = gray.copy()
-        return detected, binary
+        changed_ratio = cv2.countNonZero(mask) / mask.size
+        return changed_ratio >= self.min_area_ratio, mask
+
+    def reset(self) -> None:
+        self._previous_gray = None

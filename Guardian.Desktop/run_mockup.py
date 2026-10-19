@@ -1,6 +1,6 @@
-from app.views.mockup_app import MockupApplication
+"""Alias dla `main.py` (zachowany dla zgodności)."""
 
+from main import main
 
 if __name__ == "__main__":
-    app = MockupApplication()
-    app.mainloop()
+    main()

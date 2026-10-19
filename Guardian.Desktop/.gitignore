@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Dane lokalne aplikacji (baza, nagrania, zdjęcia twarzy, logi)
+data/guardian.db
+data/guardian.db-*
+data/recordings/
+data/thumbnails/
+data/faces/
+data/logs/
+data/face_database.pkl*
+tmp_recordings/

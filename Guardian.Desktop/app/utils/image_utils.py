@@ -1,20 +1,28 @@
+"""Operacje na plikach obrazów odporne na polskie znaki w ścieżkach (cv2.imread/imwrite ich nie obsługują na Windows)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
 import cv2
 import numpy as np
 
 
-def draw_status(frame, text: str, color=(0, 255, 0)):
-    cv2.putText(
-        frame,
-        text,
-        (10, 30),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.7,
-        color,
-        2,
-        cv2.LINE_AA,
-    )
-    return frame
+def imread_unicode(path: str | Path) -> np.ndarray | None:
+    try:
+        data = np.fromfile(str(path), dtype=np.uint8)
+    except OSError:
+        return None
+    if data.size == 0:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
 
-def resize_frame(frame, width: int, height: int):
-    return cv2.resize(frame, (width, height))
+def imwrite_unicode(path: str | Path, image: np.ndarray, quality: int = 90) -> bool:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ok, encoded = cv2.imencode(path.suffix or ".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    if not ok:
+        return False
+    encoded.tofile(str(path))
+    return True

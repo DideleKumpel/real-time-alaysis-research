@@ -1,44 +1,57 @@
 import customtkinter as ctk
 
+from app.services.auth_service import AuthError, AuthService
+from app.views.components import COLORS, PageView
 
-class RegisterView(ctk.CTkFrame):
-    def __init__(self, parent, on_back, on_submit):
+
+class RegisterView(PageView):
+    """Pierwsze uruchomienie: założenie konta administratora (właściciela systemu)."""
+
+    FIELDS = [
+        ("login", "Login", False),
+        ("email", "Email", False),
+        ("first_name", "Imię", False),
+        ("last_name", "Nazwisko", False),
+        ("password", "Hasło", True),
+        ("password_repeat", "Powtórz hasło", True),
+    ]
+
+    def __init__(self, parent, auth_service: AuthService, on_back, on_success):
         super().__init__(parent)
-        self.configure(fg_color="#0f172a")
+        self.auth_service = auth_service
         self.on_back = on_back
-        self.on_submit = on_submit
+        self.on_success = on_success
 
         self.grid_columnconfigure(0, weight=1)
 
-        title = ctk.CTkLabel(
+        ctk.CTkLabel(
+            self, text="Konto administratora", font=ctk.CTkFont(size=28, weight="bold"), text_color=COLORS["text"]
+        ).grid(row=0, column=0, pady=(30, 4))
+        ctk.CTkLabel(
             self,
-            text="Rejestracja",
-            font=ctk.CTkFont(size=28, weight="bold"),
-            text_color="#f8fafc",
-        )
-        title.grid(row=0, column=0, pady=(40, 15))
+            text="Pierwsze uruchomienie — utwórz konto właściciela systemu. Pozostałych domowników dodasz później.",
+            text_color=COLORS["muted"],
+        ).grid(row=1, column=0, pady=(0, 10))
 
-        panel = ctk.CTkFrame(self, width=520, height=520, corner_radius=18, fg_color="#111827")
-        panel.grid(row=1, column=0, padx=20, pady=10)
-        panel.grid_propagate(False)
+        panel = ctk.CTkFrame(self, corner_radius=18, fg_color=COLORS["panel"])
+        panel.grid(row=2, column=0, padx=20, pady=10)
         panel.grid_columnconfigure(0, weight=1)
 
-        labels = [
-            ("Login", 1),
-            ("Email", 3),
-            ("Imię", 5),
-            ("Nazwisko", 7),
-            ("Hasło", 9),
-        ]
+        self.entries: dict[str, ctk.CTkEntry] = {}
+        for index, (key, label, secret) in enumerate(self.FIELDS):
+            ctk.CTkLabel(panel, text=label, text_color=COLORS["muted"]).grid(
+                row=index * 2, column=0, sticky="w", padx=30, pady=(10 if index else 20, 2)
+            )
+            entry = ctk.CTkEntry(panel, width=420, placeholder_text=label, show="*" if secret else "")
+            entry.grid(row=index * 2 + 1, column=0, padx=30, pady=(0, 4))
+            self.entries[key] = entry
+        self.entries["password_repeat"].bind("<Return>", lambda event: self._handle_submit())
 
-        self.entries = {}
-        for text, row in labels:
-            ctk.CTkLabel(panel, text=text, text_color="#cbd5e1").grid(row=row, column=0, sticky="w", padx=30, pady=(12, 2))
-            entry = ctk.CTkEntry(panel, width=420, placeholder_text=text)
-            entry.grid(row=row + 1, column=0, padx=30, pady=(0, 8))
-            self.entries[text.lower()] = entry
+        next_row = len(self.FIELDS) * 2
+        self.status_label = ctk.CTkLabel(panel, text="", text_color=COLORS["danger_text"], wraplength=420)
+        self.status_label.grid(row=next_row, column=0, padx=30, pady=(8, 0), sticky="w")
 
-        self.submit_button = ctk.CTkButton(
+        ctk.CTkButton(
             panel,
             text="Utwórz konto",
             width=420,
@@ -46,31 +59,36 @@ class RegisterView(ctk.CTkFrame):
             command=self._handle_submit,
             fg_color="#16a34a",
             hover_color="#15803d",
-        )
-        self.submit_button.grid(row=12, column=0, padx=30, pady=(14, 8))
+        ).grid(row=next_row + 1, column=0, padx=30, pady=(10, 8))
 
-        self.back_button = ctk.CTkButton(
+        ctk.CTkButton(
             panel,
             text="Wróć do logowania",
             width=420,
             height=36,
             command=self.on_back,
-            fg_color="#334155",
-            hover_color="#475569",
-        )
-        self.back_button.grid(row=13, column=0, padx=30, pady=(0, 18))
+            fg_color=COLORS["neutral_hover"],
+            hover_color=COLORS["neutral"],
+        ).grid(row=next_row + 2, column=0, padx=30, pady=(0, 20))
 
-        self.status_label = ctk.CTkLabel(panel, text="", text_color="#a7f3d0")
-        self.status_label.grid(row=14, column=0, padx=30, sticky="w")
+    def refresh(self):
+        self.status_label.configure(text="")
+        self.entries["login"].focus_set()
 
     def _handle_submit(self):
-        required = ["login", "email", "imię", "nazwisko", "hasło"]
-        values = {key: self.entries[key].get().strip() for key in required}
-
-        if any(not value for value in values.values()):
-            self.status_label.configure(text="Wypełnij wszystkie pola.", text_color="#fca5a5")
+        values = {key: entry.get() for key, entry in self.entries.items()}
+        if values["password"] != values["password_repeat"]:
+            self.status_label.configure(text="Hasła nie są takie same.")
             return
 
-        self.status_label.configure(text="Konto mock zostało utworzone.", text_color="#a7f3d0")
-        if self.on_submit:
-            self.on_submit(values)
+        try:
+            user = self.auth_service.register_owner(
+                values["login"], values["email"], values["first_name"], values["last_name"], values["password"]
+            )
+        except AuthError as exc:
+            self.status_label.configure(text=str(exc))
+            return
+
+        for entry in self.entries.values():
+            entry.delete(0, "end")
+        self.on_success(user)

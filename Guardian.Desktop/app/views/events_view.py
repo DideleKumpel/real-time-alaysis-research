@@ -1,56 +1,134 @@
+from pathlib import Path
+from tkinter import messagebox
+
 import customtkinter as ctk
 
+from app.models.incident import Incident, IncidentStatus
+from app.services.incident_service import IncidentService
+from app.utils.system_utils import open_path, reveal_in_folder
+from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, image_file_to_ctk_image
 
-class EventsView(ctk.CTkFrame):
-    def __init__(self, parent, on_back):
+THUMB_SIZE = (192, 108)
+
+FILTERS = {
+    "Wszystkie": None,
+    "Nowe": IncidentStatus.NEW,
+    "Potwierdzone": IncidentStatus.CONFIRMED,
+    "Fałszywe alarmy": IncidentStatus.FALSE_ALARM,
+}
+
+STATUS_COLORS = {
+    IncidentStatus.NEW: COLORS["danger"],
+    IncidentStatus.CONFIRMED: "#ea580c",
+    IncidentStatus.FALSE_ALARM: COLORS["neutral"],
+}
+
+
+class EventsView(PageView):
+    def __init__(self, parent, on_back, incident_service: IncidentService):
         super().__init__(parent)
-        self.configure(fg_color="#0f172a")
-        self.on_back = on_back
+        self.incident_service = incident_service
 
         self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
 
-        header = ctk.CTkFrame(self, fg_color="#111827", corner_radius=14)
-        header.grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 10))
-        header.grid_columnconfigure(0, weight=1)
+        header = build_header(self, "Zdarzenia", "Incydenty zapisane przez system: obca osoba lub osoba bez widocznej twarzy.")
+        self.subtitle = header.subtitle_label
 
+        toolbar = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=12)
+        toolbar.grid(row=1, column=0, sticky="ew", padx=20, pady=4)
+        toolbar.grid_columnconfigure(1, weight=1)
+        self.filter = ctk.CTkSegmentedButton(toolbar, values=list(FILTERS), command=lambda _: self.refresh())
+        self.filter.set("Wszystkie")
+        self.filter.grid(row=0, column=0, padx=14, pady=12, sticky="w")
+        self.status_label = ctk.CTkLabel(toolbar, text="", text_color=COLORS["ok_text"])
+        self.status_label.grid(row=0, column=1, padx=14, sticky="w")
+        action_button(toolbar, "Odśwież", self.refresh, COLORS["neutral"]).grid(row=0, column=2, padx=14, pady=12)
+
+        self.list_container = ctk.CTkScrollableFrame(self, fg_color=COLORS["panel_alt"])
+        self.list_container.grid(row=2, column=0, padx=20, pady=8, sticky="nsew")
+        self.list_container.grid_columnconfigure(0, weight=1)
+
+        build_back_footer(self, on_back, row=3)
+
+    def show_filter(self, label: str) -> None:
+        self.filter.set(label)
+
+    def refresh(self):
+        for child in self.list_container.winfo_children():
+            child.destroy()
+
+        incidents = self.incident_service.list_incidents(FILTERS[self.filter.get()])
+        new_count = self.incident_service.count(IncidentStatus.NEW)
+        self.subtitle.configure(text=f"Wyświetlono: {len(incidents)} · nowe incydenty: {new_count}")
+
+        if not incidents:
+            ctk.CTkLabel(self.list_container, text="Brak zdarzeń w tej kategorii.", text_color=COLORS["muted"]).grid(
+                row=0, column=0, padx=16, pady=20, sticky="w"
+            )
+            return
+
+        for index, incident in enumerate(incidents):
+            self._build_row(index, incident)
+
+    def _build_row(self, index: int, incident: Incident) -> None:
+        row = ctk.CTkFrame(self.list_container, fg_color=COLORS["panel"], corner_radius=12)
+        row.grid(row=index, column=0, sticky="ew", padx=8, pady=6)
+        row.grid_columnconfigure(1, weight=1)
+
+        thumbnail = image_file_to_ctk_image(incident.thumbnail_path, THUMB_SIZE)
+        ctk.CTkLabel(row, text="" if thumbnail else "brak miniatury", image=thumbnail, width=THUMB_SIZE[0], height=THUMB_SIZE[1],
+                     fg_color=COLORS["panel_alt"], text_color=COLORS["subtle"]).grid(row=0, column=0, rowspan=2, padx=12, pady=12)
+
+        info = ctk.CTkFrame(row, fg_color="transparent")
+        info.grid(row=0, column=1, sticky="nw", padx=6, pady=(12, 0))
+        reason_color = COLORS["danger"] if incident.status is IncidentStatus.NEW else COLORS["text"]
+        ctk.CTkLabel(info, text=incident.reason.label, font=ctk.CTkFont(size=16, weight="bold"), text_color=reason_color).pack(anchor="w")
         ctk.CTkLabel(
-            header,
-            text="Lista zdarzeń",
-            font=ctk.CTkFont(size=26, weight="bold"),
-            text_color="#f8fafc",
-        ).grid(row=0, column=0, padx=20, pady=18, sticky="w")
+            info,
+            text=f"{incident.started_at:%d.%m.%Y %H:%M:%S} · {incident.camera_name} · {incident.duration_seconds:.0f} s · osób: {incident.persons_count}",
+            text_color=COLORS["muted"],
+        ).pack(anchor="w")
+        if incident.recognized_names:
+            ctk.CTkLabel(info, text=f"Rozpoznani domownicy: {', '.join(incident.recognized_names)}", text_color=COLORS["subtle"]).pack(anchor="w")
+        if not incident.video_path or not Path(incident.video_path).exists():
+            ctk.CTkLabel(info, text="Brak pliku nagrania", text_color=COLORS["warn"]).pack(anchor="w")
 
-        events = [
-            ("08:12", "Wykryto ruch — kamera 01", "Alarm"),
-            ("08:25", "Przejście osoby w rejonie wejścia", "Info"),
-            ("09:03", "Przekroczenie limitu czasu bez ruchu", "Warn"),
-            ("10:44", "Wykrycie twarzy — użytkownik zapisany", "Info"),
-            ("11:15", "Wykryto nieautoryzowany ruch", "Alarm"),
-        ]
+        ctk.CTkButton(row, text=incident.status.label, width=130, height=28, state="disabled",
+                      fg_color=STATUS_COLORS[incident.status], text_color_disabled="white").grid(row=0, column=2, padx=12, pady=(12, 0), sticky="ne")
 
-        listbox = ctk.CTkScrollableFrame(self, width=1200, height=620, fg_color="#0b1220")
-        listbox.grid(row=1, column=0, padx=20, pady=10, sticky="nsew")
+        actions = ctk.CTkFrame(row, fg_color="transparent")
+        actions.grid(row=1, column=1, columnspan=2, sticky="se", padx=12, pady=12)
+        has_video = bool(incident.video_path) and Path(incident.video_path).exists()
+        action_button(actions, "Odtwórz", lambda: self._play(incident), COLORS["primary"],
+                      state="normal" if has_video else "disabled").pack(side="left", padx=4)
+        action_button(actions, "Pokaż plik", lambda: reveal_in_folder(incident.video_path), COLORS["neutral"],
+                      state="normal" if has_video else "disabled").pack(side="left", padx=4)
+        if incident.status is not IncidentStatus.CONFIRMED:
+            action_button(actions, "Potwierdź", lambda: self._set_status(incident, IncidentStatus.CONFIRMED), "#ea580c").pack(side="left", padx=4)
+        if incident.status is not IncidentStatus.FALSE_ALARM:
+            action_button(actions, "Fałszywy alarm", lambda: self._set_status(incident, IncidentStatus.FALSE_ALARM),
+                          COLORS["neutral"], width=130).pack(side="left", padx=4)
+        action_button(actions, "Usuń", lambda: self._delete(incident), COLORS["danger"], width=80).pack(side="left", padx=4)
 
-        for idx, (time, description, status) in enumerate(events):
-            row = ctk.CTkFrame(listbox, fg_color="#111827", corner_radius=12)
-            row.pack(fill="x", pady=8, padx=12)
-            row.grid_columnconfigure(0, weight=1)
+    def _play(self, incident: Incident) -> None:
+        try:
+            open_path(incident.video_path)
+        except OSError as exc:
+            self.status_label.configure(text=f"Nie można otworzyć nagrania: {exc}", text_color=COLORS["danger_text"])
+            return
+        if incident.status is IncidentStatus.NEW:
+            self.status_label.configure(text="Po obejrzeniu oznacz zdarzenie jako potwierdzone lub fałszywy alarm.",
+                                        text_color=COLORS["muted"])
 
-            ctk.CTkLabel(row, text=time, width=80, font=ctk.CTkFont(size=14, weight="bold"), text_color="#f8fafc").grid(row=0, column=0, padx=14, pady=12, sticky="w")
-            ctk.CTkLabel(row, text=description, text_color="#dbeafe").grid(row=0, column=1, sticky="w", padx=10, pady=12)
-            status_btn = ctk.CTkButton(row, text=status, width=100, height=28, fg_color="#334155", hover_color="#475569")
-            status_btn.grid(row=0, column=2, padx=(10, 14), pady=12, sticky="e")
+    def _set_status(self, incident: Incident, status: IncidentStatus) -> None:
+        self.incident_service.set_status(incident.id, status)
+        self.status_label.configure(text=f"Incydent #{incident.id}: {status.label}", text_color=COLORS["ok_text"])
+        self.refresh()
 
-        footer = ctk.CTkFrame(self, fg_color="#111827", corner_radius=12)
-        footer.grid(row=2, column=0, sticky="ew", padx=20, pady=(10, 20))
-        footer.grid_columnconfigure(0, weight=1)
-
-        ctk.CTkButton(
-            footer,
-            text="Wróć do panelu",
-            command=self.on_back,
-            width=220,
-            height=38,
-            fg_color="#475569",
-            hover_color="#334155",
-        ).grid(row=0, column=0, padx=20, pady=14)
+    def _delete(self, incident: Incident) -> None:
+        if not messagebox.askyesno("Usuń incydent", "Usunąć incydent razem z nagraniem?", parent=self):
+            return
+        self.incident_service.delete_incident(incident.id)
+        self.status_label.configure(text=f"Usunięto incydent #{incident.id}", text_color=COLORS["ok_text"])
+        self.refresh()
