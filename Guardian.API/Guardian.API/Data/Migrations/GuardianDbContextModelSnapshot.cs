@@ -147,6 +147,10 @@ namespace Guardian.API.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
                     b.Property<string>("Settings")
                         .HasColumnType("jsonb")
                         .HasColumnName("settings");
@@ -217,6 +221,10 @@ namespace Guardian.API.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("consent_at");
 
+                    b.Property<Guid?>("ConsentGivenById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consent_given_by_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -237,6 +245,9 @@ namespace Guardian.API.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_face_identities");
+
+                    b.HasIndex("ConsentGivenById")
+                        .HasDatabaseName("ix_face_identities_consent_given_by_id");
 
                     b.HasIndex("FamilyId")
                         .HasDatabaseName("ix_face_identities_family_id");
@@ -816,6 +827,12 @@ namespace Guardian.API.Data.Migrations
 
             modelBuilder.Entity("Guardian.API.Models.Entities.FaceIdentity", b =>
                 {
+                    b.HasOne("Guardian.API.Models.Entities.User", "ConsentGivenBy")
+                        .WithMany()
+                        .HasForeignKey("ConsentGivenById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_face_identities_users_consent_given_by_id");
+
                     b.HasOne("Guardian.API.Models.Entities.Family", "Family")
                         .WithMany("FaceIdentities")
                         .HasForeignKey("FamilyId")
@@ -827,6 +844,8 @@ namespace Guardian.API.Data.Migrations
                         .HasForeignKey("Guardian.API.Models.Entities.FaceIdentity", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_face_identities_users_user_id");
+
+                    b.Navigation("ConsentGivenBy");
 
                     b.Navigation("Family");
 

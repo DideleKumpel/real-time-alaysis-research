@@ -6,3 +6,6 @@ obj/
 
 # Lokalna konfiguracja z sekretami (connection string, klucze) — nie commitować
 appsettings.Local.json
+
+# Pliki wgrane do API (nagrania, zdjęcia twarzy)
+storage/

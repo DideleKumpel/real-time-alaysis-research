@@ -14,9 +14,13 @@ public class FaceIdentity
     /// <summary>Zgoda na przetwarzanie danych biometrycznych (RODO).</summary>
     public DateTime? ConsentAt { get; set; }
 
+    /// <summary>Kto zarejestrował zgodę: sam użytkownik albo administrator w imieniu domownika.</summary>
+    public Guid? ConsentGivenById { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public User? User { get; set; }
+    public User? ConsentGivenBy { get; set; }
     public Family? Family { get; set; }
     public ICollection<FaceSample> Samples { get; set; } = [];
 }

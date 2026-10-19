@@ -1,6 +1,158 @@
-@Guardian.API_HostAddress = http://localhost:5138
+# Scenariusz end-to-end etapu 1 (VS Code REST Client / Visual Studio / Rider).
+# Kolejność: rejestracja → rodzina → parowanie stacji → kamery → incydent → wideo → video-url → oznaczenie.
+# Uruchom API profilem "http" (dotnet run --launch-profile http). Dokumentacja: {{host}}/scalar/v1
 
-GET {{Guardian.API_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = http://localhost:5138
+@api = {{host}}/api/v1
+@email = admin@example.com
+@password = Password123!
+
+### 0. Health check (kreator desktopu sprawdza tu adres serwera)
+GET {{host}}/health
+
+### 1. Rejestracja (przy kolejnym uruchomieniu: 409 email_taken — użyj logowania)
+# @name register
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}", "firstName": "Dawid", "lastName": "M." }
+
+### 1b. Logowanie
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}" }
 
 ###
+@accessToken = {{login.response.body.$.accessToken}}
+@refreshToken = {{login.response.body.$.refreshToken}}
+
+### 2. Profil i rodziny
+GET {{api}}/me
+Authorization: Bearer {{accessToken}}
+
+### 2b. Odświeżenie tokenu (stary refresh token przestaje działać)
+POST {{api}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refreshToken}}" }
+
+### 3. Nowa rodzina (twórca = Owner)
+# @name family
+POST {{api}}/families
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Dom" }
+
+###
+@familyId = {{family.response.body.$.id}}
+
+### 4. Konto domownika zakładane przez administratora
+POST {{api}}/families/{{familyId}}/members
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "email": "ola@example.com", "firstName": "Ola", "lastName": "M.", "password": "{{password}}", "role": "Member" }
+
+### 4b. Kod zaproszenia (dla osoby, która ma już konto)
+POST {{api}}/families/{{familyId}}/invitations
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "role": "Member", "expiresInDays": 7 }
+
+### 5. Parowanie stacji — apiKey jest pokazywany tylko raz
+# @name pair
+POST {{api}}/families/{{familyId}}/devices
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Komputer salon" }
+
+###
+@deviceKey = {{pair.response.body.$.apiKey}}
+@deviceId = {{pair.response.body.$.deviceId}}
+
+### 6. Stacja: sprawdzenie klucza
+GET {{api}}/devices/me
+X-Device-Key: {{deviceKey}}
+
+### 6b. Stacja: heartbeat
+PUT {{api}}/devices/me/heartbeat
+X-Device-Key: {{deviceKey}}
+Content-Type: application/json
+
+{ "appVersion": "1.0.0" }
+
+### 6c. Stacja: ustawienia AI
+PUT {{api}}/devices/me/settings
+X-Device-Key: {{deviceKey}}
+Content-Type: application/json
+
+{ "sensitivity": 3, "faceModel": "Facenet512", "yoloModel": "best.pt", "augmentation": true }
+
+### 7. Stacja: pełna lista kamer
+PUT {{api}}/devices/me/cameras
+X-Device-Key: {{deviceKey}}
+Content-Type: application/json
+
+{ "cameras": [ { "localId": "cam-1", "name": "Wejście" } ] }
+
+### 8. Profil twarzy osoby bez konta
+# @name identity
+POST {{api}}/families/{{familyId}}/face-identities
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "displayName": "Babcia" }
+
+### 8b. Stacja: migawka bazy twarzy (powtórz z ?version=<wersja z odpowiedzi> → 304)
+GET {{api}}/devices/me/face-sync?model=Facenet512
+X-Device-Key: {{deviceKey}}
+
+### 9. Stacja: zgłoszenie incydentu (id = UUID v7 z desktopu; ponowienie → 200)
+# @name incident
+POST {{api}}/devices/me/incidents
+X-Device-Key: {{deviceKey}}
+Content-Type: application/json
+
+{
+  "id": "{{$guid}}",
+  "cameraLocalId": "cam-1",
+  "reason": "UnknownFace",
+  "startedAt": "{{$datetime iso8601 -1 m}}",
+  "endedAt": "{{$datetime iso8601}}",
+  "personsCount": 1,
+  "recognizedIdentityIds": []
+}
+
+###
+@incidentId = {{incident.response.body.$.id}}
+
+### 10. Stacja: nagranie (surowe body video/mp4) — podmień ścieżkę na plik z Guardian.Desktop/recordings
+PUT {{api}}/devices/me/incidents/{{incidentId}}/video
+X-Device-Key: {{deviceKey}}
+Content-Type: video/mp4
+
+< ./sample.mp4
+
+### 11. Lista incydentów (Member)
+GET {{api}}/incidents?limit=20
+Authorization: Bearer {{accessToken}}
+
+### 12. Podpisany URL nagrania — otwórz "url" w przeglądarce (przewijanie działa przez Range)
+GET {{api}}/incidents/{{incidentId}}/video-url
+Authorization: Bearer {{accessToken}}
+
+### 13. Oznaczenie jako fałszywy alarm
+PATCH {{api}}/incidents/{{incidentId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "status": "FalseAlarm", "note": "Kurier" }
+
+### 14. Odłączenie stacji (klucz przestaje działać, historia zostaje)
+DELETE {{api}}/families/{{familyId}}/devices/{{deviceId}}
+Authorization: Bearer {{accessToken}}

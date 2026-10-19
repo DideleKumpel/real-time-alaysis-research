@@ -21,6 +21,8 @@ public class FaceIdentityConfiguration : IEntityTypeConfiguration<FaceIdentity>
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(i => i.Family).WithMany(f => f.FaceIdentities).HasForeignKey(i => i.FamilyId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(i => i.ConsentGivenBy).WithMany().HasForeignKey(i => i.ConsentGivenById)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 
