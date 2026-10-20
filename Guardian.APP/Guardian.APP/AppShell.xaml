@@ -7,9 +7,20 @@
     Title="Guardian"
     FlyoutBehavior="Disabled">
 
-    <!-- Start: odtworzenie sesji → logowanie albo ekran główny. Rejestracja i adres serwera: AppShell.xaml.cs. -->
+    <!-- Start: odtworzenie sesji → logowanie albo zakładki. Pozostałe ekrany: AppShell.xaml.cs. -->
     <ShellContent Route="startup" ContentTemplate="{DataTemplate views:StartupPage}" />
     <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" />
-    <ShellContent Route="home" ContentTemplate="{DataTemplate views:HomePage}" />
+
+    <TabBar Route="main">
+        <Tab Title="Zdarzenia" Route="incidents">
+            <ShellContent Title="Zdarzenia" ContentTemplate="{DataTemplate views:IncidentsPage}" />
+        </Tab>
+        <Tab Title="Moja twarz" Route="myface">
+            <ShellContent Title="Moja twarz" ContentTemplate="{DataTemplate views:MyFacePage}" />
+        </Tab>
+        <Tab Title="Profil" Route="profile">
+            <ShellContent Title="Profil" ContentTemplate="{DataTemplate views:ProfilePage}" />
+        </Tab>
+    </TabBar>
 
 </Shell>

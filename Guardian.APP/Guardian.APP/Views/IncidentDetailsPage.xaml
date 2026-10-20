@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
+             x:Class="Guardian.APP.Views.IncidentDetailsPage"
+             x:DataType="vm:IncidentDetailsViewModel"
+             Title="Zdarzenie">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
+
+            <!-- Nagranie: podpisany URL pobierany przy „Odtwórz”, przewijanie przez HTTP Range. -->
+            <Grid HeightRequest="220" BackgroundColor="Black">
+                <Image Source="{Binding Thumbnail}" Aspect="AspectFit" />
+                <toolkit:MediaElement x:Name="Player" Source="{Binding VideoSource}" ShouldShowPlaybackControls="True"
+                                      ShouldAutoPlay="True" Aspect="AspectFit"
+                                      IsVisible="{Binding VideoSource, Converter={StaticResource NotNull}}" />
+                <Button Text="▶ Odtwórz nagranie" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlayButton}"
+                        HorizontalOptions="Center" VerticalOptions="Center" />
+                <Label Text="Nagranie nie zostało jeszcze wysłane przez stację."
+                       IsVisible="{Binding HasVideo, Converter={StaticResource InvertedBool}}"
+                       TextColor="White" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,8" />
+            </Grid>
+
+            <Label Text="{Binding Title}" FontSize="22" FontAttributes="Bold" />
+            <Label Text="{Binding When}" />
+            <Label Text="{Binding Where}" />
+            <Label Text="{Binding People}" />
+            <Label Text="{Binding Status, StringFormat='Status: {0}'}" FontAttributes="Bold" />
+            <Label Text="{Binding Review}" FontSize="13" TextColor="{StaticResource Gray500}" />
+            <Label Text="{Binding ReadBy}" FontSize="13" TextColor="{StaticResource Gray500}" />
+
+            <Editor Placeholder="Notatka (opcjonalnie, np. „kurier”)" Text="{Binding Note}" MaxLength="1000"
+                    AutoSize="TextChanges" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsLoaded}">
+                <Button Text="Potwierdź" Command="{Binding ConfirmCommand}" BackgroundColor="#EA580C" />
+                <Button Grid.Column="1" Text="Fałszywy alarm" Command="{Binding FalseAlarmCommand}" Style="{StaticResource SecondaryButton}" />
+            </Grid>
+            <Button Text="Przywróć jako nowe" Command="{Binding ResetCommand}" Style="{StaticResource LinkButton}"
+                    IsVisible="{Binding IsLoaded}" />
+            <Button Text="Usuń zdarzenie" Command="{Binding DeleteCommand}" BackgroundColor="#EF4444"
+                    IsVisible="{Binding CanDelete}" Margin="0,16,0,0" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

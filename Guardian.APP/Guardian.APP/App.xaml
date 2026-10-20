@@ -11,6 +11,7 @@
             </ResourceDictionary.MergedDictionaries>
 
             <local:InvertedBoolConverter x:Key="InvertedBool" />
+            <local:NotNullConverter x:Key="NotNull" />
 
             <!-- Przycisk drugorzędny (obramowanie) i przycisk-link (sam tekst). -->
             <Style x:Key="SecondaryButton" TargetType="Button">
