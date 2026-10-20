@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
+             x:Class="Guardian.APP.Views.HomePage"
+             x:DataType="vm:HomeViewModel"
+             Title="Guardian">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Serwer" Order="Secondary" Command="{Binding OpenServerSettingsCommand}" />
+        <ToolbarItem Text="Wyloguj" Order="Secondary" Command="{Binding LogoutCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <RefreshView Command="{Binding LoadCommand}" IsRefreshing="{Binding IsRefreshing}">
+        <CollectionView ItemsSource="{Binding Incidents}" Margin="16,0">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="8" Padding="0,16,0,8">
+                    <Label Text="{Binding Greeting}" FontSize="24" FontAttributes="Bold" />
+                    <Label Text="{Binding FamiliesText}" TextColor="{StaticResource Gray500}" />
+                    <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
+
+                    <!-- Bez rodziny: dołączenie kodem zaproszenia od administratora (desktop: ekran „Użytkownicy”). -->
+                    <Border IsVisible="{Binding HasNoFamily}" Padding="16" StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Dołącz do rodziny" FontAttributes="Bold" />
+                            <Label Text="Wpisz 8-znakowy kod zaproszenia od administratora rodziny." FontSize="13" />
+                            <Entry Placeholder="np. K7PM2XQA" Text="{Binding JoinCode}" MaxLength="8"
+                                   ReturnCommand="{Binding JoinFamilyCommand}" />
+                            <Button Text="Dołącz" Command="{Binding JoinFamilyCommand}" IsEnabled="{Binding IsNotBusy}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label IsVisible="{Binding HasFamily}" FontSize="16" FontAttributes="Bold" Margin="0,8,0,0">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Ostatnie zdarzenia · nieprzeczytane: " />
+                                <Span Text="{Binding UnreadCount}" TextColor="#EF4444" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+
+            <CollectionView.EmptyView>
+                <Label Text="Brak zdarzeń — system nie wykrył obcych osób." IsVisible="{Binding HasFamily}"
+                       HorizontalOptions="Center" Margin="0,24" TextColor="{StaticResource Gray500}" />
+            </CollectionView.EmptyView>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:IncidentItem">
+                    <Border Padding="12" Margin="0,4" StrokeShape="RoundRectangle 10">
+                        <Grid ColumnDefinitions="6,*,Auto" ColumnSpacing="12">
+                            <BoxView Color="{Binding ReasonColor}" CornerRadius="3" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                <Label Text="{Binding Details}" FontSize="13" TextColor="{StaticResource Gray500}" />
+                                <Label Text="{Binding Status}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Ellipse Grid.Column="2" Fill="#EF4444" WidthRequest="10" HeightRequest="10"
+                                     VerticalOptions="Center" IsVisible="{Binding IsUnread}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+</ContentPage>

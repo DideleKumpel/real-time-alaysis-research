@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
+             x:Class="Guardian.APP.Views.StartupPage"
+             x:DataType="vm:StartupViewModel"
+             Shell.NavBarIsVisible="False">
+
+    <VerticalStackLayout VerticalOptions="Center" Padding="32" Spacing="16">
+        <Label Text="Guardian" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+        <ActivityIndicator IsRunning="True" IsVisible="{Binding IsOffline, Converter={StaticResource InvertedBool}}" />
+
+        <VerticalStackLayout IsVisible="{Binding IsOffline}" Spacing="12">
+            <Label Text="Brak połączenia z serwerem Guardian. Sprawdź internet albo adres serwera."
+                   HorizontalTextAlignment="Center" />
+            <Button Text="Spróbuj ponownie" Command="{Binding StartCommand}" />
+            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource SecondaryButton}" />
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+</ContentPage>

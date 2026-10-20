@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Guardian.APP.Core.Tests/Guardian.APP.Core.Tests.csproj" />
+  <Project Path="Guardian.APP.Core/Guardian.APP.Core.csproj" />
+  <Project Path="Guardian.APP/Guardian.APP.csproj" />
+</Solution>

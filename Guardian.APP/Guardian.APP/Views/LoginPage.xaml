@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
+             x:Class="Guardian.APP.Views.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="32,64" Spacing="14">
+            <Label Text="Guardian" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+            <Label Text="Alerty z domowego monitoringu" HorizontalOptions="Center" TextColor="{StaticResource Gray500}" />
+
+            <Entry Placeholder="E-mail" Text="{Binding Email}" Keyboard="Email" ReturnType="Next" Margin="0,24,0,0" />
+            <Entry Placeholder="Hasło" Text="{Binding Password}" IsPassword="True" ReturnType="Done"
+                   ReturnCommand="{Binding LoginCommand}" />
+
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
+            <Button Text="Zaloguj" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <Button Text="Załóż konto" Command="{Binding OpenRegisterCommand}" Style="{StaticResource SecondaryButton}" />
+            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource LinkButton}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
