@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Logika aplikacji niezależna od MAUI (klient API, sesja) — testowana zwykłymi testami .NET. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Kontrakty API współdzielone z Guardian.API (linki do plików, nie kopie): zmiana DTO w API
+       od razu wychodzi przy kompilacji aplikacji. -->
+  <ItemGroup>
+    <Compile Include="..\..\Guardian.API\Guardian.API\Models\Enums\*.cs" Link="Contracts\Enums\%(Filename)%(Extension)" />
+    <Compile Include="..\..\Guardian.API\Guardian.API\Models\Dtos\AuthDtos.cs" Link="Contracts\Dtos\AuthDtos.cs" />
+    <Compile Include="..\..\Guardian.API\Guardian.API\Models\Dtos\FamilyDtos.cs" Link="Contracts\Dtos\FamilyDtos.cs" />
+    <Compile Include="..\..\Guardian.API\Guardian.API\Models\Dtos\IncidentDtos.cs" Link="Contracts\Dtos\IncidentDtos.cs" />
+    <Compile Include="..\..\Guardian.API\Guardian.API\Models\Dtos\MobileDtos.cs" Link="Contracts\Dtos\MobileDtos.cs" />
+  </ItemGroup>
+
+</Project>

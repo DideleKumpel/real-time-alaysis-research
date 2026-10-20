@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
+             x:Class="Guardian.APP.Views.RegisterPage"
+             x:DataType="vm:RegisterViewModel"
+             Title="Nowe konto">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="32,24" Spacing="12">
+            <Entry Placeholder="Imię" Text="{Binding FirstName}" />
+            <Entry Placeholder="Nazwisko" Text="{Binding LastName}" />
+            <Entry Placeholder="E-mail" Text="{Binding Email}" Keyboard="Email" />
+            <Entry Placeholder="Hasło (min. 8 znaków)" Text="{Binding Password}" IsPassword="True" />
+            <Entry Placeholder="Powtórz hasło" Text="{Binding PasswordRepeat}" IsPassword="True"
+                   ReturnCommand="{Binding RegisterCommand}" />
+
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
+            <Button Text="Załóż konto" Command="{Binding RegisterCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="Po założeniu konta dołączysz do rodziny kodem zaproszenia od administratora."
+                   FontSize="13" TextColor="{StaticResource Gray500}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

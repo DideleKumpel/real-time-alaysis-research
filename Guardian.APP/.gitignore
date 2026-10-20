@@ -1,0 +1,8 @@
+# Build i IDE
+bin/
+obj/
+.vs/
+*.user
+
+# Lokalna konfiguracja Firebase (google-services.json zawiera klucze projektu)
+**/google-services.json
