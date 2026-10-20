@@ -3,11 +3,12 @@ using CommunityToolkit.Mvvm.Input;
 using Guardian.API.Models.Dtos;
 using Guardian.APP.Core.Api;
 using Guardian.APP.Core.Session;
+using Guardian.APP.Services;
 
 namespace Guardian.APP.ViewModels;
 
 /// <summary>Ekran startowy: odtworzenie sesji z zapisanego refresh tokenu.</summary>
-public sealed partial class StartupViewModel(SessionService session) : ViewModelBase
+public sealed partial class StartupViewModel(SessionService session, SessionCoordinator coordinator) : ViewModelBase
 {
     [ObservableProperty]
     private bool _isOffline;
@@ -19,7 +20,9 @@ public sealed partial class StartupViewModel(SessionService session) : ViewModel
         switch (await session.TryRestoreAsync())
         {
             case RestoreResult.SignedIn:
-                await GoToAsync(Routes.Home);
+                await coordinator.AfterSignInAsync();
+                await GoToAsync(Routes.Main);
+                await PendingNavigation.OpenIfPendingAsync();
                 break;
             case RestoreResult.SignedOut:
                 await GoToAsync(Routes.Login);
@@ -34,7 +37,7 @@ public sealed partial class StartupViewModel(SessionService session) : ViewModel
     private Task OpenServerSettingsAsync() => GoToAsync(Routes.ServerSettings);
 }
 
-public sealed partial class LoginViewModel(SessionService session) : ViewModelBase
+public sealed partial class LoginViewModel(SessionService session, SessionCoordinator coordinator) : ViewModelBase
 {
     [ObservableProperty]
     private string _email = "";
@@ -52,7 +55,9 @@ public sealed partial class LoginViewModel(SessionService session) : ViewModelBa
         }
         await session.LoginAsync(Email, Password);
         Password = "";
-        await GoToAsync(Routes.Home);
+        await coordinator.AfterSignInAsync();
+        await GoToAsync(Routes.Main);
+        await PendingNavigation.OpenIfPendingAsync();
     });
 
     [RelayCommand]
@@ -62,7 +67,7 @@ public sealed partial class LoginViewModel(SessionService session) : ViewModelBa
     private Task OpenServerSettingsAsync() => GoToAsync(Routes.ServerSettings);
 }
 
-public sealed partial class RegisterViewModel(SessionService session) : ViewModelBase
+public sealed partial class RegisterViewModel(SessionService session, SessionCoordinator coordinator) : ViewModelBase
 {
     [ObservableProperty]
     private string _firstName = "";
@@ -96,7 +101,8 @@ public sealed partial class RegisterViewModel(SessionService session) : ViewMode
         {
             Email = Email.Trim(), Password = Password, FirstName = FirstName.Trim(), LastName = LastName.Trim(),
         });
-        await GoToAsync(Routes.Home);
+        await coordinator.AfterSignInAsync();
+        await GoToAsync(Routes.Main);
     });
 }
 
@@ -133,5 +139,5 @@ public sealed partial class ServerSettingsViewModel(IServerSettings settings, Au
     });
 
     [RelayCommand]
-    private void UseEmulator() => BaseUrl = Services.PreferencesServerSettings.EmulatorUrl;
+    private void UseEmulator() => BaseUrl = PreferencesServerSettings.EmulatorUrl;
 }

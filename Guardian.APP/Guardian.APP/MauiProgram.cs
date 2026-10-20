@@ -1,4 +1,5 @@
-﻿using Guardian.APP.Core.Api;
+﻿using CommunityToolkit.Maui;
+using Guardian.APP.Core.Api;
 using Guardian.APP.Core.Session;
 using Guardian.APP.Services;
 using Guardian.APP.ViewModels;
@@ -14,6 +15,8 @@ namespace Guardian.APP
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
+                // Odtwarzacz nagrań; bez usługi pierwszoplanowej (odtwarzanie w tle nie jest potrzebne).
+                .UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: false)
                 .ConfigureFonts(fonts =>
                 {
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -34,8 +37,25 @@ namespace Guardian.APP
                 {
                     InnerHandler = new HttpClientHandler(),
                 };
-                return new GuardianApi(new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) }, sp.GetRequiredService<IServerSettings>());
+                // Wysyłka zdjęcia przez sieć komórkową może trwać dłużej niż zwykłe żądanie.
+                return new GuardianApi(new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) }, sp.GetRequiredService<IServerSettings>());
             });
+            services.AddSingleton<FamilyState>();
+
+            // Powiadomienia push: bez projektu Firebase (google-services.json) aplikacja działa bez nich.
+#if FIREBASE
+            services.AddSingleton<IPushTokenProvider, Platforms.Android.FirebaseTokenProvider>();
+#else
+            services.AddSingleton<IPushTokenProvider, NoPushTokenProvider>();
+#endif
+            services.AddSingleton(sp => new PushRegistration(sp.GetRequiredService<IPushTokenProvider>(), sp.GetRequiredService<GuardianApi>(),
+                $"{DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}", AppInfo.Current.VersionString));
+            services.AddSingleton<SessionCoordinator>();
+
+            services.AddSingleton<IDialogs, ShellDialogs>();
+#if ANDROID
+            services.AddSingleton<IFacePhotoProcessor, Platforms.Android.FacePhotoProcessor>();
+#endif
 
             // Ekrany (MVVM)
             services.AddTransient<StartupViewModel>();
@@ -46,8 +66,16 @@ namespace Guardian.APP
             services.AddTransient<RegisterPage>();
             services.AddTransient<ServerSettingsViewModel>();
             services.AddTransient<ServerSettingsPage>();
-            services.AddTransient<HomeViewModel>();
-            services.AddTransient<HomePage>();
+            services.AddTransient<IncidentsViewModel>();
+            services.AddTransient<IncidentsPage>();
+            services.AddTransient<IncidentDetailsViewModel>();
+            services.AddTransient<IncidentDetailsPage>();
+            services.AddTransient<MyFaceViewModel>();
+            services.AddTransient<MyFacePage>();
+            services.AddTransient<ProfileViewModel>();
+            services.AddTransient<ProfilePage>();
+            services.AddTransient<MembersViewModel>();
+            services.AddTransient<MembersPage>();
 
 #if DEBUG
             builder.Logging.AddDebug();
