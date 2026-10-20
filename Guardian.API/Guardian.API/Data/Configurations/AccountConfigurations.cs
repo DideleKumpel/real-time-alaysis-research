@@ -35,6 +35,8 @@ public class PushTokenConfiguration : IEntityTypeConfiguration<PushToken>
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Token).HasMaxLength(512).IsRequired();
         builder.HasIndex(t => t.Token).IsUnique();
+        builder.Property(t => t.DeviceLabel).HasMaxLength(100);
+        builder.Property(t => t.AppVersion).HasMaxLength(32);
         builder.HasOne(t => t.User).WithMany(u => u.PushTokens).HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

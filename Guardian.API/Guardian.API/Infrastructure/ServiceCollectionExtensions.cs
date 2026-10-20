@@ -4,6 +4,8 @@ using Guardian.API.Infrastructure.Auth;
 using Guardian.API.Infrastructure.Errors;
 using Guardian.API.Infrastructure.OpenApi;
 using Guardian.API.Infrastructure.Options;
+using Guardian.API.Infrastructure.Push;
+using System.Threading.RateLimiting;
 using Guardian.API.Infrastructure.Storage;
 using Guardian.API.Models.Entities;
 using Guardian.API.Repositories;
@@ -27,12 +29,16 @@ public static class ServiceCollectionExtensions
     {
         services.AddOptions<JwtOptions>().Bind(configuration.GetSection(JwtOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<StorageOptions>().Bind(configuration.GetSection(StorageOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<RateLimitOptions>().Bind(configuration.GetSection(RateLimitOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<PushOptions>().Bind(configuration.GetSection(PushOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
 
         AddWeb(services);
         AddAuth(services);
+        AddRateLimiting(services);
+        AddPush(services, configuration);
         AddApplication(services);
 
         services.AddOpenApi(options =>
@@ -111,11 +117,63 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
     }
 
+    private const int AuthWindowSegments = 6;
+
+    /// <summary>Limit prób logowania/rejestracji/odświeżania/dołączania kodem na adres IP (okno przesuwne).</summary>
+    private static void AddRateLimiting(IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.AddPolicy(RateLimitOptions.AuthPolicy, context =>
+            {
+                var limits = context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetSlidingWindowLimiter(ip, _ => new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = limits.AuthPermitLimit,
+                    Window = TimeSpan.FromSeconds(limits.AuthWindowSeconds),
+                    SegmentsPerWindow = AuthWindowSegments,
+                    QueueLimit = 0,
+                });
+            });
+            options.OnRejected = async (context, ct) =>
+            {
+                var http = context.HttpContext;
+                http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                // Okno przesuwne nie podaje czasu w metadanych — wtedy najbliższe zwolnienie to koniec segmentu okna.
+                var limits = http.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+                var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var fromLease)
+                    ? fromLease
+                    : TimeSpan.FromSeconds((double)limits.AuthWindowSeconds / AuthWindowSegments);
+                http.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                var problem = new ProblemDetails
+                {
+                    Status = StatusCodes.Status429TooManyRequests,
+                    Title = "Zbyt wiele prób — spróbuj ponownie za chwilę.",
+                };
+                problem.Extensions["code"] = "too_many_requests";
+                await http.RequestServices.GetRequiredService<IProblemDetailsService>()
+                    .WriteAsync(new ProblemDetailsContext { HttpContext = http, ProblemDetails = problem });
+            };
+        });
+    }
+
+    /// <summary>FCM, gdy skonfigurowany (Push:Enabled); w przeciwnym razie powiadomienia trafiają tylko do logu.</summary>
+    private static void AddPush(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<PushQueue>();
+        services.AddHostedService<PushDispatcher>();
+        if (configuration.GetValue<bool>($"{PushOptions.Section}:{nameof(PushOptions.Enabled)}"))
+            services.AddSingleton<IPushSender, FcmPushSender>();
+        else
+            services.AddSingleton<IPushSender, LoggingPushSender>();
+    }
+
     private static void AddApplication(IServiceCollection services)
     {
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<FileUrlSigner>();
-        services.AddSingleton<IIncidentNotifier, LoggingIncidentNotifier>();
+        services.AddSingleton<IIncidentNotifier, PushIncidentNotifier>();
 
         services.AddScoped<UnitOfWork>();
         services.AddScoped<UserRepository>();
@@ -130,6 +188,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<FaceEmbeddingRepository>();
         services.AddScoped<StoredFileRepository>();
         services.AddScoped<IncidentRepository>();
+        services.AddScoped<PushTokenRepository>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<UserService>();
@@ -144,5 +203,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<FaceSyncService>();
         services.AddScoped<IncidentService>();
         services.AddScoped<FileService>();
+        services.AddScoped<MyFaceService>();
+        services.AddScoped<PushTokenService>();
+        services.AddScoped<AccountDeletionService>();
     }
 }

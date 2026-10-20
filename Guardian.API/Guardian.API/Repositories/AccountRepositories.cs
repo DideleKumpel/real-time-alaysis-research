@@ -21,6 +21,8 @@ public sealed class UserRepository(GuardianDbContext db)
             .FirstOrDefaultAsync(u => u.Id == id, ct);
 
     public void Add(User user) => db.Users.Add(user);
+
+    public void Remove(User user) => db.Users.Remove(user);
 }
 
 public sealed class RefreshTokenRepository(GuardianDbContext db)

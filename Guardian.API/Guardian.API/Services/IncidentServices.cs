@@ -1,5 +1,6 @@
 using Guardian.API.Infrastructure.Errors;
 using Guardian.API.Infrastructure.Options;
+using Guardian.API.Infrastructure.Push;
 using Guardian.API.Infrastructure.Storage;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Models.Entities;
@@ -11,17 +12,18 @@ using Microsoft.Net.Http.Headers;
 
 namespace Guardian.API.Services;
 
-/// <summary>Powiadomienie domowników o nowym incydencie. W etapie 1 tylko log, w etapie 3 wysyłka push.</summary>
+/// <summary>Powiadomienie domowników o nowym incydencie.</summary>
 public interface IIncidentNotifier
 {
     Task IncidentCreatedAsync(Incident incident, CancellationToken ct);
 }
 
-public sealed class LoggingIncidentNotifier(ILogger<LoggingIncidentNotifier> logger) : IIncidentNotifier
+/// <summary>Tylko kolejkuje wysyłkę push — odpowiedź dla stacji nie czeka na FCM.</summary>
+public sealed class PushIncidentNotifier(PushQueue queue) : IIncidentNotifier
 {
     public Task IncidentCreatedAsync(Incident incident, CancellationToken ct)
     {
-        logger.LogInformation("Nowy incydent {IncidentId} ({Reason}) w rodzinie {FamilyId}", incident.Id, incident.Reason, incident.FamilyId);
+        queue.Enqueue(new IncidentPushJob(incident.Id));
         return Task.CompletedTask;
     }
 }
@@ -121,35 +123,77 @@ public sealed class IncidentService(
 
     // ---- użytkownik (JWT) ----
 
-    public async Task<IncidentPageDto> ListAsync(Guid userId, Guid? familyId, IncidentStatus? status, Guid? before, int? limit,
-        CancellationToken ct)
+    public async Task<IncidentPageDto> ListAsync(Guid userId, Guid? familyId, IncidentStatus? status, bool unreadOnly, Guid? before,
+        int? limit, CancellationToken ct)
     {
         var pageSize = limit ?? DefaultPageSize;
         if (pageSize is < 1 or > MaxPageSize)
             throw new ValidationException("limit", $"limit: 1–{MaxPageSize}.");
 
-        IReadOnlyCollection<Guid> familyIds;
-        if (familyId is { } id)
-        {
-            await access.RequireMemberAsync(id, userId, ct: ct);
-            familyIds = [id];
-        }
-        else
-        {
-            familyIds = await members.ListFamilyIdsForUserAsync(userId, ct);
-        }
-
-        var rows = await incidents.ListAsync(familyIds, status, before, pageSize + 1, ct);
+        var joined = await JoinedAtAsync(userId, familyId, ct);
+        var rows = await incidents.ListAsync(userId, [.. joined.Keys], status, unreadOnly, before, pageSize + 1, ct);
         var hasMore = rows.Count > pageSize;
-        var page = rows.Take(pageSize).Select(ToListItem).ToList();
+        var page = rows.Take(pageSize).Select(i => ToListItem(i, IsRead(i, userId, joined[i.FamilyId]))).ToList();
         return new IncidentPageDto(page, hasMore ? page[^1].Id : null);
     }
 
     public async Task<IncidentDetailsDto> GetAsync(Guid userId, Guid incidentId, CancellationToken ct)
     {
         var incident = await RequireIncidentAsync(userId, incidentId, FamilyRole.Member, details: true, ct);
-        return ToDetails(incident);
+        return await ToDetailsAsync(incident, userId, ct);
     }
+
+    // ---- odczyty (aplikacja mobilna) ----
+
+    /// <summary>Idempotentne: ponowne oznaczenie nie jest błędem.</summary>
+    public async Task MarkReadAsync(Guid userId, Guid incidentId, CancellationToken ct)
+    {
+        await RequireIncidentAsync(userId, incidentId, FamilyRole.Member, details: false, ct);
+        if (await incidents.IsReadAsync(incidentId, userId, ct))
+            return;
+        incidents.AddReads([new IncidentRead { IncidentId = incidentId, UserId = userId, ReadAt = time.GetUtcNow().UtcDateTime }]);
+        try
+        {
+            await uow.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+        {
+            // równoległe oznaczenie z drugiego telefonu tego samego użytkownika
+        }
+    }
+
+    public async Task<MarkAllReadResponse> MarkAllReadAsync(Guid userId, Guid? familyId, CancellationToken ct)
+    {
+        var joined = await JoinedAtAsync(userId, familyId, ct);
+        var ids = await incidents.ListUnreadIdsAsync(userId, [.. joined.Keys], ct);
+        var now = time.GetUtcNow().UtcDateTime;
+        incidents.AddReads(ids.Select(id => new IncidentRead { IncidentId = id, UserId = userId, ReadAt = now }));
+        await uow.SaveChangesAsync(ct);
+        return new MarkAllReadResponse(ids.Count);
+    }
+
+    public async Task<UnreadCountDto> UnreadCountAsync(Guid userId, CancellationToken ct)
+    {
+        var familyIds = await members.ListFamilyIdsForUserAsync(userId, ct);
+        var counts = await incidents.CountUnreadAsync(userId, familyIds, ct);
+        return new UnreadCountDto(counts.Sum(c => c.Count), counts);
+    }
+
+    /// <summary>Rodziny, z których użytkownik widzi zdarzenia, i data dołączenia do każdej z nich.</summary>
+    private async Task<Dictionary<Guid, DateTime>> JoinedAtAsync(Guid userId, Guid? familyId, CancellationToken ct)
+    {
+        if (familyId is { } id)
+        {
+            var member = await access.RequireMemberAsync(id, userId, ct: ct);
+            return new Dictionary<Guid, DateTime> { [id] = member.JoinedAt };
+        }
+        var memberships = await members.ListForUserAsync(userId, ct);
+        return memberships.ToDictionary(m => m.FamilyId, m => m.JoinedAt);
+    }
+
+    /// <summary>Zdarzenia zapisane przed dołączeniem do rodziny traktujemy jak przeczytane.</summary>
+    private static bool IsRead(Incident incident, Guid userId, DateTime joinedAt) =>
+        incident.CreatedAt < joinedAt || incident.Reads.Any(r => r.UserId == userId);
 
     public async Task<FileUrlDto> GetVideoUrlAsync(Guid userId, Guid incidentId, CancellationToken ct)
     {
@@ -180,7 +224,7 @@ public sealed class IncidentService(
             incident.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
 
         await uow.SaveChangesAsync(ct);
-        return ToDetails(incident);
+        return await ToDetailsAsync(incident, userId, ct);
     }
 
     public async Task DeleteAsync(Guid userId, Guid incidentId, CancellationToken ct)
@@ -255,16 +299,22 @@ public sealed class IncidentService(
         IsUploaded(i.VideoFile), IsUploaded(i.ThumbnailFile),
         i.RecognizedIdentities.Select(r => r.IdentityId).ToList());
 
-    private IncidentListItemDto ToListItem(Incident i) => new(
+    private IncidentListItemDto ToListItem(Incident i, bool isRead) => new(
         i.Id, i.FamilyId, i.Device?.Name, i.Camera?.Name, i.Reason, i.Status, i.StartedAt, DurationSeconds(i),
-        i.PersonsCount, IsUploaded(i.VideoFile), ThumbnailUrl(i));
+        i.PersonsCount, IsUploaded(i.VideoFile), ThumbnailUrl(i), isRead);
 
-    private IncidentDetailsDto ToDetails(Incident i) => new(
-        i.Id, i.FamilyId, i.DeviceId, i.Device?.Name, i.CameraId, i.Camera?.Name, i.Reason, i.Status,
-        i.StartedAt, i.EndedAt, DurationSeconds(i), i.PersonsCount, IsUploaded(i.VideoFile), ThumbnailUrl(i),
-        i.RecognizedIdentities.Select(r => new RecognizedIdentityDto(r.IdentityId, r.Identity.DisplayName)).ToList(),
-        i.ReviewedBy is null ? null : new ReviewerDto(i.ReviewedBy.Id, i.ReviewedBy.FirstName, i.ReviewedBy.LastName),
-        i.ReviewedAt, i.Note, i.CreatedAt);
+    private async Task<IncidentDetailsDto> ToDetailsAsync(Incident i, Guid userId, CancellationToken ct)
+    {
+        var member = await access.RequireMemberAsync(i.FamilyId, userId, ct: ct);
+        return new IncidentDetailsDto(
+            i.Id, i.FamilyId, i.DeviceId, i.Device?.Name, i.CameraId, i.Camera?.Name, i.Reason, i.Status,
+            i.StartedAt, i.EndedAt, DurationSeconds(i), i.PersonsCount, IsUploaded(i.VideoFile), ThumbnailUrl(i),
+            i.RecognizedIdentities.Select(r => new RecognizedIdentityDto(r.IdentityId, r.Identity.DisplayName)).ToList(),
+            i.ReviewedBy is null ? null : new ReviewerDto(i.ReviewedBy.Id, i.ReviewedBy.FirstName, i.ReviewedBy.LastName),
+            i.ReviewedAt, i.Note, i.CreatedAt,
+            IsRead(i, userId, member.JoinedAt),
+            i.Reads.OrderBy(r => r.ReadAt).Select(r => new IncidentReaderDto(r.UserId, r.User.FirstName, r.User.LastName, r.ReadAt)).ToList());
+    }
 
     private static ConflictException IdConflict() =>
         new("id_conflict", "Incydent o tym id został zgłoszony przez inną stację.");

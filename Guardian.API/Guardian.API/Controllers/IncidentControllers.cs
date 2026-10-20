@@ -56,12 +56,31 @@ public sealed class IncidentsController(IncidentService incidents) : ControllerB
 {
     /// <summary>
     /// Lista malejąco od najnowszych. Bez <c>familyId</c>: wszystkie rodziny użytkownika.
-    /// Kolejna strona: <c>before = nextCursor</c>.
+    /// Kolejna strona: <c>before = nextCursor</c>. <c>unreadOnly</c>: tylko nieprzeczytane przez użytkownika.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IncidentPageDto>> List([FromQuery] Guid? familyId, [FromQuery] IncidentStatus? status,
-        [FromQuery] Guid? before, [FromQuery] int? limit, CancellationToken ct) =>
-        Ok(await incidents.ListAsync(User.GetUserId(), familyId, status, before, limit, ct));
+        [FromQuery] bool unreadOnly, [FromQuery] Guid? before, [FromQuery] int? limit, CancellationToken ct) =>
+        Ok(await incidents.ListAsync(User.GetUserId(), familyId, status, unreadOnly, before, limit, ct));
+
+    /// <summary>Liczba nieprzeczytanych zdarzeń (łącznie i w każdej rodzinie) — plakietka w aplikacji.</summary>
+    [HttpGet("unread-count")]
+    public async Task<ActionResult<UnreadCountDto>> UnreadCount(CancellationToken ct) =>
+        Ok(await incidents.UnreadCountAsync(User.GetUserId(), ct));
+
+    /// <summary>Oznacza zdarzenie jako przeczytane przez zalogowanego użytkownika (idempotentne).</summary>
+    [HttpPost("{incidentId:guid}/read")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarkRead(Guid incidentId, CancellationToken ct)
+    {
+        await incidents.MarkReadAsync(User.GetUserId(), incidentId, ct);
+        return NoContent();
+    }
+
+    /// <summary>Oznacza wszystkie widoczne zdarzenia (opcjonalnie jednej rodziny) jako przeczytane.</summary>
+    [HttpPost("read-all")]
+    public async Task<ActionResult<MarkAllReadResponse>> MarkAllRead([FromQuery] Guid? familyId, CancellationToken ct) =>
+        Ok(await incidents.MarkAllReadAsync(User.GetUserId(), familyId, ct));
 
     [HttpGet("{incidentId:guid}")]
     public async Task<ActionResult<IncidentDetailsDto>> Get(Guid incidentId, CancellationToken ct) =>

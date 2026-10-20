@@ -1,7 +1,9 @@
 using Guardian.API.Infrastructure.Auth;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Services;
+using Guardian.API.Infrastructure.Options;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Guardian.API.Controllers;
@@ -44,6 +46,7 @@ public sealed class FamiliesController(FamilyService families, InvitationService
 
     /// <summary>Dołączenie do rodziny jednorazowym kodem zaproszenia.</summary>
     [HttpPost("join")]
+    [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
     public async Task<ActionResult<FamilyDto>> Join(JoinFamilyRequest request, CancellationToken ct) =>
         Ok(await invitations.JoinAsync(User.GetUserId(), request, ct));
 }

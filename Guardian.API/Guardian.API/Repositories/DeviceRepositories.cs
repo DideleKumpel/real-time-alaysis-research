@@ -18,6 +18,11 @@ public sealed class DeviceRepository(GuardianDbContext db)
     public Task<List<Device>> ListForFamilyAsync(Guid familyId, CancellationToken ct) =>
         db.Devices.AsNoTracking().Where(d => d.FamilyId == familyId).OrderBy(d => d.CreatedAt).ToListAsync(ct);
 
+    /// <summary>Czy w którejś rodzinie użytkownika działa stacja (heartbeat po <paramref name="since"/>).</summary>
+    public Task<bool> AnyOnlineForUserAsync(Guid userId, DateTime since, CancellationToken ct) =>
+        db.Devices.AnyAsync(d => d.RevokedAt == null && d.LastSeenAt >= since
+            && db.FamilyMembers.Any(m => m.FamilyId == d.FamilyId && m.UserId == userId), ct);
+
     public void Add(Device device) => db.Devices.Add(device);
 }
 

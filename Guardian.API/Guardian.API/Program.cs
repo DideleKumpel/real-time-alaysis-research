@@ -40,6 +40,7 @@ namespace Guardian.API
 
             app.UseAuthentication();
             app.UseAuthorization();
+            app.UseRateLimiter();
 
             app.MapControllers();
             app.MapHealthChecks("/health");

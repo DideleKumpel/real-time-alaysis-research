@@ -27,6 +27,7 @@ from app.repositories.outbox_repository import OutboxEntry, OutboxRepository
 from app.services.face_service import OUTBOX_SAMPLE_DELETE, FaceService
 from app.services.face_sync import FaceSynchronizer
 from app.services.incident_service import OUTBOX_INCIDENT_DELETE, OUTBOX_INCIDENT_STATUS
+from app.utils.mp4_faststart import Mp4Error, faststart_in_place
 from core.logger import get_logger
 
 logger = get_logger(__name__)
@@ -275,6 +276,8 @@ class SyncService:
     def _upload_file(self, api: DeviceApi, incident: Incident, kind: str, path: str | None, content_type: str) -> None:
         if not path or not Path(path).exists():
             return
+        if kind == "video":
+            self._prepare_for_streaming(Path(path))
         try:
             api.upload_incident_file(incident.remote_id, kind, Path(path), content_type)
         except ApiError as exc:
@@ -282,6 +285,15 @@ class SyncService:
                 raise
             logger.warning("Pominięto plik %s incydentu #%s: %s", kind, incident.id, exc)
             incident.last_sync_error = str(exc)
+
+    @staticmethod
+    def _prepare_for_streaming(path: Path) -> None:
+        """Indeks MP4 przed danymi — wideo na telefonie startuje bez pobierania końca pliku."""
+        try:
+            if faststart_in_place(path):
+                logger.info("Nagranie %s przygotowane do odtwarzania strumieniowego", path.name)
+        except (Mp4Error, OSError) as exc:
+            logger.warning("Nie udało się przenieść indeksu MP4 w %s (%s) — wysyłam bez zmian", path.name, exc)
 
     def _advance(self, incident: Incident, state: UploadState) -> None:
         incident.upload_state = state
