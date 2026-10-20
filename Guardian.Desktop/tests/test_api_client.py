@@ -92,6 +92,16 @@ def test_server_down_or_5xx_is_unavailable(respx_mock):
 
 
 @respx.mock(base_url=BASE)
+def test_https_redirect_reported_clearly(respx_mock):
+    respx_mock.get("/health").respond(307, headers={"Location": "https://localhost:7000/health"})
+
+    with pytest.raises(ApiError) as error:
+        ApiClient(BASE).health()
+
+    assert error.value.code == "redirect" and "https://localhost:7000/health" in describe(error.value)
+
+
+@respx.mock(base_url=BASE)
 def test_problem_details_mapped_to_api_error(respx_mock):
     respx_mock.post("/api/v1/auth/register").mock(
         return_value=problem(400, "validation_failed", "Niepoprawne dane.", {"password": ["Za krótkie hasło."]}))

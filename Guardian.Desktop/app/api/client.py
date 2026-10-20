@@ -49,6 +49,11 @@ class ApiClient:
 
         if response.status_code >= 500:
             raise ApiUnavailable(f"Serwer zwrócił {response.status_code}")
+        if 300 <= response.status_code < 400 and response.status_code != 304:
+            # np. UseHttpsRedirection: http → https — klient nie podąża za przekierowaniami (POST, klucz w nagłówku)
+            target = response.headers.get("Location", "?")
+            raise ApiError(response.status_code, "redirect",
+                           f"Serwer przekierowuje na {target} — wpisz w ustawieniach ten adres zamiast {self.base_url}.")
         if response.status_code >= 400:
             raise error_from_response(response)
         return response

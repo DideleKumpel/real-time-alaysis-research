@@ -33,7 +33,10 @@ namespace Guardian.API
                 app.MapScalarApiReference();
             }
 
-            app.UseHttpsRedirection();
+            // Lokalnie stacja desktopowa łączy się po http://localhost:5138 (certyfikat deweloperski .NET
+            // nie jest zaufany dla Pythona) — przekierowanie na HTTPS tylko poza środowiskiem deweloperskim.
+            if (!app.Environment.IsDevelopment())
+                app.UseHttpsRedirection();
 
             app.UseAuthentication();
             app.UseAuthorization();
