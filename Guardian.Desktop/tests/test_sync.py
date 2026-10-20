@@ -41,13 +41,13 @@ class Env:
     """Lokalna baza + sparowana stacja + SyncService ze sterowanym zegarem."""
 
     def __init__(self, database, tmp_path, session=None, heads=True):
+        self.clock = Clock()
         store = CredentialStore(tmp_path / "device.json", use_keyring=False)
         store.save(DeviceCredentials(BASE, "dev-1", "Salon", "fam-1", "Dom", "gdk_test"))
         self.connection = ApiConnection(store, ApiOptions(default_base_url=BASE))
-        self.clock = Clock()
         self.faces_repo = SqliteFaceRepository(database)
         self.incidents = SqliteIncidentRepository(database)
-        self.outbox = SqliteOutboxRepository(database)
+        self.outbox = SqliteOutboxRepository(database, clock=self.clock)
         self.faces = FaceService(self.faces_repo, FakeDetector(heads), FakeEmbedder(MODEL), tmp_path / "faces", outbox=self.outbox)
         self.face_sync = FaceSynchronizer(self.faces, self.faces_repo, clock=self.clock)
         self.sync = SyncService(self.connection, self.faces, self.face_sync, self.faces_repo, self.incidents, self.outbox,

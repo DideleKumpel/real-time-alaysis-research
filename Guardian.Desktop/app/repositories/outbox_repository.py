@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Callable, Protocol
 
 from app.repositories.database import Database
 
@@ -30,8 +30,9 @@ class OutboxRepository(Protocol):
 class SqliteOutboxRepository:
     """Kolejka drobnych zmian do wysłania do API, przetwarzana przez `SyncService`."""
 
-    def __init__(self, database: Database):
+    def __init__(self, database: Database, clock: Callable[[], datetime] = datetime.now):
         self.db = database
+        self.clock = clock
 
     @staticmethod
     def _from_row(row) -> OutboxEntry:
@@ -47,7 +48,7 @@ class SqliteOutboxRepository:
 
     def enqueue(self, kind: str, payload: dict, *, replace_pending: bool = False) -> None:
         """`replace_pending`: dla stanów pełnych (lista kamer, ustawienia) liczy się tylko najnowszy wpis."""
-        now = datetime.now().isoformat()
+        now = self.clock().isoformat()
         statements = []
         if replace_pending:
             statements.append(("DELETE FROM outbox WHERE kind = ?", (kind,)))

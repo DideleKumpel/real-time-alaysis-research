@@ -177,6 +177,41 @@ public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
+    public async Task UserProfileVectors_ReachSecondFamilyWithoutRecomputation()
+    {
+        // Rodzina A: stacja A liczy wektory zdjęcia domownika.
+        var a = await SetupAsync();
+        var member = await AddMemberAsync(a.Owner, a.FamilyId);
+        var identity = await CreateIdentityAsync(a.Owner, a.FamilyId, new { userId = member.Id });
+        var sampleId = Guid.CreateVersion7();
+        await (await UploadSampleAsync(a.Device, sampleId, identity.Id)).ShouldBe(HttpStatusCode.Created);
+
+        // Rodzina B z własną stacją — domownik jeszcze do niej nie należy.
+        var b = await SetupAsync();
+        var before = await (await SyncAsync(b.Device)).ReadAsync<FaceSyncDto>();
+        Assert.Empty(before.Identities);
+
+        var invitation = await (await b.Owner.Client.PostJsonAsync($"/api/v1/families/{b.FamilyId}/invitations", new { role = "Member" }))
+            .ReadAsync<InvitationDto>(HttpStatusCode.Created);
+        await (await member.Client.PostJsonAsync("/api/v1/families/join", new { code = invitation.Code })).ShouldBe(HttpStatusCode.OK);
+
+        // Stacja B przy najbliższej synchronizacji dostaje nową wersję z gotowymi wektorami.
+        var after = await (await SyncAsync(b.Device, before.Version)).ReadAsync<FaceSyncDto>();
+        Assert.True(after.Version > before.Version);
+        var shared = Assert.Single(after.Identities);
+        Assert.Equal((identity.Id, "User", member.Id), (shared.Id, shared.Kind, shared.UserId));
+        var sample = Assert.Single(shared.Samples);
+        Assert.Equal(sampleId, sample.Id);
+        Assert.False(sample.NeedsEmbeddings);
+        Assert.Equal(["low_res", "original"], sample.Embeddings.Select(e => e.Variant).Order());
+        Assert.Equal(512, sample.Embeddings[0].Vector.Length);
+
+        // Inny model: stacja B musi policzyć wektory raz, potem dostają je wszystkie stacje.
+        var otherModel = await (await SyncAsync(b.Device, model: "Facenet")).ReadAsync<FaceSyncDto>();
+        Assert.True(Assert.Single(Assert.Single(otherModel.Identities).Samples).NeedsEmbeddings);
+    }
+
+    [Fact]
     public async Task CreateIdentity_ForNonMember_Returns404()
     {
         var s = await SetupAsync();
