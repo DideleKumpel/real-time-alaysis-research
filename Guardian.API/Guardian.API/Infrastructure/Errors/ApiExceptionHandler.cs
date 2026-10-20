@@ -53,6 +53,7 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger
         StatusCodes.Status405MethodNotAllowed => "method_not_allowed",
         StatusCodes.Status413PayloadTooLarge => "file_too_large",
         StatusCodes.Status415UnsupportedMediaType => "unsupported_media_type",
+        StatusCodes.Status429TooManyRequests => "too_many_requests",
         _ => "error",
     };
 }

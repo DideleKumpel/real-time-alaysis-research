@@ -38,6 +38,7 @@ public class IncidentReadConfiguration : IEntityTypeConfiguration<IncidentRead>
     public void Configure(EntityTypeBuilder<IncidentRead> builder)
     {
         builder.HasKey(r => new { r.IncidentId, r.UserId });
+        builder.HasIndex(r => new { r.UserId, r.IncidentId }); // licznik nieprzeczytanych per użytkownik
         builder.HasOne(r => r.Incident).WithMany(i => i.Reads).HasForeignKey(r => r.IncidentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
     }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Guardian.API.Infrastructure.Errors;
 using Guardian.API.Infrastructure.Options;
+using Guardian.API.Infrastructure.Push;
 using Guardian.API.Infrastructure.Storage;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Models.Entities;
@@ -135,6 +136,7 @@ public sealed class FaceSampleService(
     UnitOfWork uow,
     IFileStorage storage,
     IOptions<StorageOptions> storageOptions,
+    PushQueue push,
     TimeProvider time,
     ILogger<FaceSampleService> logger)
 {
@@ -169,6 +171,8 @@ public sealed class FaceSampleService(
         var model = EmbeddingValidator.Validate(metadata.Model, metadata.Embeddings, requireOriginal: true);
 
         await using var content = file.OpenReadStream();
+        if (ImageSignature.Detect(content)?.Extension != extension)  // treść pliku musi zgadzać się z Content-Type
+            throw new UnsupportedMediaTypeException("Treść pliku nie jest obrazem JPEG/PNG.");
         var stored = await storage.SaveAsync(FileKeys.FaceSample(identity.Id, sampleId, extension), content, file.ContentType!,
             storageOptions.Value.MaxImageBytes, ct);
         storedFiles.Add(stored);
@@ -237,6 +241,8 @@ public sealed class FaceSampleService(
         sample.ProcessedByDeviceId = deviceId;
         await uow.SaveChangesAsync(ct);
         await access.BumpForIdentityAsync(sample.Identity, ct);
+        if (sample.Source == FaceSampleSource.Mobile)
+            push.Enqueue(new FaceSamplePushJob(sample.Id));  // właściciel dowiaduje się o wyniku na telefonie
         return FaceMapping.ToDto(sample);
     }
 

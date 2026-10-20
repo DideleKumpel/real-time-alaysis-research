@@ -156,3 +156,64 @@ Content-Type: application/json
 ### 14. Odłączenie stacji (klucz przestaje działać, historia zostaje)
 DELETE {{api}}/families/{{familyId}}/devices/{{deviceId}}
 Authorization: Bearer {{accessToken}}
+
+# ===================== Etap 3: aplikacja mobilna =====================
+# Kolejne kroki jako domownik (np. konto z kroku 4 albo dołączone kodem z kroku 4b).
+
+### 15. Moja twarz: stan profilu (czy działa stacja, która przetworzy zdjęcia)
+GET {{api}}/me/face
+Authorization: Bearer {{accessToken}}
+
+### 16. Zgoda na przetwarzanie danych twarzy
+POST {{api}}/me/face/consent
+Authorization: Bearer {{accessToken}}
+
+### 17. Zdjęcie twarzy z telefonu → Pending (przetworzy je stacja)
+POST {{api}}/me/face/samples
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=guardian
+
+--guardian
+Content-Disposition: form-data; name="file"; filename="me.jpg"
+Content-Type: image/jpeg
+
+< ./me.jpg
+--guardian--
+
+### 18. Zdjęcia ze statusem (Pending → Accepted po przetworzeniu przez desktop)
+GET {{api}}/me/face/samples
+Authorization: Bearer {{accessToken}}
+
+### 19. Rejestracja telefonu do powiadomień push
+POST {{api}}/me/push-tokens
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "token": "test-token-z-telefonu", "platform": "Android", "deviceLabel": "Pixel", "appVersion": "1.0.0" }
+
+### 20. Nieprzeczytane zdarzenia (plakietka w aplikacji)
+GET {{api}}/incidents/unread-count
+Authorization: Bearer {{accessToken}}
+
+### 21. Tylko nieprzeczytane
+GET {{api}}/incidents?unreadOnly=true
+Authorization: Bearer {{accessToken}}
+
+### 22. Oznaczenie zdarzenia jako przeczytane
+POST {{api}}/incidents/{{incidentId}}/read
+Authorization: Bearer {{accessToken}}
+
+### 23. Wszystkie jako przeczytane (opcjonalnie ?familyId=)
+POST {{api}}/incidents/read-all
+Authorization: Bearer {{accessToken}}
+
+### 24. Usunięcie wszystkich danych twarzy (RODO)
+DELETE {{api}}/me/face
+Authorization: Bearer {{accessToken}}
+
+### 25. Usunięcie konta (RODO) — ostatni Owner rodziny z innymi członkami dostaje 409
+DELETE {{api}}/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "password": "{{password}}" }

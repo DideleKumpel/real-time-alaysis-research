@@ -75,6 +75,9 @@ public sealed class FamilyMemberRepository(GuardianDbContext db)
     public Task<bool> IsMemberAsync(Guid familyId, Guid userId, CancellationToken ct) =>
         db.FamilyMembers.AnyAsync(m => m.FamilyId == familyId && m.UserId == userId, ct);
 
+    public Task<int> CountMembersAsync(Guid familyId, CancellationToken ct) =>
+        db.FamilyMembers.CountAsync(m => m.FamilyId == familyId, ct);
+
     public Task<int> CountOwnersAsync(Guid familyId, CancellationToken ct) =>
         db.FamilyMembers.CountAsync(m => m.FamilyId == familyId && m.Role == FamilyRole.Owner, ct);
 

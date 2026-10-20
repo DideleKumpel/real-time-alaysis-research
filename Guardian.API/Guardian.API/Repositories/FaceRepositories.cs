@@ -64,6 +64,19 @@ public sealed class FaceSampleRepository(GuardianDbContext db)
                 || (s.Identity.UserId != null && db.FamilyMembers.Any(m => m.FamilyId == familyId && m.UserId == s.Identity.UserId))))
             .FirstOrDefaultAsync(ct);
 
+    public Task<List<FaceSample>> ListForIdentityAsync(Guid identityId, CancellationToken ct) =>
+        db.FaceSamples.AsNoTracking().Where(s => s.IdentityId == identityId).OrderBy(s => s.CreatedAt).ToListAsync(ct);
+
+    public Task<int> CountByStatusAsync(Guid identityId, FaceSampleStatus status, CancellationToken ct) =>
+        db.FaceSamples.CountAsync(s => s.IdentityId == identityId && s.Status == status, ct);
+
+    /// <summary>Zdjęcia liczone do limitu: oczekujące i przyjęte (odrzucone nie blokują nowych).</summary>
+    public Task<int> CountActiveAsync(Guid identityId, CancellationToken ct) =>
+        db.FaceSamples.CountAsync(s => s.IdentityId == identityId && s.Status != FaceSampleStatus.Rejected, ct);
+
+    public Task LoadFileAsync(FaceSample sample, CancellationToken ct) =>
+        db.Entry(sample).Reference(s => s.File).LoadAsync(ct);
+
     public Task<List<StoredFile>> ListFilesForIdentityAsync(Guid identityId, CancellationToken ct) =>
         db.FaceSamples.Where(s => s.IdentityId == identityId).Select(s => s.File).ToListAsync(ct);
 

@@ -587,8 +587,8 @@ namespace Guardian.API.Data.Migrations
                     b.HasKey("IncidentId", "UserId")
                         .HasName("pk_incident_reads");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_incident_reads_user_id");
+                    b.HasIndex("UserId", "IncidentId")
+                        .HasDatabaseName("ix_incident_reads_user_id_incident_id");
 
                     b.ToTable("incident_reads", (string)null);
                 });
@@ -599,6 +599,20 @@ namespace Guardian.API.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("app_version");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DeviceLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_label");
 
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("timestamp with time zone")

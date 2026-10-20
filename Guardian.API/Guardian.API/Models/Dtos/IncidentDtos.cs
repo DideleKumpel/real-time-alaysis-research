@@ -55,7 +55,8 @@ public sealed record IncidentListItemDto(
     int DurationSeconds,
     int PersonsCount,
     bool HasVideo,
-    string? ThumbnailUrl);
+    string? ThumbnailUrl,
+    bool IsRead);
 
 /// <summary><c>nextCursor</c> przekazujemy jako <c>before</c> w kolejnym żądaniu; null = ostatnia strona.</summary>
 public sealed record IncidentPageDto(IReadOnlyList<IncidentListItemDto> Items, Guid? NextCursor);
@@ -63,6 +64,15 @@ public sealed record IncidentPageDto(IReadOnlyList<IncidentListItemDto> Items, G
 public sealed record RecognizedIdentityDto(Guid Id, string DisplayName);
 
 public sealed record ReviewerDto(Guid Id, string FirstName, string LastName);
+
+/// <summary>Domownik, który już otworzył zdarzenie.</summary>
+public sealed record IncidentReaderDto(Guid UserId, string FirstName, string LastName, DateTime ReadAt);
+
+public sealed record FamilyUnreadDto(Guid FamilyId, int Count);
+
+public sealed record UnreadCountDto(int Total, IReadOnlyList<FamilyUnreadDto> Families);
+
+public sealed record MarkAllReadResponse(int Marked);
 
 public sealed record IncidentDetailsDto(
     Guid Id,
@@ -83,7 +93,9 @@ public sealed record IncidentDetailsDto(
     ReviewerDto? ReviewedBy,
     DateTime? ReviewedAt,
     string? Note,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    bool IsRead,
+    IReadOnlyList<IncidentReaderDto> ReadBy);
 
 public sealed record UpdateIncidentStatusRequest
 {
