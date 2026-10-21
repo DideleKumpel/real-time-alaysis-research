@@ -19,8 +19,11 @@ public sealed class ShellDialogs : IDialogs
     public Task AlertAsync(string title, string message) => Page.DisplayAlertAsync(title, message, "OK");
 }
 
-/// <summary>Zdjęcie twarzy przygotowane do wysyłki: JPEG (≤ 1600 px, bez EXIF) i ewentualny problem z jakością.</summary>
-public sealed record FacePhoto(byte[] Jpeg, string? Problem);
+/// <summary>
+/// Zdjęcie twarzy przygotowane do wysyłki: JPEG (≤ 1600 px, bez EXIF) i ewentualny problem z jakością.
+/// <see cref="CanSendAnyway"/> = problem to tylko ostrzeżenie (detektor na telefonie bywa zawodny) — użytkownik może wysłać mimo to.
+/// </summary>
+public sealed record FacePhoto(byte[] Jpeg, string? Problem, bool CanSendAnyway = false);
 
 /// <summary>Przetwarzanie zdjęcia na telefonie (implementacja w Platforms/Android).</summary>
 public interface IFacePhotoProcessor
