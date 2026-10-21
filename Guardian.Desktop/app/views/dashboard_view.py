@@ -59,7 +59,7 @@ class DashboardView(PageView):
             ("Znane twarze", "Domownicy ignorowani przez system", navigate["faces"], "face"),
             ("Kamery", "Dodawanie i stan kamer", navigate["cameras"], "videocam"),
             ("Użytkownicy", "Członkowie rodziny i role", navigate["users"], "group"),
-            ("Ustawienia", "Czułość 1–5 i wybór modeli AI", navigate["settings"], "tune"),
+            ("Ustawienia", "Czułość, modele AI, automatyczne wylogowanie", navigate["settings"], "tune"),
         ]
 
         self.events_subtitle = None

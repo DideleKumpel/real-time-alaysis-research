@@ -19,6 +19,7 @@ FACES_DIR = DATA_DIR / "faces"
 LOGS_DIR = DATA_DIR / "logs"
 LEGACY_FACE_DB_PATH = DATA_DIR / "face_database.pkl"
 APP_SETTINGS_PATH = DATA_DIR / "app_settings.json"   # ustawienia AI zmieniane z poziomu aplikacji
+STATION_SETTINGS_PATH = DATA_DIR / "station_settings.json"  # ustawienia tej stacji (np. automatyczne wylogowanie)
 DEVICE_CREDENTIALS_PATH = DATA_DIR / "device.json"    # parowanie z API (klucz stacji w Menedżerze poświadczeń)
 MODELS_DIR = APP_ROOT / "models"
 TRAINED_YOLO_DIR = PROJECT_ROOT / "models" / "YOLO"   # modele z części badawczej (runs/*/weights/best.pt)

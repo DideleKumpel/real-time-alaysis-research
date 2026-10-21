@@ -22,6 +22,9 @@ logger = get_logger(__name__)
 
 ALERT_POLL_MS = 300
 SYNC_POLL_MS = 2000
+IDLE_POLL_MS = 1000
+ACTIVITY_EVENTS = ("<Motion>", "<ButtonPress>", "<KeyPress>", "<MouseWheel>")
+IDLE_LOGOUT_MESSAGE = "Wylogowano automatycznie po {minutes} min bez aktywności. Monitoring kamer działa dalej."
 TOAST_HIDE_MS = 8000
 PUBLIC_PAGES = ("login", "setup")
 REVOKED_MESSAGE = "Stacja została odłączona od rodziny (lub wymieniono jej klucz) — sparuj ją ponownie. Dane lokalne zostały zachowane."
@@ -65,6 +68,30 @@ class AlertToast(ctk.CTkFrame):
         self.on_open()
 
 
+class IdleWarning(ctk.CTkFrame):
+    """Ostrzeżenie przed automatycznym wylogowaniem (na dole okna, z odliczaniem)."""
+
+    def __init__(self, parent, on_stay):
+        super().__init__(parent, fg_color=COLORS["warn_soft"], corner_radius=14, border_width=1, border_color=COLORS["warn"])
+        ctk.CTkLabel(self, text="", image=icon("schedule", 22, COLORS["warn_text"])).grid(row=0, column=0, padx=(16, 6), pady=12)
+        self.label = ctk.CTkLabel(self, text="", text_color=COLORS["warn_text"], font=font(14, bold=True))
+        self.label.grid(row=0, column=1, padx=6, pady=12)
+        button(self, "Pozostań zalogowany", on_stay, "secondary", width=190, height=32).grid(row=0, column=2, padx=(6, 16), pady=12)
+        self._shown = False
+
+    def show(self, seconds: int):
+        self.label.configure(text=f"Brak aktywności — wylogowanie za {seconds} s")
+        if not self._shown:
+            self.place(relx=0.5, rely=1.0, y=-24, anchor="s")
+            self.lift()
+            self._shown = True
+
+    def hide(self):
+        if self._shown:
+            self.place_forget()
+            self._shown = False
+
+
 class GuardianApp(ctk.CTk):
     def __init__(self, context: AppContext):
         super().__init__()
@@ -101,7 +128,7 @@ class GuardianApp(ctk.CTk):
                                context.user_service, context.auth_service, context.camera_service, context.monitoring_service),
             "users": UserManagementView(self, self.show_dashboard, context.user_service, context.auth_service),
             "settings": SettingsView(self, self.show_dashboard, context.settings_service, context.monitoring_service,
-                                     context.auth_service),
+                                     context.auth_service, context.idle_logout),
         }
         for page in self.pages.values():
             page.grid(row=0, column=0, sticky="nsew")
@@ -110,6 +137,10 @@ class GuardianApp(ctk.CTk):
         self._revoked_handled = False
 
         self.toast = AlertToast(self, on_open=self._open_new_incidents)
+        self.idle_warning = IdleWarning(self, on_stay=self._on_activity)
+        # Aktywność w oknie (mysz, klawiatura) zeruje licznik automatycznego wylogowania.
+        for sequence in ACTIVITY_EVENTS:
+            self.bind_all(sequence, self._on_activity, add="+")
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # Monitoring działa od startu aplikacji — niezależnie od zalogowanego użytkownika i połączenia z API.
@@ -117,6 +148,7 @@ class GuardianApp(ctk.CTk):
         context.sync_service.start()
         self.after(ALERT_POLL_MS, self._poll_alerts)
         self.after(SYNC_POLL_MS, self._poll_sync)
+        self.after(IDLE_POLL_MS, self._poll_idle)
 
         if context.connection.is_paired:
             self.show_login()
@@ -149,15 +181,41 @@ class GuardianApp(ctk.CTk):
         self.show("dashboard")
 
     def on_login(self, user):
+        self.context.idle_logout.touch()
         self.show_dashboard()
 
-    def logout(self):
+    def logout(self, notice: str | None = None):
         auth = self.context.auth_service
         user = auth.current_user
         auth.current_user = None  # ekrany od razu niedostępne; token unieważniany w tle
+        self.idle_warning.hide()
         self.show_login()
+        if notice:
+            self.pages["login"].show_notice(notice)
         if user is not None:
             run_in_background(self, auth.logout, lambda *_: None)
+
+    # --- automatyczne wylogowanie -----------------------------------------------------
+
+    def _on_activity(self, _event=None):
+        self.context.idle_logout.touch()
+        self.idle_warning.hide()
+
+    def _poll_idle(self):
+        try:
+            idle = self.context.idle_logout
+            if self.context.auth_service.current_user is None or self.current_page in PUBLIC_PAGES:
+                self.idle_warning.hide()
+            elif idle.is_expired():
+                logger.info("Automatyczne wylogowanie po %s min bezczynności", idle.minutes)
+                self.logout(IDLE_LOGOUT_MESSAGE.format(minutes=idle.minutes))
+            elif idle.should_warn():
+                self.idle_warning.show(int(idle.seconds_left()) + 1)
+            else:
+                self.idle_warning.hide()
+        except Exception:
+            logger.exception("Błąd sprawdzania bezczynności")
+        self.after(IDLE_POLL_MS, self._poll_idle)
 
     # --- alerty i stan połączenia ---------------------------------------------------
 

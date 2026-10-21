@@ -206,6 +206,68 @@ def status_colors(error: bool) -> dict:
     return {"text_color": COLORS["ok_text"], "image": icon("check_circle", 18, COLORS["ok_text"])}
 
 
+class PasswordEntry(ctk.CTkEntry):
+    """Pole hasła: zawsze maskowane (także po wylogowaniu i ponownym wejściu na ekran) + przycisk „oko”.
+
+    Naprawia błąd CTkEntry: `delete()` na pustym polu z podpowiedzią kasował tekst podpowiedzi i zapamiętywał
+    puste `show`, przez co przy kolejnym logowaniu hasło było widoczne.
+    """
+
+    MASK = "•"
+    _EYE_SPACE = 44  # miejsce na przycisk po prawej stronie pola
+
+    def __init__(self, parent, **kwargs):
+        kwargs["show"] = self.MASK
+        self._revealed = False
+        super().__init__(parent, **kwargs)
+        self._eye = ctk.CTkButton(self, text="", width=28, height=28, corner_radius=8, fg_color="transparent",
+                                  hover_color=COLORS["raised"], image=icon("visibility", 18, COLORS["subtle"]),
+                                  command=self.toggle_reveal)
+        self._eye.place(relx=1.0, x=-4, rely=0.5, anchor="e")
+
+    @property
+    def revealed(self) -> bool:
+        return self._revealed
+
+    def toggle_reveal(self) -> None:
+        """Pokaż / ukryj hasło."""
+        self._revealed = not self._revealed
+        self._eye.configure(image=icon("visibility_off" if self._revealed else "visibility", 18,
+                                       COLORS["primary_text"] if self._revealed else COLORS["subtle"]))
+        if not self._placeholder_text_active:
+            self._entry.configure(show=self._show_char())
+
+    def hide_password(self) -> None:
+        if self._revealed:
+            self.toggle_reveal()
+
+    def _show_char(self) -> str:
+        return "" if self._revealed else self.MASK
+
+    # --- poprawki CTkEntry ----------------------------------------------------------------
+
+    def delete(self, first_index, last_index=None):
+        if self._placeholder_text_active:
+            return  # pole jest puste — nie kasujemy tekstu podpowiedzi
+        super().delete(first_index, last_index)
+
+    def _activate_placeholder(self):
+        super()._activate_placeholder()
+        self._pre_placeholder_arguments = {"show": self._show_char()}
+
+    def _deactivate_placeholder(self):
+        super()._deactivate_placeholder()
+        if not self._placeholder_text_active:
+            self._entry.configure(show=self._show_char())
+
+    def _create_grid(self):
+        super()._create_grid()
+        info = self._entry.grid_info()
+        padx = info.get("padx", 0)
+        left = padx[0] if isinstance(padx, tuple) else int(padx)
+        self._entry.grid_configure(padx=(left, self._apply_widget_scaling(self._EYE_SPACE)))
+
+
 def run_in_background(widget, task: Callable[[], Any], on_done: Callable[[Any, Exception | None], None]) -> None:
     """Wykonuje `task` w osobnym wątku, a `on_done(wynik, błąd)` w wątku UI."""
     result: dict[str, Any] = {}

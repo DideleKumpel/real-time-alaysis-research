@@ -4,6 +4,7 @@ from app.config import settings as config
 from app.config.sensitivity import SENSITIVITY_PROFILES, get_profile
 from app.models.app_settings import AiSettings
 from app.services.auth_service import ApiAuthService as AuthService
+from app.services.idle_logout_service import IDLE_MINUTES_CHOICES, IdleLogoutService
 from app.services.monitoring_service import MonitoringService, MonitoringState
 from app.services.settings_service import SettingsService
 from app.views.components import COLORS, PageView, build_back_footer, build_header, run_in_background, button, card
@@ -23,12 +24,14 @@ def _section(parent, row: int, title: str, subtitle: str) -> ctk.CTkFrame:
 
 
 class SettingsView(PageView):
-    """Ustawienia AI: czułość 1-5, model rozpoznawania twarzy, model YOLO i augmentacja zdjęć."""
+    """Ustawienia: czułość 1-5, model rozpoznawania twarzy, model YOLO, augmentacja zdjęć i automatyczne wylogowanie."""
 
     tick_interval_ms = 500
 
-    def __init__(self, parent, on_back, settings_service: SettingsService, monitoring: MonitoringService, auth_service: AuthService):
+    def __init__(self, parent, on_back, settings_service: SettingsService, monitoring: MonitoringService, auth_service: AuthService,
+                 idle_logout: IdleLogoutService):
         super().__init__(parent)
+        self.idle_logout = idle_logout
         self.settings_service = settings_service
         self.monitoring = monitoring
         self.auth_service = auth_service
@@ -39,7 +42,7 @@ class SettingsView(PageView):
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
-        build_header(self, "Ustawienia AI", "Zmiana modelu zatrzymuje na chwilę monitoring i przelicza bazę znanych twarzy.", icon_name="tune")
+        build_header(self, "Ustawienia", "AI (zmiana modelu zatrzymuje na chwilę monitoring i przelicza bazę znanych twarzy) oraz automatyczne wylogowanie.", icon_name="tune")
 
         body = ctk.CTkScrollableFrame(self, fg_color="transparent")
         body.grid(row=1, column=0, sticky="nsew", padx=16, pady=4)
@@ -75,6 +78,13 @@ class SettingsView(PageView):
         self.augmentation = ctk.CTkSwitch(augmentation, text="Porównuj także z wariantami o obniżonej jakości", command=self._update_preview)
         self.augmentation.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
 
+        session = _section(body, 4, "Automatyczne wylogowanie",
+                           "Po tym czasie bez ruchu myszą i bez użycia klawiatury użytkownik jest wylogowywany (30 s wcześniej "
+                           "pojawia się ostrzeżenie). Kamery, analiza AI i nagrywanie działają dalej. Zmiana zapisuje się od razu.")
+        self.idle_minutes = ctk.CTkSegmentedButton(session, values=[f"{m} min" for m in IDLE_MINUTES_CHOICES],
+                                                   command=self._save_idle_minutes)
+        self.idle_minutes.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
+
         actions = card(self, corner_radius=12)
         actions.grid(row=2, column=0, sticky="ew", padx=20, pady=(6, 0))
         actions.grid_columnconfigure(1, weight=1)
@@ -109,14 +119,23 @@ class SettingsView(PageView):
         else:
             self.augmentation.deselect()
 
+        self.idle_minutes.set(f"{self.idle_logout.minutes} min")
         editable = self._is_admin()
-        for widget in (self.sensitivity, self.face_menu, self.yolo_menu, self.augmentation, self.save_button):
+        for widget in (self.idle_minutes, self.sensitivity, self.face_menu, self.yolo_menu, self.augmentation, self.save_button):
             widget.configure(state="normal" if editable else "disabled")
         if not editable:
             self.status_label.configure(text="Podgląd — ustawienia może zmieniać tylko administrator.", text_color=COLORS["subtle"])
         elif not self._applying:
             self.status_label.configure(text="")
         self._update_preview()
+
+    def _save_idle_minutes(self, value: str):
+        if not self._is_admin():
+            self.idle_minutes.set(f"{self.idle_logout.minutes} min")
+            return
+        minutes = int(value.split()[0])
+        self.idle_logout.set_minutes(minutes)
+        self.status_label.configure(text=f"Automatyczne wylogowanie: po {minutes} min bezczynności.", text_color=COLORS["ok_text"])
 
     def _update_preview(self):
         selected = self._selected()

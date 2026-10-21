@@ -110,6 +110,8 @@ ICONS = {
     "pause": "\ue034",
     "edit_note": "\ue745",
     "expand_less": "\ue5ce",
+    "visibility": "\ue8f4",
+    "visibility_off": "\ue8f5",
     "close": "\ue5cd",
 }
 

@@ -5,7 +5,7 @@ import customtkinter as ctk
 from app.models.user import Invitation, Member, UserRole
 from app.services.auth_service import ApiAuthService, AuthError
 from app.services.user_service import ApiUserService
-from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, run_in_background, button, card
+from app.views.components import COLORS, PageView, PasswordEntry, action_button, build_back_footer, build_header, run_in_background, button, card
 
 # Rolę Owner nadaje/odbiera właściciel — w formularzu tylko role zarządzane przez administratora.
 ROLE_CHOICES = {UserRole.MEMBER.label: UserRole.MEMBER, UserRole.ADMIN.label: UserRole.ADMIN}
@@ -39,7 +39,7 @@ class UserManagementView(PageView):
         for column, (key, label, secret) in enumerate(self.FORM_FIELDS):
             self.form.grid_columnconfigure(column, weight=1)
             ctk.CTkLabel(self.form, text=label, text_color=COLORS["muted"]).grid(row=0, column=column, padx=8, pady=(14, 2), sticky="w")
-            entry = ctk.CTkEntry(self.form, placeholder_text=label, show="*" if secret else "")
+            entry = (PasswordEntry if secret else ctk.CTkEntry)(self.form, placeholder_text=label)
             entry.grid(row=1, column=column, padx=8, pady=(0, 6), sticky="ew")
             self.entries[key] = entry
 
