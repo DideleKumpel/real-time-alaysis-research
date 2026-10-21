@@ -13,6 +13,7 @@ from app.views.events_view import EventsView
 from app.views.faces_view import FacesView
 from app.views.live_preview_view import LivePreviewView
 from app.views.login_view import LoginView
+from app.views.profile_view import ProfileView
 from app.views.settings_view import SettingsView
 from app.views.setup_wizard_view import SetupWizardView
 from app.views.user_management_view import UserManagementView
@@ -118,6 +119,7 @@ class GuardianApp(ctk.CTk):
                     "live": lambda: self.show("live"),
                     "faces": lambda: self.show("faces"),
                     "settings": lambda: self.show("settings"),
+                    "profile": lambda: self.show("profile"),
                 },
                 on_logout=self.logout,
             ),
@@ -127,6 +129,8 @@ class GuardianApp(ctk.CTk):
             "faces": FacesView(self, self.show_dashboard, context.face_service, context.family_face_service,
                                context.user_service, context.auth_service, context.camera_service, context.monitoring_service),
             "users": UserManagementView(self, self.show_dashboard, context.user_service, context.auth_service),
+            "profile": ProfileView(self, self.show_dashboard, context.profile_service, context.auth_service,
+                                   on_session_lost=lambda notice: self.logout(notice)),
             "settings": SettingsView(self, self.show_dashboard, context.settings_service, context.monitoring_service,
                                      context.auth_service, context.idle_logout),
         }

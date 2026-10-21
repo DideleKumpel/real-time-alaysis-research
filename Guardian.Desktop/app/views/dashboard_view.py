@@ -43,7 +43,10 @@ class DashboardView(PageView):
         self.user_label.grid(row=1, column=1, padx=12, sticky="w")
         self.sync_label = ctk.CTkLabel(header, text="", font=font(13), compound="left", padx=0)
         self.sync_label.grid(row=2, column=1, padx=12, pady=(2, 16), sticky="w")
-        button(header, "Wyloguj", self.on_logout, "secondary", "logout", width=130).grid(row=0, column=2, rowspan=3, padx=20)
+        header_actions = ctk.CTkFrame(header, fg_color="transparent")
+        header_actions.grid(row=0, column=2, rowspan=3, padx=20)
+        button(header_actions, "Mój profil", navigate["profile"], "secondary", "person", width=140).pack(side="left", padx=(0, 8))
+        button(header_actions, "Wyloguj", self.on_logout, "secondary", "logout", width=130).pack(side="left")
 
         # Pasek stanu: trzy „chipy” z ikonami.
         status_bar = ctk.CTkFrame(self, fg_color="transparent")

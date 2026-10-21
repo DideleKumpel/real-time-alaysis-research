@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -135,5 +136,26 @@ public sealed class AuthTests(ApiFactory factory) : ApiTestBase(factory)
         var refresh = await Anonymous().PostJsonAsync("/api/v1/auth/refresh", new { refreshToken = user.Auth.RefreshToken });
         await refresh.ShouldFail(HttpStatusCode.Unauthorized, "invalid_refresh_token");
         await LoginAsync(user.Email, "NewPassword1!");
+    }
+
+    [Fact]
+    public async Task ChangeEmail_RequiresPassword_RejectsTaken_ThenLoginWithNewEmail()
+    {
+        await RegisterAsync("zajety@example.com");
+        var user = await RegisterAsync("stary@example.com");
+
+        var wrong = await user.Client.PostJsonAsync("/api/v1/me/email", new { email = "nowy@example.com", password = "Wrong123!" });
+        await wrong.ShouldFail(HttpStatusCode.BadRequest, "validation_failed");
+
+        var taken = await user.Client.PostJsonAsync("/api/v1/me/email", new { email = "ZAJETY@example.com", password = Password });
+        await taken.ShouldFail(HttpStatusCode.Conflict, "email_taken");
+
+        var ok = await user.Client.PostJsonAsync("/api/v1/me/email", new { email = "Nowy@Example.com", password = Password });
+        await ok.ShouldBe(HttpStatusCode.OK);
+        Assert.Equal("nowy@example.com", (await ok.Content.ReadFromJsonAsync<UserDto>())!.Email);
+
+        await LoginAsync("nowy@example.com");
+        var old = await Anonymous().PostJsonAsync("/api/v1/auth/login", new { email = "stary@example.com", password = Password });
+        Assert.Equal(HttpStatusCode.Unauthorized, old.StatusCode);
     }
 }
