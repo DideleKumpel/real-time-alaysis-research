@@ -1,5 +1,6 @@
 """Klient API: tokeny, odświeżanie przy 401, mapowanie błędów, UUID v7, poświadczenia stacji."""
 
+import json
 import time
 import uuid
 
@@ -135,3 +136,18 @@ def test_credentials_round_trip_without_keyring(tmp_path):
 
     store.clear()
     assert store.load() is None and not (tmp_path / "device.json").exists()
+
+
+@respx.mock(base_url=BASE)
+def test_incident_status_sends_note_only_when_given(respx_mock):
+    respx_mock.post("/api/v1/auth/login").respond(json=tokens("A"))
+    respx_mock.get("/api/v1/me").respond(json=ME)
+    route = respx_mock.patch("/api/v1/incidents/i1/status").respond(json={})
+    session = UserSession(ApiClient(BASE))
+    session.login("d@example.com", "Password123!")
+
+    session.set_incident_status("i1", "FalseAlarm", "kurier")
+    session.set_incident_status("i1", "New")  # stare wpisy kolejki (bez notatki) nie czyszczą notatki w API
+
+    bodies = [json.loads(call.request.content) for call in route.calls]
+    assert bodies == [{"status": "FalseAlarm", "note": "kurier"}, {"status": "New"}]

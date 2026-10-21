@@ -136,8 +136,9 @@ def test_database_migrates_v2_to_v3_keeping_data(tmp_path):
     sample = faces.list_samples(1)[0]
     assert sample.status is SampleStatus.ACCEPTED and not sample.synced
     incident = SqliteIncidentRepository(database).list()[0]
-    assert incident.upload_state is UploadState.LOCAL and incident.remote_id is None
+    assert incident.upload_state is UploadState.LOCAL and incident.remote_id is None and incident.note is None
     assert database.query_one("PRAGMA foreign_key_check") is None
+    assert database.query_one("PRAGMA user_version")[0] == 4  # v4: notatki do zdarzeń
     assert (tmp_path / "v2.db.v2.bak").exists()
     database.close()
 
@@ -198,3 +199,33 @@ def test_clip_recorder_pre_buffer_and_discard(tmp_path):
     recorder.push(frame, 5.0)
     assert recorder.stop(keep=False) is None
     assert not (tmp_path / "discarded.mp4").exists()
+
+
+def test_incident_note_saved_and_queued_with_status(database, tmp_path):
+    """Notatka jak w aplikacji mobilnej: zapis lokalny + wysyłka do API razem ze statusem (także bez zmiany statusu)."""
+    from app.repositories.outbox_repository import SqliteOutboxRepository
+    from app.services.incident_service import NOTE_MAX_LENGTH, OUTBOX_INCIDENT_STATUS
+
+    outbox = SqliteOutboxRepository(database)
+    repository = SqliteIncidentRepository(database)
+    service = IncidentService(repository, tmp_path / "thumbs", outbox=outbox)
+    summary = EventSummary(camera_id="cam-1", started_at=datetime(2026, 10, 19, 12, 0, 0), ended_at=datetime(2026, 10, 19, 12, 0, 5),
+                           reason=IncidentReason.NO_FACE, persons_count=1, recognized_names=[], suspicious_frames=1,
+                           unknown_frames=0, snapshot=None)
+    incident = service.create_from_event(Camera("cam-1", "Wejście", "0"), summary, None)
+    incident.upload_state = UploadState.DONE  # już na serwerze — zmiany idą przez kolejkę
+    repository.update_upload(incident)
+
+    service.set_status(incident.id, IncidentStatus.FALSE_ALARM, "  kurier  ")
+    assert service.get(incident.id).note == "kurier"
+    service.save_note(incident.id, "x" * (NOTE_MAX_LENGTH + 50))
+    assert len(service.get(incident.id).note) == NOTE_MAX_LENGTH
+    service.save_note(incident.id, "   ")
+    assert service.get(incident.id).note is None
+    service.set_status(incident.id, IncidentStatus.CONFIRMED)  # bez notatki — notatka bez zmian (brak)
+
+    payloads = [entry.payload for entry in outbox.due(datetime(2100, 1, 1), 10)]
+    assert all(entry["incidentId"] == incident.remote_id for entry in payloads)
+    assert [(p["status"], p["note"]) for p in payloads] == [
+        ("FalseAlarm", "kurier"), ("FalseAlarm", "x" * NOTE_MAX_LENGTH), ("FalseAlarm", ""), ("Confirmed", ""),
+    ]

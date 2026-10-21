@@ -62,6 +62,7 @@ class Incident:
     sync_attempts: int = 0
     last_sync_error: str | None = None
     next_sync_at: datetime | None = None
+    note: str | None = None               # notatka do oceny zdarzenia (np. „kurier”), max 1000 znaków jak w API
 
     @property
     def duration_seconds(self) -> float:

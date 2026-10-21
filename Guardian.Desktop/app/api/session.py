@@ -132,8 +132,12 @@ class UserSession:
 
     # --- incydenty -------------------------------------------------------------------
 
-    def set_incident_status(self, incident_id: str, status: str) -> None:
-        self.call("PATCH", f"/incidents/{incident_id}/status", json={"status": status})
+    def set_incident_status(self, incident_id: str, status: str, note: str | None = None) -> None:
+        """`note=None` — notatka bez zmian; pusty napis — usunięcie notatki (zachowanie API)."""
+        body = {"status": status}
+        if note is not None:
+            body["note"] = note
+        self.call("PATCH", f"/incidents/{incident_id}/status", json=body)
 
     def delete_incident(self, incident_id: str) -> None:
         self.call("DELETE", f"/incidents/{incident_id}")

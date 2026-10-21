@@ -21,6 +21,20 @@ OUTBOX_INCIDENT_STATUS = "incident_status"
 OUTBOX_INCIDENT_DELETE = "incident_delete"
 
 
+NOTE_MAX_LENGTH = 1000  # jak w API (UpdateIncidentStatusRequest.Note)
+
+
+def normalize_note(note: str | None) -> str | None:
+    """Pusta notatka = brak notatki; dłuższa niż limit API jest przycinana."""
+    text = (note or "").strip()
+    return text[:NOTE_MAX_LENGTH] or None
+
+
+def review_payload(incident: Incident) -> dict:
+    """Wpis kolejki: status i notatka (pusty napis usuwa notatkę w API)."""
+    return {"incidentId": incident.remote_id, "status": incident.status.api_value, "note": incident.note or ""}
+
+
 class IncidentService:
     """Zapis i obsługa incydentów (nagranie + miniatura + metadane).
 
@@ -84,13 +98,32 @@ class IncidentService:
     def pending_upload_count(self) -> int:
         return self.repository.count_pending_upload()
 
-    def set_status(self, incident_id: int, status: IncidentStatus) -> None:
+    def set_status(self, incident_id: int, status: IncidentStatus, note: str | None = None) -> Incident | None:
+        """Zmiana statusu; `note` (gdy podana) zapisuje też notatkę — tak jak w aplikacji mobilnej."""
         incident = self.repository.get(incident_id)
         if incident is None:
-            return
+            return None
         self.repository.update_status(incident_id, status)
+        incident.status = status
+        if note is not None:
+            incident.note = normalize_note(note)
+            self.repository.update_note(incident_id, incident.note)
+        self._send_review(incident)
+        return incident
+
+    def save_note(self, incident_id: int, note: str) -> Incident | None:
+        """Sama notatka, bez zmiany statusu. API przyjmuje notatkę razem ze statusem, więc wysyłamy obecny status."""
+        incident = self.repository.get(incident_id)
+        if incident is None:
+            return None
+        incident.note = normalize_note(note)
+        self.repository.update_note(incident_id, incident.note)
+        self._send_review(incident)
+        return incident
+
+    def _send_review(self, incident: Incident) -> None:
         if self._known_remotely(incident):
-            self.outbox.enqueue(OUTBOX_INCIDENT_STATUS, {"incidentId": incident.remote_id, "status": status.api_value})
+            self.outbox.enqueue(OUTBOX_INCIDENT_STATUS, review_payload(incident))
 
     def delete_incident(self, incident_id: int) -> None:
         incident = self.repository.get(incident_id)
