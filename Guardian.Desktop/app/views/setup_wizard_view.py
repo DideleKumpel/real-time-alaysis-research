@@ -10,7 +10,7 @@ from app.api.dto import FamilyRef, MeDto
 from app.models.user import Member
 from app.services.auth_service import AuthError
 from app.services.setup_service import ImportChoice, ImportKind, ImportResult, SetupService
-from app.views.components import COLORS, PageView, build_header, card, run_in_background, variant_for
+from app.views.components import COLORS, PageView, PasswordEntry, build_header, card, run_in_background, variant_for
 from app.views.components import button as make_button
 
 STEPS = ["Serwer", "Konto", "Rodzina", "Stacja", "Import danych", "Gotowe"]
@@ -81,7 +81,7 @@ class SetupWizardView(PageView):
 
     def _entry(self, label: str, value: str = "", secret: bool = False) -> ctk.CTkEntry:
         self._text(label)
-        entry = ctk.CTkEntry(self.body, width=FIELD_WIDTH, show="*" if secret else "")
+        entry = PasswordEntry(self.body, width=FIELD_WIDTH) if secret else ctk.CTkEntry(self.body, width=FIELD_WIDTH)
         entry.insert(0, value)
         entry.pack(anchor="w", padx=30)
         return entry

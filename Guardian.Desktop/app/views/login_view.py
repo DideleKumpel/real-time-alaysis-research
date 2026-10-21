@@ -2,7 +2,7 @@ import customtkinter as ctk
 
 from app.api.connection import ApiConnection
 from app.services.auth_service import ApiAuthService, AuthError
-from app.views.components import COLORS, PageView, button, card, clear_label_image, font, run_in_background
+from app.views.components import COLORS, PageView, PasswordEntry, button, card, clear_label_image, font, run_in_background
 from app.views.theme import icon, logo
 
 
@@ -39,7 +39,7 @@ class LoginView(PageView):
         self.email_entry.grid(row=2, column=0, padx=30, pady=(4, 10))
         self.email_entry.bind("<Return>", lambda event: self.password_entry.focus_set())
 
-        self.password_entry = ctk.CTkEntry(card_frame, width=360, height=42, show="•", placeholder_text="Hasło")
+        self.password_entry = PasswordEntry(card_frame, width=360, height=42, placeholder_text="Hasło")
         self.password_entry.grid(row=3, column=0, padx=30, pady=(0, 8))
         self.password_entry.bind("<Return>", lambda event: self._handle_login())
 
@@ -62,6 +62,7 @@ class LoginView(PageView):
 
     def refresh(self):
         self.password_entry.delete(0, "end")
+        self.password_entry.hide_password()
         self._error("")
         credentials = self.connection.credentials
         if credentials is not None:
@@ -94,8 +95,12 @@ class LoginView(PageView):
 
         run_in_background(self, lambda: self.auth_service.login(email, password), done)
 
+    def show_notice(self, text: str):
+        """Informacja na ekranie logowania (np. o automatycznym wylogowaniu)."""
+        self.status_label.configure(text=f"  {text}", text_color=COLORS["warn_text"], image=icon("schedule", 16, COLORS["warn_text"]))
+
     def _error(self, text: str):
         if text:
-            self.status_label.configure(text=f"  {text}", image=icon("error", 16, COLORS["danger_text"]))
+            self.status_label.configure(text=f"  {text}", text_color=COLORS["danger_text"], image=icon("error", 16, COLORS["danger_text"]))
         else:
             clear_label_image(self.status_label)
