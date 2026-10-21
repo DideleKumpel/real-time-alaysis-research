@@ -14,7 +14,7 @@ namespace Guardian.APP.Platforms.Android;
 public sealed class FacePhotoProcessor : IFacePhotoProcessor
 {
     private const int MaxSide = 1600;
-    private const int DetectionWidth = 640;       // detektor działa na mniejszej kopii (szybkość)
+    private static readonly int[] DetectionWidths = [640, 400, 256]; // detektor działa na mniejszych kopiach
     private const float MinFaceWidthRatio = 0.25f; // twarz ≈ 2,5 × odległość oczu
     private const float MinConfidence = 0.3f;
     private const int MinBrightness = 45;          // średnia jasność 0–255
@@ -38,10 +38,10 @@ public sealed class FacePhotoProcessor : IFacePhotoProcessor
             var upright = Track(bitmaps, Rotate(bitmap, ReadOrientation(original)));
             var scaled = Track(bitmaps, ScaleDown(upright, MaxSide));
 
-            var problem = CheckQuality(scaled, bitmaps);
+            var check = CheckQuality(scaled, bitmaps);
             using var output = new MemoryStream();
             scaled.Compress(Bitmap.CompressFormat.Jpeg!, 85, output);
-            return new FacePhoto(output.ToArray(), problem);
+            return new FacePhoto(output.ToArray(), check?.Message, check?.CanSendAnyway ?? false);
         }
         finally
         {
@@ -105,30 +105,46 @@ public sealed class FacePhotoProcessor : IFacePhotoProcessor
         return Bitmap.CreateScaledBitmap(bitmap, (int)(bitmap.Width * scale), (int)(bitmap.Height * scale), true)!;
     }
 
-    /// <summary>Null = zdjęcie nadaje się do wysłania; w przeciwnym razie podpowiedź dla użytkownika.</summary>
-    private static string? CheckQuality(Bitmap bitmap, List<Bitmap> bitmaps)
+    /// <summary>
+    /// Null = zdjęcie nadaje się do wysłania; w przeciwnym razie podpowiedź dla użytkownika. Wbudowany detektor Androida
+    /// jest prosty i bywa zawodny (grzywka, słuchawki, duża twarz w kadrze), dlatego „brak twarzy” i „za mała twarz”
+    /// to tylko ostrzeżenia — użytkownik może wysłać zdjęcie mimo to, a ostateczną ocenę robi stacja.
+    /// </summary>
+    private static FaceCheck? CheckQuality(Bitmap bitmap, List<Bitmap> bitmaps)
     {
-        // Detektor wymaga RGB_565 i parzystej szerokości.
-        var width = Math.Min(DetectionWidth, bitmap.Width) & ~1;
-        var height = (int)(bitmap.Height * (width / (float)bitmap.Width));
-        var small = Track(bitmaps, Bitmap.CreateScaledBitmap(bitmap, width, height, true)!);
-        var rgb565 = Track(bitmaps, small.Copy(Bitmap.Config.Rgb565!, false)!);
+        var preview = Track(bitmaps, ScaleToWidth(bitmap, DetectionWidths[0]));
+        if (AverageBrightness(preview) < MinBrightness)
+            return new FaceCheck("Zdjęcie jest za ciemne — przejdź w lepiej oświetlone miejsce.", false);
 
-        if (AverageBrightness(small) < MinBrightness)
-            return "Zdjęcie jest za ciemne — przejdź w lepiej oświetlone miejsce.";
-
-        var faces = new AndroidFaceDetector.Face[3];
-        var found = new AndroidFaceDetector(width, height, faces.Length).FindFaces(rgb565, faces);
-        var confident = faces.Take(found).Where(f => f is not null && f.Confidence() >= MinConfidence).ToList();
-
-        return confident.Count switch
+        // Detektor szuka twarzy w ograniczonym zakresie rozmiarów, więc próbujemy kilku skal (duża twarz → mniejszy obraz).
+        foreach (var targetWidth in DetectionWidths)
         {
-            0 => "Nie wykryto twarzy — spójrz prosto w obiektyw, bez okularów przeciwsłonecznych i maseczki.",
-            > 1 => "Na zdjęciu jest więcej niż jedna osoba — zrób zdjęcie tylko swojej twarzy.",
-            _ when confident[0].EyesDistance() * 2.5f < width * MinFaceWidthRatio => "Twarz jest za mała — podejdź bliżej aparatu.",
-            _ => null,
-        };
+            var small = Track(bitmaps, ScaleToWidth(bitmap, targetWidth));
+            var rgb565 = Track(bitmaps, small.Copy(Bitmap.Config.Rgb565!, false)!);
+            var faces = new AndroidFaceDetector.Face[3];
+            var found = new AndroidFaceDetector(small.Width, small.Height, faces.Length).FindFaces(rgb565, faces);
+            var confident = faces.Take(found).Where(f => f is not null && f.Confidence() >= MinConfidence).ToList();
+
+            if (confident.Count > 1)
+                return new FaceCheck("Na zdjęciu jest więcej niż jedna osoba — zrób zdjęcie tylko swojej twarzy.", false);
+            if (confident.Count == 1)
+                return confident[0].EyesDistance() * 2.5f < small.Width * MinFaceWidthRatio
+                    ? new FaceCheck("Twarz wydaje się za mała — najlepiej podejdź bliżej aparatu.", true)
+                    : null;
+        }
+
+        return new FaceCheck("Telefon nie wykrył twarzy na zdjęciu (spójrz prosto w obiektyw, bez okularów przeciwsłonecznych i maseczki).", true);
     }
+
+    /// <summary>Detektor wymaga RGB_565 i parzystej szerokości.</summary>
+    private static Bitmap ScaleToWidth(Bitmap bitmap, int targetWidth)
+    {
+        var width = Math.Min(targetWidth, bitmap.Width) & ~1;
+        var height = (int)(bitmap.Height * (width / (float)bitmap.Width));
+        return Bitmap.CreateScaledBitmap(bitmap, width, height, true)!;
+    }
+
+    private sealed record FaceCheck(string Message, bool CanSendAnyway);
 
     private static int AverageBrightness(Bitmap bitmap)
     {

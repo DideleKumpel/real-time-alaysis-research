@@ -30,7 +30,7 @@
                            IsVisible="{Binding NoStation}" TextColor="#F59E0B" FontSize="13" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button Text="Zrób zdjęcie" Command="{Binding TakePhotoCommand}" IsEnabled="{Binding IsNotBusy}" />
-                        <Button Grid.Column="1" Text="Z galerii" Command="{Binding PickPhotoCommand}" IsEnabled="{Binding IsNotBusy}"
+                        <Button Grid.Column="1" Text="Z galerii (kilka)" Command="{Binding PickPhotoCommand}" IsEnabled="{Binding IsNotBusy}"
                                 Style="{StaticResource SecondaryButton}" />
                     </Grid>
                 </VerticalStackLayout>
