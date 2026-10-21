@@ -7,7 +7,7 @@ from app.models.incident import Incident, IncidentStatus, UploadState
 from app.services.auth_service import ApiAuthService
 from app.services.incident_service import IncidentService
 from app.utils.system_utils import open_path, reveal_in_folder
-from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, image_file_to_ctk_image
+from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, image_file_to_ctk_image, button, card
 
 THUMB_SIZE = (192, 108)
 
@@ -28,7 +28,7 @@ UPLOAD_LABELS = {
 
 STATUS_COLORS = {
     IncidentStatus.NEW: COLORS["danger"],
-    IncidentStatus.CONFIRMED: "#ea580c",
+    IncidentStatus.CONFIRMED: COLORS["alert"],
     IncidentStatus.FALSE_ALARM: COLORS["neutral"],
 }
 
@@ -42,10 +42,10 @@ class EventsView(PageView):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
 
-        header = build_header(self, "Zdarzenia", "Incydenty zapisane przez system: obca osoba lub osoba bez widocznej twarzy.")
+        header = build_header(self, "Zdarzenia", "Incydenty zapisane przez system: obca osoba lub osoba bez widocznej twarzy.", icon_name="notifications")
         self.subtitle = header.subtitle_label
 
-        toolbar = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=12)
+        toolbar = card(self, corner_radius=12)
         toolbar.grid(row=1, column=0, sticky="ew", padx=20, pady=4)
         toolbar.grid_columnconfigure(1, weight=1)
         self.filter = ctk.CTkSegmentedButton(toolbar, values=list(FILTERS), command=lambda _: self.refresh())
@@ -84,7 +84,7 @@ class EventsView(PageView):
             self._build_row(index, incident)
 
     def _build_row(self, index: int, incident: Incident) -> None:
-        row = ctk.CTkFrame(self.list_container, fg_color=COLORS["panel"], corner_radius=12)
+        row = card(self.list_container, corner_radius=12)
         row.grid(row=index, column=0, sticky="ew", padx=8, pady=6)
         row.grid_columnconfigure(1, weight=1)
 
@@ -121,7 +121,7 @@ class EventsView(PageView):
         action_button(actions, "Pokaż plik", lambda: reveal_in_folder(incident.video_path), COLORS["neutral"],
                       state="normal" if has_video else "disabled").pack(side="left", padx=4)
         if incident.status is not IncidentStatus.CONFIRMED:
-            action_button(actions, "Potwierdź", lambda: self._set_status(incident, IncidentStatus.CONFIRMED), "#ea580c").pack(side="left", padx=4)
+            action_button(actions, "Potwierdź", lambda: self._set_status(incident, IncidentStatus.CONFIRMED), "#ea580c", icon_name="warning").pack(side="left", padx=4)
         if incident.status is not IncidentStatus.FALSE_ALARM:
             action_button(actions, "Fałszywy alarm", lambda: self._set_status(incident, IncidentStatus.FALSE_ALARM),
                           COLORS["neutral"], width=130).pack(side="left", padx=4)

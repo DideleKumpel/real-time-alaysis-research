@@ -4,6 +4,8 @@ from app.renderers.overlay import draw_analysis
 from app.services.camera_service import CameraService
 from app.services.monitoring_service import CameraStatus, MonitoringService, MonitoringState
 from app.views.components import (
+    button,
+    card,
     COLORS,
     VERDICT_STYLE,
     PageView,
@@ -30,7 +32,7 @@ class LivePreviewView(PageView):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        header = build_header(self, "Podgląd live", "Wczytywanie kamer…")
+        header = build_header(self, "Podgląd live", "Wczytywanie kamer…", icon_name="live")
         self.status_label = header.subtitle_label
 
         self.grid_container = ctk.CTkScrollableFrame(self, fg_color=COLORS["panel_alt"])
@@ -52,7 +54,7 @@ class LivePreviewView(PageView):
             return
 
         for index, camera in enumerate(cameras):
-            tile = ctk.CTkFrame(self.grid_container, corner_radius=16, fg_color=COLORS["panel"])
+            tile = card(self.grid_container, corner_radius=16)
             tile.grid(row=index // 3, column=index % 3, padx=12, pady=12, sticky="nsew")
             tile.grid_columnconfigure(0, weight=1)
 

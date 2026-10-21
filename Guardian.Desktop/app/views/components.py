@@ -1,4 +1,6 @@
-"""Wspólne elementy interfejsu: kolory, nagłówki, konwersja klatek, zadania w tle."""
+"""Wspólne elementy interfejsu: nagłówki, przyciski, karty, konwersja klatek, zadania w tle.
+
+Kolory, fonty i ikony: `theme.py` (wspólne z aplikacją mobilną)."""
 
 from __future__ import annotations
 
@@ -11,27 +13,10 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from ai.types import Verdict
+from app.views.theme import COLORS, icon, logo
 from core.logger import get_logger
 
 logger = get_logger(__name__)
-
-COLORS = {
-    "bg": "#0f172a",
-    "panel": "#111827",
-    "panel_alt": "#0b1220",
-    "text": "#f8fafc",
-    "muted": "#cbd5e1",
-    "subtle": "#94a3b8",
-    "ok": "#22c55e",
-    "ok_text": "#a7f3d0",
-    "warn": "#fbbf24",
-    "danger": "#ef4444",
-    "danger_text": "#fca5a5",
-    "primary": "#2563eb",
-    "primary_hover": "#1d4ed8",
-    "neutral": "#475569",
-    "neutral_hover": "#334155",
-}
 
 VERDICT_STYLE = {
     Verdict.IDLE: ("BRAK RUCHU", "#4ade80"),
@@ -118,37 +103,107 @@ class PageView(ctk.CTkFrame):
         self._schedule_tick()
 
 
-def build_header(parent, title: str, subtitle: str | None = None, row: int = 0) -> ctk.CTkFrame:
-    header = ctk.CTkFrame(parent, fg_color=COLORS["panel"], corner_radius=16)
+# Warianty przycisków jak w aplikacji mobilnej (Styles.xaml): główny, drugorzędny, ostrzegawczy, alarm, link.
+BUTTON_VARIANTS = {
+    "primary": {"fg_color": COLORS["primary"], "hover_color": COLORS["primary_hover"], "text_color": "#ffffff",
+                "border_width": 0},
+    "secondary": {"fg_color": COLORS["raised"], "hover_color": COLORS["stroke_strong"], "text_color": COLORS["text"],
+                  "border_width": 1, "border_color": COLORS["stroke_strong"]},
+    "danger": {"fg_color": COLORS["danger"], "hover_color": COLORS["danger_hover"], "text_color": "#ffffff",
+               "border_width": 0},
+    "alert": {"fg_color": COLORS["alert"], "hover_color": COLORS["alert_hover"], "text_color": "#ffffff",
+              "border_width": 0},
+    "link": {"fg_color": "transparent", "hover_color": COLORS["raised"], "text_color": COLORS["primary_text"],
+             "border_width": 0},
+    "danger_link": {"fg_color": "transparent", "hover_color": COLORS["danger_soft"], "text_color": COLORS["danger_text"],
+                    "border_width": 0},
+}
+
+# Dawne wywołania podają kolor — mapujemy go na wariant, żeby wszystkie ekrany miały te same przyciski.
+_COLOR_VARIANTS = {
+    COLORS["primary"]: "primary",
+    COLORS["neutral"]: "secondary",
+    COLORS["danger"]: "danger",
+    "#16a34a": "primary",
+    "#ea580c": "alert",
+}
+
+_ICON_COLORS = {"primary": "#ffffff", "danger": "#ffffff", "alert": "#ffffff", "secondary": COLORS["text"],
+                "link": COLORS["primary_text"], "danger_link": COLORS["danger_text"]}
+
+
+def font(size: int = 14, bold: bool = False) -> ctk.CTkFont:
+    return ctk.CTkFont(size=size, weight="bold" if bold else "normal")
+
+
+def button(parent, text: str, command, variant: str = "primary", icon_name: str | None = None, width: int = 140,
+           height: int = 38, **kwargs) -> ctk.CTkButton:
+    """Przycisk w jednym z wariantów `BUTTON_VARIANTS`, opcjonalnie z ikoną Material Icons po lewej."""
+    style = dict(BUTTON_VARIANTS[variant])
+    style.update(kwargs)
+    image = icon(icon_name, 18, _ICON_COLORS[variant]) if icon_name else None
+    return ctk.CTkButton(parent, text=text, command=command, width=width, height=height, image=image, compound="left",
+                         font=font(14, bold=True), corner_radius=10, **style)
+
+
+def variant_for(color: str) -> str:
+    """Wariant przycisku odpowiadający dawnemu kolorowi (np. zielone „dalej” → główny niebieski)."""
+    return _COLOR_VARIANTS.get(color, "primary")
+
+
+def action_button(parent, text: str, command, color: str = COLORS["primary"], width: int = 110,
+                  icon_name: str | None = None, **kwargs) -> ctk.CTkButton:
+    """Mniejszy przycisk akcji (listy, paski narzędzi). `color` wybiera wariant (np. COLORS["danger"])."""
+    variant = variant_for(color)
+    return button(parent, text, command, variant, icon_name, width=width, height=32, **kwargs)
+
+
+def card(parent, **kwargs) -> ctk.CTkFrame:
+    """Panel z obramowaniem — jak karty w aplikacji mobilnej."""
+    options = {"fg_color": COLORS["panel"], "corner_radius": 16, "border_width": 1, "border_color": COLORS["stroke"]}
+    options.update(kwargs)
+    return ctk.CTkFrame(parent, **options)
+
+
+def icon_badge(parent, icon_name: str, size: int = 44, color: str = COLORS["primary_text"],
+               background: str = COLORS["primary_soft"]) -> ctk.CTkLabel:
+    """Ikona na zaokrąglonym tle (nagłówki, kafelki)."""
+    return ctk.CTkLabel(parent, text="", image=icon(icon_name, round(size * 0.55), color), width=size, height=size,
+                        fg_color=background, corner_radius=12)
+
+
+def build_header(parent, title: str, subtitle: str | None = None, row: int = 0, icon_name: str | None = None) -> ctk.CTkFrame:
+    """Nagłówek ekranu: ikona (domyślnie logo Guardian), tytuł i opis."""
+    header = card(parent)
     header.grid(row=row, column=0, sticky="ew", padx=20, pady=(20, 10))
-    header.grid_columnconfigure(0, weight=1)
-    ctk.CTkLabel(header, text=title, font=ctk.CTkFont(size=26, weight="bold"), text_color=COLORS["text"]).grid(
-        row=0, column=0, padx=20, pady=(18, 4 if subtitle else 18), sticky="w"
+    header.grid_columnconfigure(1, weight=1)
+    if icon_name:
+        badge = icon_badge(header, icon_name, 52)
+    else:
+        badge = ctk.CTkLabel(header, text="", image=logo(52))
+    badge.grid(row=0, column=0, rowspan=2, padx=(18, 4), pady=16)
+    ctk.CTkLabel(header, text=title, font=font(24, bold=True), text_color=COLORS["text"]).grid(
+        row=0, column=1, padx=12, pady=(16, 0 if subtitle else 16), sticky="sw" if subtitle else "w"
     )
     if subtitle:
-        header.subtitle_label = ctk.CTkLabel(header, text=subtitle, text_color=COLORS["muted"])
-        header.subtitle_label.grid(row=1, column=0, padx=20, pady=(0, 18), sticky="w")
+        header.subtitle_label = ctk.CTkLabel(header, text=subtitle, text_color=COLORS["subtle"], justify="left")
+        header.subtitle_label.grid(row=1, column=1, padx=12, pady=(0, 16), sticky="nw")
     return header
 
 
 def build_back_footer(parent, on_back: Callable[[], None], row: int) -> ctk.CTkFrame:
-    footer = ctk.CTkFrame(parent, fg_color=COLORS["panel"], corner_radius=12)
-    footer.grid(row=row, column=0, sticky="ew", padx=20, pady=(8, 20))
+    footer = ctk.CTkFrame(parent, fg_color="transparent")
+    footer.grid(row=row, column=0, sticky="ew", padx=20, pady=(8, 18))
     footer.grid_columnconfigure(0, weight=1)
-    ctk.CTkButton(
-        footer,
-        text="Wróć do panelu",
-        command=on_back,
-        width=220,
-        height=38,
-        fg_color=COLORS["neutral"],
-        hover_color=COLORS["neutral_hover"],
-    ).grid(row=0, column=0, padx=20, pady=14)
+    button(footer, "Wróć do panelu", on_back, "secondary", "arrow_back", width=200).grid(row=0, column=0, sticky="w")
     return footer
 
 
-def action_button(parent, text: str, command, color: str = COLORS["primary"], width: int = 110, **kwargs) -> ctk.CTkButton:
-    return ctk.CTkButton(parent, text=text, command=command, width=width, height=30, fg_color=color, hover_color=color, **kwargs)
+def status_colors(error: bool) -> dict:
+    """Kolory komunikatu (jak StatusBanner w aplikacji mobilnej) — do `label.configure(**status_colors(...))`."""
+    if error:
+        return {"text_color": COLORS["danger_text"], "image": icon("error", 18, COLORS["danger_text"])}
+    return {"text_color": COLORS["ok_text"], "image": icon("check_circle", 18, COLORS["ok_text"])}
 
 
 def run_in_background(widget, task: Callable[[], Any], on_done: Callable[[Any, Exception | None], None]) -> None:
