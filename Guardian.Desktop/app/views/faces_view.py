@@ -12,6 +12,8 @@ from app.services.family_face_service import FamilyFaceService
 from app.services.monitoring_service import MonitoringService
 from app.services.user_service import ApiUserService
 from app.views.components import (
+    button,
+    card,
     COLORS,
     PageView,
     action_button,
@@ -67,7 +69,7 @@ class FacesView(PageView):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        build_header(self, "Znane twarze", "Dodaj domowników — ich pojawienie się na kamerze nie wywoła alarmu. Najlepiej 3–5 zdjęć na osobę.")
+        build_header(self, "Znane twarze", "Dodaj domowników — ich pojawienie się na kamerze nie wywoła alarmu. Najlepiej 3–5 zdjęć na osobę.", icon_name="face")
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.grid(row=1, column=0, sticky="nsew", padx=20, pady=4)
@@ -82,7 +84,7 @@ class FacesView(PageView):
     # --- budowa UI ----------------------------------------------------------------
 
     def _build_person_list(self, parent):
-        left = ctk.CTkFrame(parent, fg_color=COLORS["panel"], corner_radius=16, width=320)
+        left = card(parent, corner_radius=16, width=320)
         left.grid(row=0, column=0, sticky="nsw", padx=(0, 10))
         left.grid_rowconfigure(1, weight=1)
 
@@ -107,7 +109,7 @@ class FacesView(PageView):
         self.add_person_button.grid(row=3, column=0, sticky="ew", pady=4)
 
     def _build_details(self, parent):
-        right = ctk.CTkFrame(parent, fg_color=COLORS["panel"], corner_radius=16)
+        right = card(parent, corner_radius=16)
         right.grid(row=0, column=1, sticky="nsew")
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(3, weight=1)
@@ -248,7 +250,7 @@ class FacesView(PageView):
             self._build_sample(index, sample)
 
     def _build_sample(self, index: int, sample: FaceSample):
-        cell = ctk.CTkFrame(self.samples_frame, fg_color=COLORS["panel"], corner_radius=10)
+        cell = card(self.samples_frame, corner_radius=10)
         cell.grid(row=index // SAMPLES_PER_ROW, column=index % SAMPLES_PER_ROW, padx=6, pady=6)
         image = image_file_to_ctk_image(sample.image_path, SAMPLE_SIZE)
         ctk.CTkLabel(cell, text="" if image else sample.source, image=image, width=SAMPLE_SIZE[0], height=SAMPLE_SIZE[1],

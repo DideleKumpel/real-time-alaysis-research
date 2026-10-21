@@ -5,7 +5,7 @@ import customtkinter as ctk
 from app.models.user import Invitation, Member, UserRole
 from app.services.auth_service import ApiAuthService, AuthError
 from app.services.user_service import ApiUserService
-from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, run_in_background
+from app.views.components import COLORS, PageView, action_button, build_back_footer, build_header, run_in_background, button, card
 
 # Rolę Owner nadaje/odbiera właściciel — w formularzu tylko role zarządzane przez administratora.
 ROLE_CHOICES = {UserRole.MEMBER.label: UserRole.MEMBER, UserRole.ADMIN.label: UserRole.ADMIN}
@@ -31,9 +31,9 @@ class UserManagementView(PageView):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(3, weight=1)
 
-        build_header(self, "Użytkownicy", "Członkowie rodziny dostają alerty o incydentach w aplikacji mobilnej.")
+        build_header(self, "Użytkownicy", "Członkowie rodziny dostają alerty o incydentach w aplikacji mobilnej.", icon_name="group")
 
-        self.form = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=16)
+        self.form = card(self, corner_radius=16)
         self.form.grid(row=1, column=0, sticky="ew", padx=20, pady=6)
         self.entries: dict[str, ctk.CTkEntry] = {}
         for column, (key, label, secret) in enumerate(self.FORM_FIELDS):
@@ -116,7 +116,7 @@ class UserManagementView(PageView):
         for child in self.table.winfo_children():
             child.destroy()
         for column, label in enumerate(COLUMNS):
-            ctk.CTkLabel(self.table, text=label, font=ctk.CTkFont(size=14, weight="bold"), text_color="#e2e8f0").grid(
+            ctk.CTkLabel(self.table, text=label, font=ctk.CTkFont(size=14, weight="bold"), text_color=COLORS["subtle"]).grid(
                 row=0, column=column, padx=10, pady=(14, 8), sticky="w"
             )
 

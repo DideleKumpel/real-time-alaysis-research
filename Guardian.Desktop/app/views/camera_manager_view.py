@@ -5,12 +5,12 @@ import customtkinter as ctk
 from app.services.auth_service import ApiAuthService as AuthService
 from app.services.camera_service import CameraService
 from app.services.monitoring_service import CameraStatus, MonitoringService
-from app.views.components import COLORS, PageView, build_back_footer, build_header
+from app.views.components import COLORS, PageView, build_back_footer, build_header, button, card
 
 STATUS_COLORS = {
     CameraStatus.ONLINE: COLORS["ok"],
     CameraStatus.CONNECTING: COLORS["warn"],
-    CameraStatus.OFFLINE: "#f87171",
+    CameraStatus.OFFLINE: COLORS["danger"],
 }
 
 
@@ -27,37 +27,34 @@ class CameraManagerView(PageView):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(4, weight=1)
 
-        build_header(self, "Zarządzanie kamerami", "Kamery podłączone do tego komputera. Monitoring uruchamia się automatycznie.")
+        build_header(self, "Zarządzanie kamerami", "Kamery podłączone do tego komputera. Monitoring uruchamia się automatycznie.", icon_name="videocam")
 
-        self.form = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=16)
+        self.form = card(self, corner_radius=16)
         self.form.grid(row=1, column=0, sticky="ew", padx=20, pady=8)
         self.form.grid_columnconfigure((0, 1, 2), weight=1)
 
-        ctk.CTkLabel(self.form, text="Nazwa kamery", text_color="#e2e8f0").grid(row=0, column=0, padx=12, pady=(18, 6), sticky="w")
+        ctk.CTkLabel(self.form, text="Nazwa kamery", text_color=COLORS["subtle"]).grid(row=0, column=0, padx=12, pady=(18, 6), sticky="w")
         self.name_entry = ctk.CTkEntry(self.form, placeholder_text="np. Kamera garaż")
         self.name_entry.grid(row=1, column=0, padx=12, pady=(0, 12), sticky="ew")
 
-        ctk.CTkLabel(self.form, text="Typ źródła", text_color="#e2e8f0").grid(row=0, column=1, padx=12, pady=(18, 6), sticky="w")
+        ctk.CTkLabel(self.form, text="Typ źródła", text_color=COLORS["subtle"]).grid(row=0, column=1, padx=12, pady=(18, 6), sticky="w")
         self.source_type = ctk.CTkOptionMenu(self.form, values=["index", "url"], width=180)
         self.source_type.set("index")
         self.source_type.grid(row=1, column=1, padx=12, pady=(0, 12), sticky="ew")
 
-        ctk.CTkLabel(self.form, text="Źródło / numer kamery", text_color="#e2e8f0").grid(row=0, column=2, padx=12, pady=(18, 6), sticky="w")
+        ctk.CTkLabel(self.form, text="Źródło / numer kamery", text_color=COLORS["subtle"]).grid(row=0, column=2, padx=12, pady=(18, 6), sticky="w")
         self.source_entry = ctk.CTkEntry(self.form, placeholder_text="USB: 0, 1, 2  |  URL: rtsp://...")
         self.source_entry.grid(row=1, column=2, padx=12, pady=(0, 12), sticky="ew")
 
         ctk.CTkLabel(
             self.form,
             text="Dla kamery USB wpisz index urządzenia, np. 0, 1, 2. Dla streamingu wpisz URL, np. rtsp://192.168.0.10:8554/stream",
-            text_color="#93c5fd",
+            text_color=COLORS["primary_text"],
             justify="left",
             wraplength=700,
         ).grid(row=2, column=0, columnspan=2, padx=12, pady=(0, 14), sticky="w")
 
-        ctk.CTkButton(
-            self.form, text="Dodaj kamerę", command=self.add_camera, width=200, height=38,
-            fg_color="#16a34a", hover_color="#15803d",
-        ).grid(row=2, column=2, padx=12, pady=(0, 14), sticky="e")
+        button(self.form, "Dodaj kamerę", self.add_camera, "primary", "add", width=200).grid(row=2, column=2, padx=12, pady=(0, 14), sticky="e")
 
         self.status_banner = ctk.CTkLabel(self, text="", text_color=COLORS["ok_text"])
         self.status_banner.grid(row=3, column=0, sticky="w", padx=24, pady=(4, 0))
@@ -88,7 +85,7 @@ class CameraManagerView(PageView):
             return
 
         for camera in cameras:
-            row = ctk.CTkFrame(self.list_container, fg_color=COLORS["panel"], corner_radius=12)
+            row = card(self.list_container, corner_radius=12)
             row.pack(fill="x", padx=12, pady=8)
             row.grid_columnconfigure((0, 1, 2), weight=1)
 
@@ -107,7 +104,7 @@ class CameraManagerView(PageView):
 
             if self._is_admin():
                 ctk.CTkButton(
-                    row, text="Usuń", width=90, height=28, fg_color=COLORS["danger"], hover_color="#dc2626",
+                    row, text="Usuń", width=90, height=28, corner_radius=10, fg_color=COLORS["danger"], hover_color=COLORS["danger_hover"],
                     command=lambda cam=camera: self.remove_camera(cam.id, cam.name),
                 ).grid(row=0, column=4, padx=(6, 12), pady=12, sticky="e")
 

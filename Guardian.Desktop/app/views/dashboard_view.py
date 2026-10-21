@@ -3,7 +3,8 @@ import customtkinter as ctk
 from app.models.incident import IncidentStatus
 from app.services.monitoring_service import CameraStatus, MonitoringState
 from app.services.sync_service import SyncState
-from app.views.components import COLORS, PageView
+from app.views.components import COLORS, PageView, button, card, font, icon_badge
+from app.views.theme import icon, logo
 
 SYNC_COLORS = {
     SyncState.NOT_PAIRED: COLORS["subtle"],
@@ -31,57 +32,66 @@ class DashboardView(PageView):
 
         self.grid_columnconfigure((0, 1, 2), weight=1)
 
-        header = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=16)
+        header = card(self)
         header.grid(row=0, column=0, columnspan=3, sticky="ew", padx=20, pady=(20, 10))
-        header.grid_columnconfigure(0, weight=1)
-
-        ctk.CTkLabel(header, text="Panel główny", font=ctk.CTkFont(size=26, weight="bold"), text_color=COLORS["text"]).grid(
-            row=0, column=0, padx=20, pady=(18, 4), sticky="w"
+        header.grid_columnconfigure(1, weight=1)
+        ctk.CTkLabel(header, text="", image=logo(64)).grid(row=0, column=0, rowspan=3, padx=(20, 6), pady=16)
+        ctk.CTkLabel(header, text="Guardian", font=font(26, bold=True), text_color=COLORS["text"]).grid(
+            row=0, column=1, padx=12, pady=(16, 0), sticky="w"
         )
-        self.user_label = ctk.CTkLabel(header, text="", text_color=COLORS["muted"])
-        self.user_label.grid(row=1, column=0, padx=20, pady=(0, 4), sticky="w")
-        self.sync_label = ctk.CTkLabel(header, text="", font=ctk.CTkFont(size=13))
-        self.sync_label.grid(row=2, column=0, padx=20, pady=(0, 18), sticky="w")
-        ctk.CTkButton(
-            header, text="Wyloguj", width=120, height=34, command=self.on_logout,
-            fg_color=COLORS["neutral"], hover_color=COLORS["neutral_hover"],
-        ).grid(row=0, column=1, rowspan=3, padx=20)
+        self.user_label = ctk.CTkLabel(header, text="", text_color=COLORS["subtle"])
+        self.user_label.grid(row=1, column=1, padx=12, sticky="w")
+        self.sync_label = ctk.CTkLabel(header, text="", font=font(13), compound="left", padx=0)
+        self.sync_label.grid(row=2, column=1, padx=12, pady=(2, 16), sticky="w")
+        button(header, "Wyloguj", self.on_logout, "secondary", "logout", width=130).grid(row=0, column=2, rowspan=3, padx=20)
 
-        status_bar = ctk.CTkFrame(self, fg_color=COLORS["panel_alt"], corner_radius=12)
-        status_bar.grid(row=1, column=0, columnspan=3, sticky="ew", padx=20, pady=(0, 6))
-        status_bar.grid_columnconfigure((0, 1, 2), weight=1)
-        self.monitoring_label = ctk.CTkLabel(status_bar, text="", font=ctk.CTkFont(size=14, weight="bold"))
-        self.monitoring_label.grid(row=0, column=0, padx=18, pady=12, sticky="w")
-        self.cameras_label = ctk.CTkLabel(status_bar, text="", text_color=COLORS["muted"])
-        self.cameras_label.grid(row=0, column=1, padx=18, pady=12)
-        self.incidents_label = ctk.CTkLabel(status_bar, text="", font=ctk.CTkFont(size=14, weight="bold"))
-        self.incidents_label.grid(row=0, column=2, padx=18, pady=12, sticky="e")
+        # Pasek stanu: trzy „chipy” z ikonami.
+        status_bar = ctk.CTkFrame(self, fg_color="transparent")
+        status_bar.grid(row=1, column=0, columnspan=3, sticky="ew", padx=20, pady=(0, 4))
+        status_bar.grid_columnconfigure((0, 1, 2), weight=1, uniform="status")
+        self.monitoring_label = self._status_chip(status_bar, 0)
+        self.cameras_label = self._status_chip(status_bar, 1)
+        self.incidents_label = self._status_chip(status_bar, 2)
 
-        cards = [
-            ("Live View", "Podgląd kamer z wynikami AI", navigate["live"], "#7c3aed"),
-            ("Zdarzenia", "Incydenty i nagrania", navigate["events"], "#ea580c"),
-            ("Znane twarze", "Domownicy ignorowani przez system", navigate["faces"], "#0ea5e9"),
-            ("Kamery", "Dodawanie i stan kamer", navigate["cameras"], "#2563eb"),
-            ("Użytkownicy", "Członkowie rodziny i role", navigate["users"], "#16a34a"),
-            ("Ustawienia", "Czułość 1–5 i wybór modeli AI", navigate["settings"], "#64748b"),
+        tiles = [
+            ("Podgląd live", "Obraz z kamer z wynikami AI", navigate["live"], "live"),
+            ("Zdarzenia", "Incydenty i nagrania", navigate["events"], "notifications"),
+            ("Znane twarze", "Domownicy ignorowani przez system", navigate["faces"], "face"),
+            ("Kamery", "Dodawanie i stan kamer", navigate["cameras"], "videocam"),
+            ("Użytkownicy", "Członkowie rodziny i role", navigate["users"], "group"),
+            ("Ustawienia", "Czułość 1–5 i wybór modeli AI", navigate["settings"], "tune"),
         ]
 
         self.events_subtitle = None
-        for index, (title, subtitle, command, color) in enumerate(cards):
-            tile = ctk.CTkFrame(self, width=240, height=170, corner_radius=18, fg_color=COLORS["panel"])
-            tile.grid(row=index // 3 + 2, column=index % 3, padx=18, pady=15, sticky="nsew")
+        for index, (title, subtitle, command, icon_name) in enumerate(tiles):
+            tile = card(self, height=168)
+            tile.grid(row=index // 3 + 2, column=index % 3, padx=(20 if index % 3 == 0 else 8, 20 if index % 3 == 2 else 8),
+                      pady=10, sticky="nsew")
             tile.grid_propagate(False)
-
-            ctk.CTkLabel(tile, text=title, font=ctk.CTkFont(size=20, weight="bold"), text_color=COLORS["text"]).place(x=18, y=18)
-            subtitle_label = ctk.CTkLabel(tile, text=subtitle, text_color=COLORS["muted"], wraplength=220, justify="left")
-            subtitle_label.place(x=18, y=60)
+            tile.grid_columnconfigure(1, weight=1)
+            icon_badge(tile, icon_name, 48).grid(row=0, column=0, rowspan=2, padx=(18, 4), pady=(18, 0), sticky="n")
+            ctk.CTkLabel(tile, text=title, font=font(19, bold=True), text_color=COLORS["text"]).grid(
+                row=0, column=1, padx=12, pady=(18, 0), sticky="w")
+            subtitle_label = ctk.CTkLabel(tile, text=subtitle, text_color=COLORS["subtle"], wraplength=230, justify="left")
+            subtitle_label.grid(row=1, column=1, padx=12, sticky="nw")
             if title == "Zdarzenia":
                 self.events_subtitle = subtitle_label
-            ctk.CTkButton(tile, text="Otwórz", width=180, height=36, command=command, fg_color=color, hover_color=color).place(
-                x=18, y=118
-            )
+            button(tile, "Otwórz", command, "secondary", width=120, height=34).grid(
+                row=2, column=0, columnspan=2, padx=18, pady=(10, 16), sticky="sw")
+            tile.grid_rowconfigure(2, weight=1)
+            # Cały kafelek jest klikalny.
+            tile.bind("<Button-1>", lambda _e, c=command: c())
 
         self.grid_rowconfigure(4, weight=1)
+
+    @staticmethod
+    def _status_chip(parent, column: int) -> ctk.CTkLabel:
+        chip = card(parent, corner_radius=12)
+        chip.grid(row=0, column=column, sticky="ew", padx=(0 if column == 0 else 6, 0 if column == 2 else 6))
+        label = ctk.CTkLabel(chip, text="", font=font(14, bold=True), compound="left", padx=0, anchor="w",
+                             justify="left", wraplength=360)
+        label.pack(fill="x", padx=14, pady=12)
+        return label
 
     def refresh(self):
         user = self.context.auth_service.current_user
@@ -101,16 +111,20 @@ class DashboardView(PageView):
         elif monitoring.state is MonitoringState.RUNNING:
             profile = self.context.settings_service.profile
             text = f"{text} · czułość {profile.level} ({profile.label}) · {self.context.settings_service.current.face_model}"
-        self.monitoring_label.configure(text=text, text_color=color)
+        self.monitoring_label.configure(text=f"  {text}", text_color=color, image=icon("shield", 20, color))
 
         cameras = self.context.camera_service.list_cameras()
         online = sum(1 for camera in cameras if monitoring.camera_status(camera.id) is CameraStatus.ONLINE)
-        self.cameras_label.configure(text=f"Kamery online: {online}/{len(cameras)}")
+        cameras_color = COLORS["ok"] if cameras and online == len(cameras) else COLORS["warn"] if cameras else COLORS["subtle"]
+        self.cameras_label.configure(text=f"  Kamery online: {online}/{len(cameras)}", text_color=cameras_color,
+                                     image=icon("videocam", 20, cameras_color))
 
         new_count = self.context.incident_service.count(IncidentStatus.NEW)
+        incidents_color = COLORS["danger_text"] if new_count else COLORS["ok"]
         self.incidents_label.configure(
-            text=f"Nowe incydenty: {new_count}",
-            text_color=COLORS["danger"] if new_count else COLORS["ok"],
+            text=f"  Nowe incydenty: {new_count}",
+            text_color=incidents_color,
+            image=icon("notifications_active" if new_count else "verified_user", 20, incidents_color),
         )
         sync = self.context.sync_service.status
         text = sync.state.label
@@ -118,7 +132,9 @@ class DashboardView(PageView):
             text += f" · zdarzenia czekające na wysłanie: {sync.pending_incidents}"
         if sync.pending_changes:
             text += f" · zmiany w kolejce: {sync.pending_changes}"
-        self.sync_label.configure(text=text, text_color=SYNC_COLORS[sync.state])
+        sync_color = SYNC_COLORS[sync.state]
+        sync_icon = "cloud_done" if sync.state is SyncState.ONLINE else "sync" if sync.state is SyncState.CONNECTING else "cloud_off"
+        self.sync_label.configure(text=f"  {text}", text_color=sync_color, image=icon(sync_icon, 16, sync_color))
 
         if self.events_subtitle is not None:
             self.events_subtitle.configure(text=f"Incydenty i nagrania — nowe: {new_count}")

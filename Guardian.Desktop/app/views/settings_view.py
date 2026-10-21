@@ -6,11 +6,11 @@ from app.models.app_settings import AiSettings
 from app.services.auth_service import ApiAuthService as AuthService
 from app.services.monitoring_service import MonitoringService, MonitoringState
 from app.services.settings_service import SettingsService
-from app.views.components import COLORS, PageView, build_back_footer, build_header, run_in_background
+from app.views.components import COLORS, PageView, build_back_footer, build_header, run_in_background, button, card
 
 
 def _section(parent, row: int, title: str, subtitle: str) -> ctk.CTkFrame:
-    frame = ctk.CTkFrame(parent, fg_color=COLORS["panel"], corner_radius=16)
+    frame = card(parent, corner_radius=16)
     frame.grid(row=row, column=0, sticky="ew", padx=4, pady=6)
     frame.grid_columnconfigure(0, weight=1)
     ctk.CTkLabel(frame, text=title, font=ctk.CTkFont(size=17, weight="bold"), text_color=COLORS["text"]).grid(
@@ -39,7 +39,7 @@ class SettingsView(PageView):
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
-        build_header(self, "Ustawienia AI", "Zmiana modelu zatrzymuje na chwilę monitoring i przelicza bazę znanych twarzy.")
+        build_header(self, "Ustawienia AI", "Zmiana modelu zatrzymuje na chwilę monitoring i przelicza bazę znanych twarzy.", icon_name="tune")
 
         body = ctk.CTkScrollableFrame(self, fg_color="transparent")
         body.grid(row=1, column=0, sticky="nsew", padx=16, pady=4)
@@ -75,11 +75,10 @@ class SettingsView(PageView):
         self.augmentation = ctk.CTkSwitch(augmentation, text="Porównuj także z wariantami o obniżonej jakości", command=self._update_preview)
         self.augmentation.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
 
-        actions = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=12)
+        actions = card(self, corner_radius=12)
         actions.grid(row=2, column=0, sticky="ew", padx=20, pady=(6, 0))
         actions.grid_columnconfigure(1, weight=1)
-        self.save_button = ctk.CTkButton(actions, text="Zapisz i zastosuj", width=200, height=38, command=self._save,
-                                         fg_color="#16a34a", hover_color="#15803d")
+        self.save_button = button(actions, "Zapisz i zastosuj", self._save, "primary", "save", width=200)
         self.save_button.grid(row=0, column=0, padx=16, pady=12)
         self.status_label = ctk.CTkLabel(actions, text="", text_color=COLORS["ok_text"], wraplength=900, justify="left")
         self.status_label.grid(row=0, column=1, padx=8, sticky="w")

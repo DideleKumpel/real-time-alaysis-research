@@ -6,7 +6,8 @@ from app.bootstrap import AppContext
 from app.models.incident import Incident
 from app.services.sync_service import SyncState
 from app.views.camera_manager_view import CameraManagerView
-from app.views.components import COLORS, PageView, run_in_background
+from app.views.components import COLORS, PageView, button, font, run_in_background
+from app.views.theme import icon, set_window_icon
 from app.views.dashboard_view import DashboardView
 from app.views.events_view import EventsView
 from app.views.faces_view import FacesView
@@ -30,17 +31,20 @@ class AlertToast(ctk.CTkFrame):
     """Powiadomienie o nowym incydencie w prawym górnym rogu okna."""
 
     def __init__(self, parent, on_open):
-        super().__init__(parent, fg_color="#7f1d1d", corner_radius=14, border_width=2, border_color=COLORS["danger"])
+        super().__init__(parent, fg_color=COLORS["danger_soft"], corner_radius=16, border_width=1,
+                         border_color=COLORS["danger"])
         self.on_open = on_open
         self._hide_job = None
-        self.title = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=15, weight="bold"), text_color="white")
-        self.title.grid(row=0, column=0, columnspan=2, padx=16, pady=(12, 0), sticky="w")
-        self.details = ctk.CTkLabel(self, text="", text_color="#fecaca")
-        self.details.grid(row=1, column=0, columnspan=2, padx=16, pady=(0, 8), sticky="w")
-        ctk.CTkButton(self, text="Zobacz", width=90, height=28, command=self._open, fg_color=COLORS["danger"],
-                      hover_color="#dc2626").grid(row=2, column=0, padx=(16, 4), pady=(0, 12), sticky="w")
-        ctk.CTkButton(self, text="Zamknij", width=90, height=28, command=self.hide, fg_color=COLORS["neutral"],
-                      hover_color=COLORS["neutral_hover"]).grid(row=2, column=1, padx=4, pady=(0, 12), sticky="w")
+        ctk.CTkLabel(self, text="", image=icon("notifications_active", 26, COLORS["danger_text"])).grid(
+            row=0, column=0, rowspan=2, padx=(16, 4), pady=(12, 0), sticky="n")
+        self.title = ctk.CTkLabel(self, text="", font=font(15, bold=True), text_color=COLORS["text"])
+        self.title.grid(row=0, column=1, columnspan=2, padx=(8, 16), pady=(12, 0), sticky="w")
+        self.details = ctk.CTkLabel(self, text="", text_color=COLORS["danger_text"])
+        self.details.grid(row=1, column=1, columnspan=2, padx=(8, 16), pady=(0, 8), sticky="w")
+        button(self, "Zobacz", self._open, "danger", "play", width=110, height=32).grid(
+            row=2, column=1, padx=(8, 4), pady=(0, 12), sticky="w")
+        button(self, "Zamknij", self.hide, "secondary", width=100, height=32).grid(
+            row=2, column=2, padx=(4, 16), pady=(0, 12), sticky="w")
 
     def show(self, incident: Incident, pending: int):
         self.title.configure(text=f"ALARM: {incident.reason.label}")
@@ -68,8 +72,7 @@ class GuardianApp(ctk.CTk):
         self.title("Guardian Security")
         self.geometry("1360x880")
         self.minsize(1100, 720)
-        ctk.set_appearance_mode("dark")
-        ctk.set_default_color_theme("blue")
+        set_window_icon(self)
 
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)

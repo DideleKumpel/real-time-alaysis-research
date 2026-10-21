@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Logo Guardian: tarcza z obiektywem kamery (kolory wspólne z aplikacją desktopową). -->
+<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <path d="M228 96 L328 134 V214 C328 282 287 334 228 360 C169 334 128 282 128 214 V134 Z" fill="url(#g)"/>
+  <path d="M228 96 L328 134 V214 C328 282 287 334 228 360 C169 334 128 282 128 214 V134 Z" fill="none" stroke="#93C5FD" stroke-opacity="0.35" stroke-width="4"/>
+  <path d="M162 224 C182 192 204 178 228 178 C252 178 274 192 294 224 C274 256 252 270 228 270 C204 270 182 256 162 224 Z" fill="#F8FAFC"/>
+  <circle cx="228" cy="224" r="30" fill="#0F172A"/>
+  <circle cx="228" cy="224" r="13" fill="#2563EB"/>
+  <circle cx="238" cy="213" r="6" fill="#F8FAFC"/>
+</svg>

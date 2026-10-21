@@ -10,7 +10,8 @@ from app.api.dto import FamilyRef, MeDto
 from app.models.user import Member
 from app.services.auth_service import AuthError
 from app.services.setup_service import ImportChoice, ImportKind, ImportResult, SetupService
-from app.views.components import COLORS, PageView, run_in_background
+from app.views.components import COLORS, PageView, build_header, card, run_in_background, variant_for
+from app.views.components import button as make_button
 
 STEPS = ["Serwer", "Konto", "Rodzina", "Stacja", "Import danych", "Gotowe"]
 FIELD_WIDTH = 420
@@ -38,13 +39,8 @@ class SetupWizardView(PageView):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        header = ctk.CTkFrame(self, fg_color=COLORS["panel"], corner_radius=16)
-        header.grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 10))
-        header.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(header, text="Konfiguracja stacji Guardian", font=ctk.CTkFont(size=26, weight="bold"),
-                     text_color=COLORS["text"]).grid(row=0, column=0, padx=20, pady=(18, 4), sticky="w")
-        self.step_label = ctk.CTkLabel(header, text="", text_color=COLORS["muted"])
-        self.step_label.grid(row=1, column=0, padx=20, pady=(0, 18), sticky="w")
+        header = build_header(self, "Konfiguracja stacji Guardian", " ")
+        self.step_label = header.subtitle_label
 
         self.body = ctk.CTkScrollableFrame(self, fg_color=COLORS["panel"], corner_radius=16)
         self.body.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0, 20))
@@ -91,10 +87,9 @@ class SetupWizardView(PageView):
         return entry
 
     def _button(self, text: str, command, color: str = COLORS["primary"]) -> ctk.CTkButton:
-        button = ctk.CTkButton(self.body, text=text, command=command, width=FIELD_WIDTH, height=40, fg_color=color,
-                               hover_color=color)
-        button.pack(anchor="w", padx=30, pady=(18, 4))
-        return button
+        widget = make_button(self.body, text, command, variant_for(color), "arrow_forward", width=FIELD_WIDTH, height=42)
+        widget.pack(anchor="w", padx=30, pady=(18, 4))
+        return widget
 
     def _status(self) -> None:
         self.status_label = ctk.CTkLabel(self.body, text="", text_color=COLORS["danger_text"], wraplength=760, justify="left")
@@ -181,8 +176,7 @@ class SetupWizardView(PageView):
         password.bind("<Return>", lambda event: submit())
         mode.configure(command=switch)
         mode.set("Mam konto")
-        ctk.CTkButton(self.body, text="Wstecz", command=lambda: self._go(0), width=120, fg_color=COLORS["neutral"],
-                      hover_color=COLORS["neutral_hover"]).pack(anchor="w", padx=30)
+        make_button(self.body, "Wstecz", lambda: self._go(0), "secondary", "arrow_back", width=120).pack(anchor="w", padx=30)
 
     def _signed_in(self, me: MeDto) -> None:
         self.me = me
