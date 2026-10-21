@@ -10,6 +10,14 @@ public sealed class InvertedBoolConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
 }
 
+/// <summary>True, gdy tekst nie jest pusty (puste etykiety nie zajmują wtedy miejsca w układzie).</summary>
+public sealed class NotEmptyConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => !string.IsNullOrWhiteSpace(value as string);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>True, gdy wartość jest ustawiona (np. pokaż odtwarzacz dopiero po pobraniu adresu nagrania).</summary>
 public sealed class NotNullConverter : IValueConverter
 {

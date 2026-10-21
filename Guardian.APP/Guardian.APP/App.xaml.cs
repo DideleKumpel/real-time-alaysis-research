@@ -7,6 +7,8 @@ namespace Guardian.APP
         public App(SessionService session)
         {
             InitializeComponent();
+            // Jeden, ciemny motyw — jak aplikacja desktopowa (okna systemowe, np. dialogi, też będą ciemne).
+            UserAppTheme = AppTheme.Dark;
 
             // Refresh token unieważniony (np. zmiana hasła na innym urządzeniu) — powrót do logowania.
             session.SessionExpired += (_, _) =>

@@ -28,7 +28,7 @@ public sealed partial class IncidentItem : ObservableObject
         Details = $"{LocalStartedAt:HH:mm} · {dto.CameraName ?? "kamera"} · {dto.DeviceName ?? "stacja"} · {dto.DurationSeconds} s"
                   + (string.IsNullOrEmpty(familyName) ? "" : $" · {familyName}");
         Thumbnail = dto.ThumbnailUrl is null ? null : ImageSource.FromUri(new Uri(dto.ThumbnailUrl));
-        ReasonColor = dto.Reason == IncidentReason.UnknownFace ? Color.FromArgb("#EF4444") : Color.FromArgb("#F59E0B");
+        ReasonColor = dto.Reason == IncidentReason.UnknownFace ? Palette.Danger : Palette.Warn;
         _status = Labels.Status(dto.Status);
         _isUnread = !dto.IsRead;
     }

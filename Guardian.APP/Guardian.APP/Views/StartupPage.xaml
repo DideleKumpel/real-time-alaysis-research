@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.StartupPage"
              x:DataType="vm:StartupViewModel"
              Shell.NavBarIsVisible="False">
 
-    <VerticalStackLayout VerticalOptions="Center" Padding="32" Spacing="16">
-        <Label Text="Guardian" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
-        <ActivityIndicator IsRunning="True" IsVisible="{Binding IsOffline, Converter={StaticResource InvertedBool}}" />
+    <VerticalStackLayout VerticalOptions="Center" Padding="32" Spacing="14">
+        <Image Source="logo.png" HeightRequest="110" HorizontalOptions="Center" />
+        <Label Text="Guardian" Style="{StaticResource Display}" HorizontalOptions="Center" />
+        <ActivityIndicator IsRunning="True" IsVisible="{Binding IsOffline, Converter={StaticResource InvertedBool}}" Margin="0,8,0,0" />
 
-        <VerticalStackLayout IsVisible="{Binding IsOffline}" Spacing="12">
-            <Label Text="Brak połączenia z serwerem Guardian. Sprawdź internet albo adres serwera."
-                   HorizontalTextAlignment="Center" />
-            <Button Text="Spróbuj ponownie" Command="{Binding StartCommand}" />
-            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource SecondaryButton}" />
-        </VerticalStackLayout>
+        <Border IsVisible="{Binding IsOffline}" Margin="0,12,0,0">
+            <VerticalStackLayout Spacing="12">
+                <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.CloudOff}" FontSize="40" TextColor="{StaticResource Warn}" />
+                <Label Text="Brak połączenia z serwerem Guardian" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
+                <Label Text="Sprawdź internet albo adres serwera." Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+                <Button Text="Spróbuj ponownie" Command="{Binding StartCommand}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Refresh}" Size="20" Color="White" />
+                    </Button.ImageSource>
+                </Button>
+                <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource SecondaryButton}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="20" Color="{StaticResource Text}" />
+                    </Button.ImageSource>
+                </Button>
+            </VerticalStackLayout>
+        </Border>
     </VerticalStackLayout>
 </ContentPage>

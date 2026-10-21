@@ -1,20 +1,40 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.ServerSettingsPage"
              x:DataType="vm:ServerSettingsViewModel"
              Title="Adres serwera">
 
-    <VerticalStackLayout Padding="32,24" Spacing="12">
-        <Label Text="Emulator Androida: http://10.0.2.2:5138. Telefon w sieci domowej: http://&lt;IP komputera&gt;:5138 (API uruchomione profilem „lan”)."
-               FontSize="13" TextColor="{StaticResource Gray500}" />
-        <Entry Placeholder="http://10.0.2.2:5138" Text="{Binding BaseUrl}" Keyboard="Url" />
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Border>
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource IconBadge}">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Server}" TextColor="{StaticResource PrimaryText}" />
+                        </Border>
+                        <Label Grid.Column="1" Text="Serwer Guardian" Style="{StaticResource Heading}" VerticalOptions="Center" />
+                    </Grid>
+                    <Label Text="Emulator Androida: http://10.0.2.2:5138. Telefon w sieci domowej: http://&lt;IP komputera&gt;:5138 (API uruchomione profilem „lan”)."
+                           Style="{StaticResource Caption}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Placeholder="http://10.0.2.2:5138" Text="{Binding BaseUrl}" Keyboard="Url" />
+                    </Border>
 
-        <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
-        <Label Text="{Binding Status}" TextColor="#16A34A" />
-        <Button Text="Zapisz i sprawdź połączenie" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
-        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-        <Button Text="Użyj adresu emulatora" Command="{Binding UseEmulatorCommand}" Style="{StaticResource SecondaryButton}" />
-    </VerticalStackLayout>
+                    <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
+                    <c:StatusBanner Kind="Success" Text="{Binding Status}" />
+                    <Button Text="Zapisz i sprawdź połączenie" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Save}" Size="20" Color="White" />
+                        </Button.ImageSource>
+                    </Button>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                    <Button Text="Użyj adresu emulatora" Command="{Binding UseEmulatorCommand}" Style="{StaticResource SecondaryButton}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

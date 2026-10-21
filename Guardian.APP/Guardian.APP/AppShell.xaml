@@ -3,6 +3,7 @@
     x:Class="Guardian.APP.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:app="clr-namespace:Guardian.APP"
     xmlns:views="clr-namespace:Guardian.APP.Views"
     Title="Guardian"
     FlyoutBehavior="Disabled">
@@ -13,12 +14,21 @@
 
     <TabBar Route="main">
         <Tab Title="Zdarzenia" Route="incidents">
+            <Tab.Icon>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Notifications}" Size="24" />
+            </Tab.Icon>
             <ShellContent Title="Zdarzenia" ContentTemplate="{DataTemplate views:IncidentsPage}" />
         </Tab>
         <Tab Title="Moja twarz" Route="myface">
+            <Tab.Icon>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Face}" Size="24" />
+            </Tab.Icon>
             <ShellContent Title="Moja twarz" ContentTemplate="{DataTemplate views:MyFacePage}" />
         </Tab>
         <Tab Title="Profil" Route="profile">
+            <Tab.Icon>
+                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Person}" Size="24" />
+            </Tab.Icon>
             <ShellContent Title="Profil" ContentTemplate="{DataTemplate views:ProfilePage}" />
         </Tab>
     </TabBar>
