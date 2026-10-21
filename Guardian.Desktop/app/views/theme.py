@@ -107,6 +107,9 @@ ICONS = {
     "link": "\ue157",
     "history": "\ue889",
     "badge": "\uea67",
+    "pause": "\ue034",
+    "edit_note": "\ue745",
+    "expand_less": "\ue5ce",
     "close": "\ue5cd",
 }
 

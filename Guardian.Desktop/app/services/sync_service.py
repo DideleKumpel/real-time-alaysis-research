@@ -26,7 +26,7 @@ from app.repositories.incident_repository import IncidentRepository
 from app.repositories.outbox_repository import OutboxEntry, OutboxRepository
 from app.services.face_service import OUTBOX_SAMPLE_DELETE, FaceService
 from app.services.face_sync import FaceSynchronizer
-from app.services.incident_service import OUTBOX_INCIDENT_DELETE, OUTBOX_INCIDENT_STATUS
+from app.services.incident_service import OUTBOX_INCIDENT_DELETE, OUTBOX_INCIDENT_STATUS, review_payload
 from app.utils.mp4_faststart import Mp4Error, faststart_in_place
 from core.logger import get_logger
 
@@ -261,8 +261,8 @@ class SyncService:
         if incident.upload_state is UploadState.NEW:
             api.create_incident(self._incident_payload(incident))
             self._advance(incident, UploadState.METADATA)
-            if incident.status is not IncidentStatus.NEW:  # oznaczony zanim dotarł do API
-                self.outbox.enqueue(OUTBOX_INCIDENT_STATUS, {"incidentId": incident.remote_id, "status": incident.status.api_value})
+            if incident.status is not IncidentStatus.NEW or incident.note:  # oznaczony zanim dotarł do API
+                self.outbox.enqueue(OUTBOX_INCIDENT_STATUS, review_payload(incident))
 
         if incident.upload_state is UploadState.METADATA:
             self._upload_file(api, incident, "video", incident.video_path, "video/mp4")
@@ -345,7 +345,7 @@ class SyncService:
         elif entry.kind == OUTBOX_SAMPLE_DELETE:
             self._ignore_not_found(lambda: api.delete_face_sample(payload["sampleId"]))
         elif entry.kind == OUTBOX_INCIDENT_STATUS:
-            self._user_session().set_incident_status(payload["incidentId"], payload["status"])
+            self._user_session().set_incident_status(payload["incidentId"], payload["status"], payload.get("note"))
         elif entry.kind == OUTBOX_INCIDENT_DELETE:
             session = self._user_session()
             self._ignore_not_found(lambda: session.delete_incident(payload["incidentId"]))

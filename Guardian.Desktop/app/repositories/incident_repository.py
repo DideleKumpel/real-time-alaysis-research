@@ -15,6 +15,7 @@ class IncidentRepository(Protocol):
     def list(self, status: IncidentStatus | None = None, limit: int = 200) -> list[Incident]: ...
     def count(self, status: IncidentStatus | None = None) -> int: ...
     def update_status(self, incident_id: int, status: IncidentStatus) -> None: ...
+    def update_note(self, incident_id: int, note: str | None) -> None: ...
     def delete(self, incident_id: int) -> None: ...
     def list_pending_upload(self, now: datetime, limit: int) -> list[Incident]: ...
     def count_pending_upload(self) -> int: ...
@@ -45,6 +46,7 @@ class SqliteIncidentRepository:
             sync_attempts=row["sync_attempts"],
             last_sync_error=row["last_sync_error"],
             next_sync_at=datetime.fromisoformat(row["next_sync_at"]) if row["next_sync_at"] else None,
+            note=row["note"],
         )
 
     def add(self, incident: Incident) -> Incident:
@@ -92,6 +94,9 @@ class SqliteIncidentRepository:
 
     def update_status(self, incident_id: int, status: IncidentStatus) -> None:
         self.db.execute("UPDATE incidents SET status = ? WHERE id = ?", (status.value, incident_id))
+
+    def update_note(self, incident_id: int, note: str | None) -> None:
+        self.db.execute("UPDATE incidents SET note = ? WHERE id = ?", (note, incident_id))
 
     def delete(self, incident_id: int) -> None:
         self.db.execute("DELETE FROM incidents WHERE id = ?", (incident_id,))

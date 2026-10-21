@@ -9,7 +9,7 @@ from core.logger import get_logger
 
 logger = get_logger(__name__)
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Schemat v2 — punkt wyjścia; nowa baza powstaje jako v2 i przechodzi te same migracje co istniejące.
 SCHEMA_V2 = """
@@ -123,6 +123,15 @@ COMMIT;
 """
 
 
+# v4: notatka do zdarzenia (jak w aplikacji mobilnej; wysyłana do API razem ze statusem).
+MIGRATION_V4 = """
+BEGIN;
+ALTER TABLE incidents ADD COLUMN note TEXT;
+PRAGMA user_version = 4;
+COMMIT;
+"""
+
+
 class Database:
     """Lokalna baza SQLite — jedno połączenie współdzielone przez wątki (z blokadą)."""
 
@@ -156,9 +165,14 @@ class Database:
             self._conn.execute("PRAGMA user_version = 2")
             self._conn.commit()
 
-        self._conn.executescript(MIGRATION_V3)
+        if version < 3:
+            self._conn.executescript(MIGRATION_V3)
+            if has_data:
+                logger.info("Migracja bazy do v3: lokalne konta usunięte (konta są w API), dodano pola synchronizacji")
+
+        self._conn.executescript(MIGRATION_V4)
         if has_data:
-            logger.info("Migracja bazy do v3: lokalne konta usunięte (konta są w API), dodano pola synchronizacji")
+            logger.info("Migracja bazy do v4: notatki do zdarzeń")
 
     def _migrate_v1_face_samples(self) -> None:
         """v1 trzymała jeden embedding (Facenet) w face_samples — przenosimy go do face_embeddings."""
