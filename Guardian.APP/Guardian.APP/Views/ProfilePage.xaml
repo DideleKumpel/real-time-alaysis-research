@@ -1,61 +1,144 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.ProfilePage"
              x:DataType="vm:ProfileViewModel"
              Title="Profil">
 
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="10">
+        <VerticalStackLayout Padding="16,8,16,24" Spacing="12">
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
-            <Label Text="{Binding Info}" TextColor="#16A34A" />
+            <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
+            <c:StatusBanner Kind="Success" Text="{Binding Info}" />
 
-            <Label Text="Konto" FontSize="18" FontAttributes="Bold" />
-            <Label Text="{Binding Email}" TextColor="{StaticResource Gray500}" />
-            <Entry Placeholder="Imię" Text="{Binding FirstName}" />
-            <Entry Placeholder="Nazwisko" Text="{Binding LastName}" />
-            <Button Text="Zapisz" Command="{Binding SaveNameCommand}" Style="{StaticResource SecondaryButton}" />
+            <!-- Konto -->
+            <Border>
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource IconBadge}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Person}" FontSize="26" TextColor="{StaticResource PrimaryText}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                            <Label Text="Konto" Style="{StaticResource Heading}" />
+                            <Label Text="{Binding Email}" Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Border Style="{StaticResource Field}">
+                            <Entry Placeholder="Imię" Text="{Binding FirstName}" />
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Field}">
+                            <Entry Placeholder="Nazwisko" Text="{Binding LastName}" />
+                        </Border>
+                    </Grid>
+                    <Button Text="Zapisz" Command="{Binding SaveNameCommand}" Style="{StaticResource SecondaryButton}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Save}" Size="20" Color="{StaticResource Text}" />
+                        </Button.ImageSource>
+                    </Button>
+                </VerticalStackLayout>
+            </Border>
 
-            <Label Text="Rodziny" FontSize="18" FontAttributes="Bold" Margin="0,16,0,0" />
-            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Families}" Spacing="8">
+            <!-- Rodziny -->
+            <Label Text="Rodziny" Style="{StaticResource Overline}" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Families}" Spacing="10">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:FamilyRow">
-                        <Border Padding="12" StrokeShape="RoundRectangle 10">
-                            <VerticalStackLayout Spacing="4">
-                                <Label Text="{Binding Name}" FontAttributes="Bold" />
-                                <Label Text="{Binding Role}" FontSize="13" TextColor="{StaticResource Gray500}" />
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <Label Text="Powiadomienia o zdarzeniach" VerticalOptions="Center" />
-                                    <Switch Grid.Column="1" IsToggled="{Binding NotificationsEnabled}" />
+                        <Border>
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Style="{StaticResource IconBadge}">
+                                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" TextColor="{StaticResource PrimaryText}" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Name}" Style="{StaticResource Strong}" />
+                                        <Label Text="{Binding Role}" Style="{StaticResource Caption}" />
+                                    </VerticalStackLayout>
                                 </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.NotificationsActive}" FontSize="20" />
+                                    <Label Grid.Column="1" Text="Powiadomienia o zdarzeniach" Style="{StaticResource Body}" VerticalOptions="Center" />
+                                    <Switch Grid.Column="2" IsToggled="{Binding NotificationsEnabled}" />
+                                </Grid>
+                                <BoxView HeightRequest="1" />
                                 <Grid ColumnDefinitions="*,*">
-                                    <Button Text="Domownicy" Command="{Binding MembersCommand}" Style="{StaticResource LinkButton}" />
-                                    <Button Grid.Column="1" Text="Opuść rodzinę" Command="{Binding LeaveCommand}"
-                                            Style="{StaticResource LinkButton}" TextColor="#EF4444" />
+                                    <Button Text="Domownicy" Command="{Binding MembersCommand}" Style="{StaticResource LinkButton}">
+                                        <Button.ImageSource>
+                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Group}" Size="18" Color="{StaticResource PrimaryText}" />
+                                        </Button.ImageSource>
+                                    </Button>
+                                    <Button Grid.Column="1" Text="Opuść rodzinę" Command="{Binding LeaveCommand}" Style="{StaticResource DangerLinkButton}">
+                                        <Button.ImageSource>
+                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Logout}" Size="18" Color="{StaticResource DangerText}" />
+                                        </Button.ImageSource>
+                                    </Button>
                                 </Grid>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
-            <Entry Placeholder="Kod zaproszenia do kolejnej rodziny" Text="{Binding JoinCode}" MaxLength="8" />
-            <Button Text="Dołącz do rodziny" Command="{Binding JoinFamilyCommand}" Style="{StaticResource SecondaryButton}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Border Style="{StaticResource Field}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Key}" FontSize="20" />
+                        <Entry Grid.Column="1" Placeholder="Kod zaproszenia" Text="{Binding JoinCode}" MaxLength="8" />
+                    </Grid>
+                </Border>
+                <Button Grid.Column="1" Text="Dołącz" Command="{Binding JoinFamilyCommand}" Style="{StaticResource SecondaryButton}" />
+            </Grid>
 
-            <Label Text="Zmiana hasła" FontSize="18" FontAttributes="Bold" Margin="0,16,0,0" />
-            <Entry Placeholder="Obecne hasło" Text="{Binding CurrentPassword}" IsPassword="True" />
-            <Entry Placeholder="Nowe hasło (min. 8 znaków)" Text="{Binding NewPassword}" IsPassword="True" />
-            <Entry Placeholder="Powtórz nowe hasło" Text="{Binding NewPasswordRepeat}" IsPassword="True" />
-            <Button Text="Zmień hasło" Command="{Binding ChangePasswordCommand}" Style="{StaticResource SecondaryButton}" />
+            <!-- Hasło -->
+            <Label Text="Bezpieczeństwo" Style="{StaticResource Overline}" />
+            <Border>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Zmiana hasła" Style="{StaticResource Heading}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Placeholder="Obecne hasło" Text="{Binding CurrentPassword}" IsPassword="True" />
+                    </Border>
+                    <Border Style="{StaticResource Field}">
+                        <Entry Placeholder="Nowe hasło (min. 8 znaków)" Text="{Binding NewPassword}" IsPassword="True" />
+                    </Border>
+                    <Border Style="{StaticResource Field}">
+                        <Entry Placeholder="Powtórz nowe hasło" Text="{Binding NewPasswordRepeat}" IsPassword="True" />
+                    </Border>
+                    <Button Text="Zmień hasło" Command="{Binding ChangePasswordCommand}" Style="{StaticResource SecondaryButton}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Lock}" Size="20" Color="{StaticResource Text}" />
+                        </Button.ImageSource>
+                    </Button>
+                </VerticalStackLayout>
+            </Border>
 
-            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource LinkButton}" Margin="0,16,0,0" />
-            <Button Text="Wyloguj" Command="{Binding LogoutCommand}" />
+            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="20" Color="{StaticResource Text}" />
+                </Button.ImageSource>
+            </Button>
+            <Button Text="Wyloguj" Command="{Binding LogoutCommand}">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Logout}" Size="20" Color="White" />
+                </Button.ImageSource>
+            </Button>
 
-            <Label Text="Usunięcie konta" FontSize="18" FontAttributes="Bold" Margin="0,24,0,0" TextColor="#EF4444" />
-            <Label Text="Trwale usuwa konto, członkostwa w rodzinach i dane twarzy." FontSize="13" />
-            <Entry Placeholder="Hasło (potwierdzenie)" Text="{Binding DeletePassword}" IsPassword="True" />
-            <Button Text="Usuń konto" Command="{Binding DeleteAccountCommand}" BackgroundColor="#EF4444" Margin="0,0,0,24" />
+            <!-- Strefa niebezpieczna -->
+            <Label Text="Usunięcie konta" Style="{StaticResource Overline}" TextColor="{StaticResource DangerText}" Margin="4,24,0,2" />
+            <Border Stroke="#7F1D1D" BackgroundColor="#1A0B0F">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Trwale usuwa konto, członkostwa w rodzinach i dane twarzy." Style="{StaticResource Body}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Placeholder="Hasło (potwierdzenie)" Text="{Binding DeletePassword}" IsPassword="True" />
+                    </Border>
+                    <Button Text="Usuń konto" Command="{Binding DeleteAccountCommand}" Style="{StaticResource DangerButton}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DeleteForever}" Size="20" Color="White" />
+                        </Button.ImageSource>
+                    </Button>
+                </VerticalStackLayout>
+            </Border>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

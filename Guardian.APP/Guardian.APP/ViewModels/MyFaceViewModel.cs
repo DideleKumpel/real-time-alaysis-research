@@ -15,9 +15,9 @@ public sealed class SampleItem(MyFaceSampleDto dto, Func<MyFaceSampleDto, Task> 
     public string Status { get; } = Labels.Sample(dto.Status, dto.RejectionReason);
     public Color StatusColor { get; } = dto.Status switch
     {
-        FaceSampleStatus.Accepted => Color.FromArgb("#16A34A"),
-        FaceSampleStatus.Rejected => Color.FromArgb("#EF4444"),
-        _ => Color.FromArgb("#F59E0B"),
+        FaceSampleStatus.Accepted => Palette.Ok,
+        FaceSampleStatus.Rejected => Palette.Danger,
+        _ => Palette.Warn,
     };
     public string Added { get; } = $"Dodane {dto.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}";
     public IAsyncRelayCommand DeleteCommand { get; } = new AsyncRelayCommand(() => delete(dto));

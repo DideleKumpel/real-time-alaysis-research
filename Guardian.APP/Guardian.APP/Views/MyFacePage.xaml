@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.MyFacePage"
              x:DataType="vm:MyFaceViewModel"
@@ -8,46 +10,87 @@
 
     <CollectionView ItemsSource="{Binding Samples}" Margin="16,0">
         <CollectionView.Header>
-            <VerticalStackLayout Spacing="10" Padding="0,16,0,8">
+            <VerticalStackLayout Spacing="12" Padding="0,8,0,4">
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
-                <Label Text="{Binding Info}" TextColor="#16A34A" />
+                <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
+                <c:StatusBanner Kind="Success" Text="{Binding Info}" />
 
                 <!-- Zgoda RODO — przed pierwszym zdjęciem. -->
-                <Border IsVisible="{Binding NeedsConsent}" Padding="16" StrokeShape="RoundRectangle 12">
-                    <VerticalStackLayout Spacing="10">
-                        <Label Text="Rozpoznawanie Twojej twarzy" FontAttributes="Bold" FontSize="18" />
-                        <Label Text="{x:Static vm:MyFaceViewModel.ConsentText}" FontSize="14" />
-                        <Button Text="Wyrażam zgodę" Command="{Binding GiveConsentCommand}" />
+                <Border IsVisible="{Binding NeedsConsent}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Style="{StaticResource IconBadge}">
+                                <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Face}" TextColor="{StaticResource PrimaryText}" />
+                            </Border>
+                            <Label Grid.Column="1" Text="Rozpoznawanie Twojej twarzy" Style="{StaticResource Heading}" VerticalOptions="Center" />
+                        </Grid>
+                        <Label Text="{x:Static vm:MyFaceViewModel.ConsentText}" Style="{StaticResource Body}" />
+                        <Button Text="Wyrażam zgodę" Command="{Binding GiveConsentCommand}">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.VerifiedUser}" Size="20" Color="White" />
+                            </Button.ImageSource>
+                        </Button>
                     </VerticalStackLayout>
                 </Border>
 
-                <VerticalStackLayout IsVisible="{Binding HasConsent}" Spacing="10">
-                    <Label Text="Dodaj 3–5 zdjęć: patrz prosto w obiektyw, dobre oświetlenie, jedna osoba w kadrze."
-                           FontSize="14" />
-                    <Label Text="{Binding Summary}" FontSize="13" TextColor="{StaticResource Gray500}" />
-                    <Label Text="W Twoich rodzinach nie działa teraz żaden komputer z Guardian — zdjęcia zostaną przetworzone po jego uruchomieniu."
-                           IsVisible="{Binding NoStation}" TextColor="#F59E0B" FontSize="13" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button Text="Zrób zdjęcie" Command="{Binding TakePhotoCommand}" IsEnabled="{Binding IsNotBusy}" />
-                        <Button Grid.Column="1" Text="Z galerii (kilka)" Command="{Binding PickPhotoCommand}" IsEnabled="{Binding IsNotBusy}"
-                                Style="{StaticResource SecondaryButton}" />
-                    </Grid>
+                <VerticalStackLayout IsVisible="{Binding HasConsent}" Spacing="12">
+                    <Border>
+                        <VerticalStackLayout Spacing="12">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Style="{StaticResource IconBadge}">
+                                    <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Face}" TextColor="{StaticResource PrimaryText}" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="Zdjęcia twarzy" Style="{StaticResource Heading}" />
+                                    <Label Text="{Binding Summary}" Style="{StaticResource Caption}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Label Text="Dodaj 3–5 zdjęć: patrz prosto w obiektyw, dobre oświetlenie, jedna osoba w kadrze."
+                                   Style="{StaticResource Body}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <Button Text="Aparat" Command="{Binding TakePhotoCommand}" IsEnabled="{Binding IsNotBusy}">
+                                    <Button.ImageSource>
+                                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Camera}" Size="20" Color="White" />
+                                    </Button.ImageSource>
+                                </Button>
+                                <Button Grid.Column="1" Text="Galeria" Command="{Binding PickPhotoCommand}" IsEnabled="{Binding IsNotBusy}"
+                                        Style="{StaticResource SecondaryButton}">
+                                    <Button.ImageSource>
+                                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Gallery}" Size="20" Color="{StaticResource Text}" />
+                                    </Button.ImageSource>
+                                </Button>
+                            </Grid>
+                            <Label Text="Z galerii możesz zaznaczyć kilka zdjęć naraz." Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <!-- Baner sam ustawia swoją widoczność wg tekstu, więc warunek jest na zewnętrznym kontenerze. -->
+                    <ContentView IsVisible="{Binding NoStation}">
+                        <c:StatusBanner Kind="Warning"
+                                        Text="W Twoich rodzinach nie działa teraz żaden komputer z Guardian — zdjęcia zostaną przetworzone po jego uruchomieniu." />
+                    </ContentView>
+                    <Label Text="Twoje zdjęcia" Style="{StaticResource Overline}" IsVisible="{Binding HasConsent}" />
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </CollectionView.Header>
 
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="vm:SampleItem">
-                <Border Padding="8" Margin="0,4" StrokeShape="RoundRectangle 10">
-                    <Grid ColumnDefinitions="80,*,Auto" ColumnSpacing="12">
-                        <Image Source="{Binding Image}" HeightRequest="80" Aspect="AspectFill" />
+                <Border Style="{StaticResource ListCard}">
+                    <Grid ColumnDefinitions="72,*,Auto" ColumnSpacing="12">
+                        <Border Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 12" HeightRequest="72"
+                                BackgroundColor="{StaticResource PanelAlt}">
+                            <Image Source="{Binding Image}" Aspect="AspectFill" />
+                        </Border>
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
-                            <Label Text="{Binding Status}" TextColor="{Binding StatusColor}" FontAttributes="Bold" FontSize="13" />
-                            <Label Text="{Binding Added}" FontSize="12" TextColor="{StaticResource Gray500}" />
+                            <Label Text="{Binding Status}" TextColor="{Binding StatusColor}" Style="{StaticResource Strong}" FontSize="14" />
+                            <Label Text="{Binding Added}" Style="{StaticResource Caption}" FontSize="12" />
                         </VerticalStackLayout>
-                        <Button Grid.Column="2" Text="Usuń" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
-                                TextColor="#EF4444" VerticalOptions="Center" />
+                        <Button Grid.Column="2" Command="{Binding DeleteCommand}" Style="{StaticResource DangerLinkButton}"
+                                VerticalOptions="Center" Padding="10" SemanticProperties.Description="Usuń zdjęcie">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Delete}" Size="22" Color="{StaticResource DangerText}" />
+                            </Button.ImageSource>
+                        </Button>
                     </Grid>
                 </Border>
             </DataTemplate>
@@ -55,7 +98,11 @@
 
         <CollectionView.Footer>
             <Button Text="Usuń wszystkie dane twarzy" Command="{Binding DeleteAllCommand}" IsVisible="{Binding HasConsent}"
-                    Style="{StaticResource LinkButton}" TextColor="#EF4444" Margin="0,16,0,24" />
+                    Style="{StaticResource DangerLinkButton}" HorizontalOptions="Center" Margin="0,16,0,24">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DeleteForever}" Size="18" Color="{StaticResource DangerText}" />
+                </Button.ImageSource>
+            </Button>
         </CollectionView.Footer>
     </CollectionView>
 </ContentPage>

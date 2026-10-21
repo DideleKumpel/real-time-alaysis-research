@@ -1,26 +1,34 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.MembersPage"
              x:DataType="vm:MembersViewModel"
              Title="{Binding FamilyName}">
 
-    <CollectionView ItemsSource="{Binding Members}" Margin="16,8">
+    <CollectionView ItemsSource="{Binding Members}" Margin="16,0">
         <CollectionView.Header>
-            <VerticalStackLayout Spacing="6" Padding="0,8">
-                <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
-                <Label Text="Domowników dodaje i usuwa administrator w aplikacji desktopowej." FontSize="13"
-                       TextColor="{StaticResource Gray500}" />
+            <VerticalStackLayout Spacing="10" Padding="0,8,0,4">
+                <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
+                <c:StatusBanner Kind="Info" Text="Domowników dodaje i usuwa administrator w aplikacji desktopowej." />
             </VerticalStackLayout>
         </CollectionView.Header>
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="vm:MemberRow">
-                <VerticalStackLayout Padding="0,8" Spacing="2">
-                    <Label Text="{Binding Name}" FontAttributes="Bold" />
-                    <Label Text="{Binding Email}" FontSize="13" />
-                    <Label Text="{Binding Details}" FontSize="12" TextColor="{StaticResource Gray500}" />
-                </VerticalStackLayout>
+                <Border Style="{StaticResource ListCard}" Padding="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource IconBadge}" StrokeShape="RoundRectangle 20">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Person}" TextColor="{StaticResource PrimaryText}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding Name}" Style="{StaticResource Strong}" />
+                            <Label Text="{Binding Email}" Style="{StaticResource Body}" FontSize="13" />
+                            <Label Text="{Binding Details}" Style="{StaticResource Caption}" FontSize="12" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
             </DataTemplate>
         </CollectionView.ItemTemplate>
     </CollectionView>

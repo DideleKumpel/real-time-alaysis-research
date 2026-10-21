@@ -1,26 +1,56 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.LoginPage"
              x:DataType="vm:LoginViewModel"
              Shell.NavBarIsVisible="False">
 
     <ScrollView>
-        <VerticalStackLayout Padding="32,64" Spacing="14">
-            <Label Text="Guardian" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
-            <Label Text="Alerty z domowego monitoringu" HorizontalOptions="Center" TextColor="{StaticResource Gray500}" />
+        <VerticalStackLayout Padding="24,56,24,24" Spacing="12">
+            <Image Source="logo.png" HeightRequest="96" HorizontalOptions="Center" />
+            <Label Text="Guardian" Style="{StaticResource Display}" HorizontalOptions="Center" Margin="0,8,0,0" />
+            <Label Text="Alerty z domowego monitoringu" Style="{StaticResource Caption}" HorizontalOptions="Center" Margin="0,0,0,16" />
 
-            <Entry Placeholder="E-mail" Text="{Binding Email}" Keyboard="Email" ReturnType="Next" Margin="0,24,0,0" />
-            <Entry Placeholder="Hasło" Text="{Binding Password}" IsPassword="True" ReturnType="Done"
-                   ReturnCommand="{Binding LoginCommand}" />
+            <Border>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Zaloguj się" Style="{StaticResource Heading}" />
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Mail}" FontSize="20" />
+                            <Entry Grid.Column="1" Placeholder="E-mail" Text="{Binding Email}" Keyboard="Email" ReturnType="Next" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Lock}" FontSize="20" />
+                            <Entry Grid.Column="1" Placeholder="Hasło" Text="{Binding Password}" IsPassword="True" ReturnType="Done"
+                                   ReturnCommand="{Binding LoginCommand}" />
+                        </Grid>
+                    </Border>
 
-            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
-            <Button Text="Zaloguj" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}" />
-            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                    <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
+                    <Button Text="Zaloguj" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Login}" Size="20" Color="White" />
+                        </Button.ImageSource>
+                    </Button>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                </VerticalStackLayout>
+            </Border>
 
-            <Button Text="Załóż konto" Command="{Binding OpenRegisterCommand}" Style="{StaticResource SecondaryButton}" />
-            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource LinkButton}" />
+            <Button Text="Załóż konto" Command="{Binding OpenRegisterCommand}" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PersonAdd}" Size="20" Color="{StaticResource Text}" />
+                </Button.ImageSource>
+            </Button>
+            <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource LinkButton}" HorizontalOptions="Center">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="18" Color="{StaticResource PrimaryText}" />
+                </Button.ImageSource>
+            </Button>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

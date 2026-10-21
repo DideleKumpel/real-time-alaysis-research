@@ -21,7 +21,9 @@ namespace Guardian.APP
                 {
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+                    fonts.AddFont("MaterialIconsRound-Regular.otf", Icons.FontFamily);
                 });
+            RemoveFieldUnderlines();
 
             var services = builder.Services;
 
@@ -82,6 +84,20 @@ namespace Guardian.APP
 #endif
 
             return builder.Build();
+        }
+
+        /// <summary>
+        /// Pola tekstowe na Androidzie mają własne podkreślenie; u nas obramowanie daje styl „Field” (Border),
+        /// więc podkreślenie usuwamy.
+        /// </summary>
+        private static void RemoveFieldUnderlines()
+        {
+#if ANDROID
+            var transparent = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (h, _) => h.PlatformView.BackgroundTintList = transparent);
+            Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoUnderline", (h, _) => h.PlatformView.BackgroundTintList = transparent);
+            Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoUnderline", (h, _) => h.PlatformView.BackgroundTintList = transparent);
+#endif
         }
     }
 }

@@ -1,5 +1,5 @@
 using Android.Graphics;
-using Android.Media;
+using Guardian.APP.Core.Photos;
 using Guardian.APP.Services;
 using AndroidColor = Android.Graphics.Color;
 using AndroidFaceDetector = Android.Media.FaceDetector;
@@ -35,7 +35,7 @@ public sealed class FacePhotoProcessor : IFacePhotoProcessor
         try
         {
             var bitmap = Track(bitmaps, Decode(original) ?? throw new InvalidOperationException("Nie można odczytać zdjęcia."));
-            var upright = Track(bitmaps, Rotate(bitmap, ReadOrientation(original)));
+            var upright = Track(bitmaps, Orient(bitmap, JpegOrientation.Read(original)));
             var scaled = Track(bitmaps, ScaleDown(upright, MaxSide));
 
             var check = CheckQuality(scaled, bitmaps);
@@ -67,33 +67,21 @@ public sealed class FacePhotoProcessor : IFacePhotoProcessor
         return BitmapFactory.DecodeByteArray(data, 0, data.Length, new BitmapFactory.Options { InSampleSize = sample });
     }
 
-    private static int ReadOrientation(byte[] data)
+    /// <summary>
+    /// Aparat zapisuje zdjęcie „na boku” i tylko w EXIF zaznacza obrót (dekoder Androida go ignoruje), więc obracamy
+    /// ręcznie. Orientację czyta własny parser (<see cref="JpegOrientation"/>) — <c>ExifInterface</c> dla strumienia
+    /// w pamięci zwracał „bez obrotu”, przez co twarz leżała poziomo i detektor jej nie znajdował.
+    /// </summary>
+    private static Bitmap Orient(Bitmap bitmap, int orientation)
     {
-        try
-        {
-            using var exif = new ExifInterface(new MemoryStream(data));
-            return exif.GetAttributeInt(ExifInterface.TagOrientation, (int)Orientation.Normal);
-        }
-        catch (Exception)
-        {
-            return (int)Orientation.Normal;
-        }
-    }
-
-    /// <summary>Aparat zapisuje obrót tylko w EXIF; dekoder go ignoruje, więc obracamy ręcznie.</summary>
-    private static Bitmap Rotate(Bitmap bitmap, int orientation)
-    {
-        var degrees = (Orientation)orientation switch
-        {
-            Orientation.Rotate90 => 90,
-            Orientation.Rotate180 => 180,
-            Orientation.Rotate270 => 270,
-            _ => 0,
-        };
-        if (degrees == 0)
+        var degrees = JpegOrientation.RotationDegrees(orientation);
+        var mirrored = JpegOrientation.IsMirrored(orientation);
+        if (degrees == 0 && !mirrored)
             return bitmap;
         using var matrix = new Matrix();
-        matrix.PostRotate(degrees);
+        matrix.PostRotate(degrees); // najpierw obrót, potem odbicie (kolejność wg specyfikacji EXIF)
+        if (mirrored)
+            matrix.PostScale(-1, 1);
         return Bitmap.CreateBitmap(bitmap, 0, 0, bitmap.Width, bitmap.Height, matrix, true)!;
     }
 

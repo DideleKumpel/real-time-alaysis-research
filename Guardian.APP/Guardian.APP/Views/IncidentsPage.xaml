@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.IncidentsPage"
              x:DataType="vm:IncidentsViewModel"
@@ -9,76 +11,108 @@
     <!-- Pasek wyboru rodziny i filtra jest nad listą (nie w nagłówku CollectionView): na Androidzie nagłówek listy
          jest przebudowywany razem z jej zawartością, a pola wyboru traciły wtedy zaznaczenie. -->
     <Grid RowDefinitions="Auto,*">
-        <VerticalStackLayout Spacing="8" Padding="16,12,16,4">
-            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
+        <VerticalStackLayout Spacing="10" Padding="16,8,16,4">
+            <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
 
             <!-- Bez rodziny: dołączenie kodem zaproszenia od administratora (desktop: ekran „Użytkownicy”). -->
-            <Border IsVisible="{Binding HasNoFamily}" Padding="16" StrokeShape="RoundRectangle 12">
-                <VerticalStackLayout Spacing="8">
-                    <Label Text="Dołącz do rodziny" FontAttributes="Bold" FontSize="18" />
-                    <Label Text="Wpisz 8-znakowy kod zaproszenia od administratora rodziny." FontSize="13" />
-                    <Entry Placeholder="np. K7PM2XQA" Text="{Binding JoinCode}" MaxLength="8"
-                           ReturnCommand="{Binding JoinFamilyCommand}" />
+            <Border IsVisible="{Binding HasNoFamily}">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource IconBadge}">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" TextColor="{StaticResource PrimaryText}" />
+                        </Border>
+                        <Label Grid.Column="1" Text="Dołącz do rodziny" Style="{StaticResource Heading}" VerticalOptions="Center" />
+                    </Grid>
+                    <Label Text="Wpisz 8-znakowy kod zaproszenia od administratora rodziny." Style="{StaticResource Body}" />
+                    <Border Style="{StaticResource Field}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Key}" FontSize="20" />
+                            <Entry Grid.Column="1" Placeholder="np. K7PM2XQA" Text="{Binding JoinCode}" MaxLength="8"
+                                   ReturnCommand="{Binding JoinFamilyCommand}" />
+                        </Grid>
+                    </Border>
                     <Button Text="Dołącz" Command="{Binding JoinFamilyCommand}" IsEnabled="{Binding IsNotBusy}" />
                 </VerticalStackLayout>
             </Border>
 
-            <Grid IsVisible="{Binding HasFamily}" ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Picker Title="Rodzina" ItemsSource="{Binding FamilyOptions}"
-                        SelectedIndex="{Binding SelectedFamilyIndex}" />
-                <Picker Grid.Column="1" Title="Filtr" ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding SelectedFilterIndex}" />
+            <Grid IsVisible="{Binding HasFamily}" ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Border Style="{StaticResource Field}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" FontSize="18" />
+                        <Picker Grid.Column="1" Title="Rodzina" ItemsSource="{Binding FamilyOptions}"
+                                SelectedIndex="{Binding SelectedFamilyIndex}" />
+                    </Grid>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Field}">
+                    <Picker Title="Filtr" ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding SelectedFilterIndex}" />
+                </Border>
             </Grid>
-            <Grid IsVisible="{Binding HasFamily}" ColumnDefinitions="*,Auto">
-                <Label VerticalOptions="Center">
-                    <Label.FormattedText>
-                        <FormattedString>
-                            <Span Text="Nieprzeczytane: " />
-                            <Span Text="{Binding UnreadCount}" TextColor="#EF4444" FontAttributes="Bold" />
-                        </FormattedString>
-                    </Label.FormattedText>
-                </Label>
-                <Button Grid.Column="1" Text="Oznacz wszystkie" Command="{Binding MarkAllReadCommand}"
-                        Style="{StaticResource LinkButton}" />
+            <Grid IsVisible="{Binding HasFamily}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource DangerSoft}" VerticalOptions="Center">
+                    <Label FontSize="13" TextColor="{StaticResource DangerText}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Nieprzeczytane: " />
+                                <Span Text="{Binding UnreadCount}" FontFamily="OpenSansSemibold" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </Border>
+                <Button Grid.Column="2" Text="Oznacz wszystkie" Command="{Binding MarkAllReadCommand}"
+                        Style="{StaticResource LinkButton}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DoneAll}" Size="18" Color="{StaticResource PrimaryText}" />
+                    </Button.ImageSource>
+                </Button>
             </Grid>
         </VerticalStackLayout>
 
-    <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsRefreshing}">
-        <CollectionView ItemsSource="{Binding Groups}" IsGrouped="True" Margin="12,0"
-                        RemainingItemsThreshold="4" RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+        <RefreshView Grid.Row="1" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsRefreshing}">
+            <CollectionView ItemsSource="{Binding Groups}" IsGrouped="True" Margin="16,0"
+                            RemainingItemsThreshold="4" RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
 
-            <CollectionView.EmptyView>
-                <Label Text="Brak zdarzeń w tej kategorii." IsVisible="{Binding HasFamily}"
-                       HorizontalOptions="Center" Margin="0,24" TextColor="{StaticResource Gray500}" />
-            </CollectionView.EmptyView>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout IsVisible="{Binding HasFamily}" Spacing="8" Margin="0,48" HorizontalOptions="Center">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.VerifiedUser}" FontSize="48" TextColor="{StaticResource Ok}" />
+                        <Label Text="Brak zdarzeń w tej kategorii." Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
 
-            <CollectionView.GroupHeaderTemplate>
-                <DataTemplate x:DataType="vm:IncidentGroup">
-                    <Label Text="{Binding Title}" FontAttributes="Bold" Margin="4,12,4,4" TextColor="{StaticResource Gray500}" />
-                </DataTemplate>
-            </CollectionView.GroupHeaderTemplate>
+                <CollectionView.GroupHeaderTemplate>
+                    <DataTemplate x:DataType="vm:IncidentGroup">
+                        <Label Text="{Binding Title}" Style="{StaticResource Overline}" Margin="4,16,0,4" />
+                    </DataTemplate>
+                </CollectionView.GroupHeaderTemplate>
 
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="vm:IncidentItem">
-                    <Border Padding="8" Margin="0,3" StrokeShape="RoundRectangle 10">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding OpenCommand}" />
-                        </Border.GestureRecognizers>
-                        <Grid ColumnDefinitions="4,96,*,Auto" ColumnSpacing="10">
-                            <BoxView Color="{Binding ReasonColor}" CornerRadius="2" />
-                            <Image Grid.Column="1" Source="{Binding Thumbnail}" HeightRequest="54" Aspect="AspectFill"
-                                   BackgroundColor="{StaticResource Gray200}" />
-                            <VerticalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center">
-                                <Label Text="{Binding Title}" FontAttributes="Bold" />
-                                <Label Text="{Binding Details}" FontSize="12" TextColor="{StaticResource Gray500}" />
-                                <Label Text="{Binding Status}" FontSize="12" />
-                            </VerticalStackLayout>
-                            <Ellipse Grid.Column="3" Fill="#EF4444" WidthRequest="10" HeightRequest="10"
-                                     VerticalOptions="Center" IsVisible="{Binding IsUnread}" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:IncidentItem">
+                        <Border Style="{StaticResource ListCard}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCommand}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="4,104,*,Auto" ColumnSpacing="12">
+                                <BoxView Color="{Binding ReasonColor}" CornerRadius="2" />
+                                <Border Grid.Column="1" Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{StaticResource PanelAlt}" HeightRequest="62">
+                                    <Grid>
+                                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Videocam}" TextColor="{StaticResource Faint}" />
+                                        <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
+                                    </Grid>
+                                </Border>
+                                <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center">
+                                    <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
+                                    <Label Text="{Binding Details}" FontSize="12" TextColor="{StaticResource Subtle}" />
+                                    <Border Style="{StaticResource Chip}" Margin="0,2,0,0">
+                                        <Label Text="{Binding Status}" FontSize="11" TextColor="{StaticResource Muted}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                                <Ellipse Grid.Column="3" Fill="{StaticResource Danger}" WidthRequest="10" HeightRequest="10"
+                                         VerticalOptions="Center" IsVisible="{Binding IsUnread}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
     </Grid>
 </ContentPage>

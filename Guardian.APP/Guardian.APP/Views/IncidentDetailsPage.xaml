@@ -2,47 +2,90 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:app="clr-namespace:Guardian.APP"
+             xmlns:c="clr-namespace:Guardian.APP.Controls"
              xmlns:vm="clr-namespace:Guardian.APP.ViewModels"
              x:Class="Guardian.APP.Views.IncidentDetailsPage"
              x:DataType="vm:IncidentDetailsViewModel"
              Title="Zdarzenie">
 
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="10">
+        <VerticalStackLayout Padding="16" Spacing="12">
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextColor="#EF4444" />
+            <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
 
             <!-- Nagranie: podpisany URL pobierany przy „Odtwórz”, przewijanie przez HTTP Range. -->
-            <Grid HeightRequest="220" BackgroundColor="Black">
-                <Image Source="{Binding Thumbnail}" Aspect="AspectFit" />
-                <toolkit:MediaElement x:Name="Player" Source="{Binding VideoSource}" ShouldShowPlaybackControls="True"
-                                      ShouldAutoPlay="True" Aspect="AspectFit"
-                                      IsVisible="{Binding VideoSource, Converter={StaticResource NotNull}}" />
-                <Button Text="▶ Odtwórz nagranie" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlayButton}"
-                        HorizontalOptions="Center" VerticalOptions="Center" />
-                <Label Text="Nagranie nie zostało jeszcze wysłane przez stację."
-                       IsVisible="{Binding HasVideo, Converter={StaticResource InvertedBool}}"
-                       TextColor="White" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,8" />
-            </Grid>
+            <Border Padding="0" StrokeShape="RoundRectangle 16" BackgroundColor="Black">
+                <Grid HeightRequest="220">
+                    <Image Source="{Binding Thumbnail}" Aspect="AspectFit" />
+                    <toolkit:MediaElement x:Name="Player" Source="{Binding VideoSource}" ShouldShowPlaybackControls="True"
+                                          ShouldAutoPlay="True" Aspect="AspectFit"
+                                          IsVisible="{Binding VideoSource, Converter={StaticResource NotNull}}" />
+                    <Button Text="Odtwórz nagranie" Command="{Binding PlayCommand}" IsVisible="{Binding ShowPlayButton}"
+                            HorizontalOptions="Center" VerticalOptions="Center" CornerRadius="24">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Play}" Size="22" Color="White" />
+                        </Button.ImageSource>
+                    </Button>
+                    <Label Text="Nagranie nie zostało jeszcze wysłane przez stację."
+                           IsVisible="{Binding HasVideo, Converter={StaticResource InvertedBool}}"
+                           Style="{StaticResource Caption}" TextColor="{StaticResource Muted}"
+                           HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,10" />
+                </Grid>
+            </Border>
 
-            <Label Text="{Binding Title}" FontSize="22" FontAttributes="Bold" />
-            <Label Text="{Binding When}" />
-            <Label Text="{Binding Where}" />
-            <Label Text="{Binding People}" />
-            <Label Text="{Binding Status, StringFormat='Status: {0}'}" FontAttributes="Bold" />
-            <Label Text="{Binding Review}" FontSize="13" TextColor="{StaticResource Gray500}" />
-            <Label Text="{Binding ReadBy}" FontSize="13" TextColor="{StaticResource Gray500}" />
+            <Border>
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding Title}" Style="{StaticResource Title}" />
+                    <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource PrimarySoft}">
+                        <Label Text="{Binding Status, StringFormat='Status: {0}'}" FontSize="12" TextColor="{StaticResource PrimaryText}"
+                               FontFamily="OpenSansSemibold" />
+                    </Border>
+                    <BoxView HeightRequest="1" Margin="0,4" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Schedule}" FontSize="18" />
+                        <Label Grid.Column="1" Text="{Binding When}" Style="{StaticResource Body}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Videocam}" FontSize="18" />
+                        <Label Grid.Column="1" Text="{Binding Where}" Style="{StaticResource Body}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Group}" FontSize="18" />
+                        <Label Grid.Column="1" Text="{Binding People}" Style="{StaticResource Body}" />
+                    </Grid>
+                    <Label Text="{Binding Review}" Style="{StaticResource Caption}"
+                           IsVisible="{Binding Review, Converter={StaticResource NotEmpty}}" />
+                    <Label Text="{Binding ReadBy}" Style="{StaticResource Caption}"
+                           IsVisible="{Binding ReadBy, Converter={StaticResource NotEmpty}}" />
+                </VerticalStackLayout>
+            </Border>
 
-            <Editor Placeholder="Notatka (opcjonalnie, np. „kurier”)" Text="{Binding Note}" MaxLength="1000"
-                    AutoSize="TextChanges" />
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsLoaded}">
-                <Button Text="Potwierdź" Command="{Binding ConfirmCommand}" BackgroundColor="#EA580C" />
-                <Button Grid.Column="1" Text="Fałszywy alarm" Command="{Binding FalseAlarmCommand}" Style="{StaticResource SecondaryButton}" />
+            <Label Text="Ocena zdarzenia" Style="{StaticResource Overline}" IsVisible="{Binding IsLoaded}" />
+            <Border Style="{StaticResource Field}" Padding="8,4">
+                <Editor Placeholder="Notatka (opcjonalnie, np. „kurier”)" Text="{Binding Note}" MaxLength="1000"
+                        AutoSize="TextChanges" />
+            </Border>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsLoaded}">
+                <Button Text="Potwierdź" Command="{Binding ConfirmCommand}" Style="{StaticResource AlertButton}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Warning}" Size="20" Color="White" />
+                    </Button.ImageSource>
+                </Button>
+                <Button Grid.Column="1" Text="Fałszywy alarm" Command="{Binding FalseAlarmCommand}" Style="{StaticResource SecondaryButton}">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.CheckCircle}" Size="20" Color="{StaticResource Text}" />
+                    </Button.ImageSource>
+                </Button>
             </Grid>
             <Button Text="Przywróć jako nowe" Command="{Binding ResetCommand}" Style="{StaticResource LinkButton}"
-                    IsVisible="{Binding IsLoaded}" />
-            <Button Text="Usuń zdarzenie" Command="{Binding DeleteCommand}" BackgroundColor="#EF4444"
-                    IsVisible="{Binding CanDelete}" Margin="0,16,0,0" />
+                    IsVisible="{Binding IsLoaded}" HorizontalOptions="Center" />
+            <Button Text="Usuń zdarzenie" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}"
+                    IsVisible="{Binding CanDelete}" Margin="0,12,0,16">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Delete}" Size="20" Color="White" />
+                </Button.ImageSource>
+            </Button>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
