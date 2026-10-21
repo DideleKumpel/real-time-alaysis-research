@@ -28,7 +28,8 @@ SAMPLE_SIZE = (96, 96)
 SAMPLES_PER_ROW = 5
 MODE_FAMILY = "Osoba bez konta"
 MODE_MEMBER = "Domownik z kontem"
-NO_MEMBERS = "(brak domowników bez profilu)"
+NO_MEMBERS = "(brak domowników z kontem)"
+NO_MEMBERS_ERROR = "(nie udało się pobrać domowników)"
 
 
 class FacesView(PageView):
@@ -164,13 +165,21 @@ class FacesView(PageView):
         self._refresh_person_list()
 
     def _load_members(self):
-        """Domownicy z kontem, którzy nie mają jeszcze profilu twarzy (z API, w tle)."""
+        """Wszyscy domownicy z kontem (z API, w tle). Profil mógł już powstać, np. po zgodzie w aplikacji mobilnej —
+        wtedy wybór otwiera istniejący profil zamiast tworzyć nowy."""
         def done(members, error):
             if error is not None:
                 self._member_choices = {}
+                values = [NO_MEMBERS_ERROR]
+                if self.mode.get() == MODE_MEMBER:
+                    self._set_status(f"Nie udało się pobrać listy domowników: {error}", error=True)
             else:
-                self._member_choices = {f"{m.full_name} ({m.email})": m for m in members if not m.has_face_profile}
-            values = list(self._member_choices) or [NO_MEMBERS]
+                # bez profilu najpierw — tych zwykle szukamy
+                ordered = sorted(members, key=lambda m: m.has_face_profile)
+                self._member_choices = {
+                    f"{m.full_name} ({m.email})" + (" · ma już profil" if m.has_face_profile else ""): m for m in ordered
+                }
+                values = list(self._member_choices) or [NO_MEMBERS]
             self.member_menu.configure(values=values)
             self.member_menu.set(values[0])
 
@@ -282,8 +291,9 @@ class FacesView(PageView):
         if self.mode.get() == MODE_MEMBER:
             member = self._member_choices.get(self.member_menu.get())
             if member is None:
-                self._set_status("Wszyscy domownicy z kontem mają już profil twarzy (albo brak połączenia).", error=True)
+                self._set_status("Brak domowników z kontem do wyboru (albo brak połączenia z serwerem).", error=True)
                 return
+            # dla domownika z istniejącym profilem API zwraca ten profil — wtedy po prostu go otwieramy
             task = lambda: self.family_faces.create_member_person(member)
         else:
             name = self.name_entry.get()
@@ -294,6 +304,8 @@ class FacesView(PageView):
             self.selected_person = person
             if self.mode.get() == MODE_MEMBER:
                 self._load_members()
+                if member.has_face_profile:
+                    return f"{person.name} ma już profil twarzy — otwarto go. Możesz dodać kolejne zdjęcia."
             return f"Dodano osobę {person.name}. Teraz dodaj zdjęcia twarzy."
 
         self._run(task, describe, "Tworzenie profilu na serwerze…")
