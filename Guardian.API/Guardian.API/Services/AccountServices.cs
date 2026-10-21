@@ -151,6 +151,24 @@ public sealed class UserService(
         return ToDto(user);
     }
 
+    /// <summary>Zmiana e-maila (loginu). Wymaga obecnego hasła; adres musi być wolny. Sesje pozostają ważne.</summary>
+    public async Task<UserDto> ChangeEmailAsync(Guid userId, ChangeEmailRequest request, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(userId, ct) ?? throw new NotFoundException();
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+            throw new ValidationException("password", "Nieprawidłowe hasło.");
+
+        var normalized = Guard.NormalizeEmail(request.Email);
+        if (normalized == user.Email)
+            return ToDto(user);
+        if (await users.EmailExistsAsync(normalized, ct))
+            throw EmailTaken();
+
+        user.Email = normalized;
+        await SaveNewAccountAsync(ct); // równoległa zmiana na ten sam adres → 409 zamiast 500
+        return ToDto(user);
+    }
+
     /// <summary>Po zmianie hasła wszystkie sesje (refresh tokeny) są unieważniane.</summary>
     public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct)
     {

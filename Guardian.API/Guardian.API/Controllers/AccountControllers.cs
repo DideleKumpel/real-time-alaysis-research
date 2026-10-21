@@ -60,6 +60,11 @@ public sealed class MeController(UserService users, AccountDeletionService accou
     public async Task<ActionResult<UserDto>> Update(UpdateMeRequest request, CancellationToken ct) =>
         Ok(await users.UpdateMeAsync(User.GetUserId(), request, ct));
 
+    /// <summary>Zmiana e-maila (loginu); wymaga obecnego hasła. 409 <c>email_taken</c>, gdy adres jest zajęty.</summary>
+    [HttpPost("email")]
+    public async Task<ActionResult<UserDto>> ChangeEmail(ChangeEmailRequest request, CancellationToken ct) =>
+        Ok(await users.ChangeEmailAsync(User.GetUserId(), request, ct));
+
     /// <summary>Zmiana hasła; unieważnia wszystkie refresh tokeny.</summary>
     [HttpPost("password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -87,6 +87,19 @@ class UserSession:
     def me(self) -> MeDto:
         return MeDto.from_json(self.call("GET", "/me").json())
 
+    # --- profil ----------------------------------------------------------------------
+
+    def update_name(self, first_name: str, last_name: str) -> dict:
+        return self.call("PATCH", "/me", json={"firstName": first_name, "lastName": last_name}).json()
+
+    def change_email(self, email: str, password: str) -> dict:
+        """Zmiana e-maila (loginu); wymaga obecnego hasła."""
+        return self.call("POST", "/me/email", json={"email": email, "password": password}).json()
+
+    def change_password(self, current_password: str, new_password: str) -> None:
+        """API unieważnia wtedy wszystkie sesje (refresh tokeny) — trzeba zalogować się ponownie."""
+        self.call("POST", "/me/password", json={"currentPassword": current_password, "newPassword": new_password})
+
     def create_family(self, name: str) -> FamilyRef:
         return FamilyRef.from_json(self.call("POST", "/families", json={"name": name}).json())
 

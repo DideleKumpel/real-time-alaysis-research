@@ -41,6 +41,16 @@ public sealed record UpdateMeRequest
     public string? LastName { get; init; }
 }
 
+/// <summary>Zmiana adresu e-mail (loginu) — potwierdzana obecnym hasłem.</summary>
+public sealed record ChangeEmailRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; init; } = string.Empty;
+
+    [Required, MaxLength(128)]
+    public string Password { get; init; } = string.Empty;
+}
+
 public sealed record ChangePasswordRequest
 {
     [Required, MaxLength(128)]
