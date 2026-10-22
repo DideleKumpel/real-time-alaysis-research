@@ -52,11 +52,61 @@ public sealed partial class FamilyRow : ObservableObject
     }
 }
 
-/// <summary>Profil: dane konta, hasło, rodziny i powiadomienia, dołączenie kodem, serwer, wylogowanie, usunięcie konta.</summary>
-public sealed partial class ProfileViewModel(GuardianApi api, SessionService session, SessionCoordinator coordinator,
-    FamilyState families, IDialogs dialogs) : ViewModelBase
+/// <summary>Opcja motywu w ustawieniach „Wygląd” (przycisk w przełączniku segmentowym).</summary>
+public sealed partial class ThemeOption(ThemeMode mode, string label, string icon, Action<ThemeOption> select) : ObservableObject
 {
+    public ThemeMode Mode { get; } = mode;
+    public string Label { get; } = label;
+    public string Icon { get; } = icon;
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    [RelayCommand]
+    private void Select() => select(this);
+}
+
+/// <summary>Profil: dane konta, hasło, rodziny i powiadomienia, dołączenie kodem, wygląd, serwer, wylogowanie, usunięcie konta.</summary>
+public sealed partial class ProfileViewModel : ViewModelBase
+{
+    private readonly GuardianApi api;
+    private readonly SessionService session;
+    private readonly SessionCoordinator coordinator;
+    private readonly FamilyState families;
+    private readonly IDialogs dialogs;
+    private readonly ThemeService theme;
+
+    public ProfileViewModel(GuardianApi api, SessionService session, SessionCoordinator coordinator,
+        FamilyState families, IDialogs dialogs, ThemeService theme)
+    {
+        this.api = api;
+        this.session = session;
+        this.coordinator = coordinator;
+        this.families = families;
+        this.dialogs = dialogs;
+        this.theme = theme;
+
+        ThemeOptions =
+        [
+            new(ThemeMode.Dark, "Ciemny", Icons.DarkMode, SelectTheme),
+            new(ThemeMode.Light, "Jasny", Icons.LightMode, SelectTheme),
+            new(ThemeMode.System, "Systemowy", Icons.Contrast, SelectTheme),
+        ];
+        foreach (var option in ThemeOptions)
+            option.IsSelected = option.Mode == theme.Mode;
+    }
+
     public ObservableCollection<FamilyRow> Families { get; } = [];
+
+    /// <summary>Motyw aplikacji: ciemny (domyślny), jasny albo zgodny z ustawieniem telefonu.</summary>
+    public IReadOnlyList<ThemeOption> ThemeOptions { get; }
+
+    private void SelectTheme(ThemeOption selected)
+    {
+        foreach (var option in ThemeOptions)
+            option.IsSelected = option == selected;
+        theme.SetMode(selected.Mode);
+    }
 
     [ObservableProperty]
     private string _email = "";

@@ -51,6 +51,7 @@ class Member:
     joined_at: datetime | None = None
     notifications_enabled: bool = True
     has_face_profile: bool = False
+    email_confirmed: bool = True  # False — domownik nie kliknął jeszcze linku aktywacyjnego
 
     @property
     def full_name(self) -> str:

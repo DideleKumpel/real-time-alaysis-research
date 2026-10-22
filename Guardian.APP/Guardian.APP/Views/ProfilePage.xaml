@@ -19,7 +19,7 @@
                 <VerticalStackLayout Spacing="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <Border Style="{StaticResource IconBadge}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24">
-                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Person}" FontSize="26" TextColor="{StaticResource PrimaryText}" />
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Person}" FontSize="26" TextColor="{DynamicResource PrimaryText}" />
                         </Border>
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                             <Label Text="Konto" Style="{StaticResource Heading}" />
@@ -36,7 +36,7 @@
                     </Grid>
                     <Button Text="Zapisz" Command="{Binding SaveNameCommand}" Style="{StaticResource SecondaryButton}">
                         <Button.ImageSource>
-                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Save}" Size="20" Color="{StaticResource Text}" />
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Save}" Size="20" Color="{DynamicResource Text}" />
                         </Button.ImageSource>
                     </Button>
                 </VerticalStackLayout>
@@ -51,7 +51,7 @@
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                     <Border Style="{StaticResource IconBadge}">
-                                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" TextColor="{StaticResource PrimaryText}" />
+                                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" TextColor="{DynamicResource PrimaryText}" />
                                     </Border>
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                         <Label Text="{Binding Name}" Style="{StaticResource Strong}" />
@@ -67,12 +67,12 @@
                                 <Grid ColumnDefinitions="*,*">
                                     <Button Text="Domownicy" Command="{Binding MembersCommand}" Style="{StaticResource LinkButton}">
                                         <Button.ImageSource>
-                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Group}" Size="18" Color="{StaticResource PrimaryText}" />
+                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Group}" Size="18" Color="{DynamicResource PrimaryText}" />
                                         </Button.ImageSource>
                                     </Button>
                                     <Button Grid.Column="1" Text="Opuść rodzinę" Command="{Binding LeaveCommand}" Style="{StaticResource DangerLinkButton}">
                                         <Button.ImageSource>
-                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Logout}" Size="18" Color="{StaticResource DangerText}" />
+                                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Logout}" Size="18" Color="{DynamicResource DangerText}" />
                                         </Button.ImageSource>
                                     </Button>
                                 </Grid>
@@ -107,15 +107,62 @@
                     </Border>
                     <Button Text="Zmień hasło" Command="{Binding ChangePasswordCommand}" Style="{StaticResource SecondaryButton}">
                         <Button.ImageSource>
-                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Lock}" Size="20" Color="{StaticResource Text}" />
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Lock}" Size="20" Color="{DynamicResource Text}" />
                         </Button.ImageSource>
                     </Button>
                 </VerticalStackLayout>
             </Border>
 
+            <!-- Wygląd: motyw jasny / ciemny / jak w systemie (Services/ThemeService.cs) -->
+            <Label Text="Wygląd" Style="{StaticResource Overline}" />
+            <Border>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Motyw aplikacji" Style="{StaticResource Heading}" />
+                    <Border BackgroundColor="{DynamicResource PanelAlt}" Stroke="{DynamicResource StrokeStrong}"
+                            StrokeShape="RoundRectangle 12" Padding="4">
+                        <Grid BindableLayout.ItemsSource="{Binding ThemeOptions}" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ThemeOption">
+                                    <Border Grid.Column="{Binding Mode, Converter={StaticResource EnumIndex}}"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 9" Padding="6,10"
+                                            BackgroundColor="{DynamicResource Transparent}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding SelectCommand}" />
+                                        </Border.GestureRecognizers>
+                                        <HorizontalStackLayout Spacing="6" HorizontalOptions="Center">
+                                            <Label Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="18" TextColor="{DynamicResource Muted}">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            <Label Text="{Binding Label}" FontFamily="OpenSansSemibold" FontSize="14"
+                                                   TextColor="{DynamicResource Muted}" VerticalOptions="Center" LineBreakMode="NoWrap">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="TextColor" Value="{StaticResource White}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                        </HorizontalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </Grid>
+                    </Border>
+                    <Label Text="„Systemowy” dopasowuje motyw do ustawień telefonu." Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+
             <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0">
                 <Button.ImageSource>
-                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="20" Color="{StaticResource Text}" />
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="20" Color="{DynamicResource Text}" />
                 </Button.ImageSource>
             </Button>
             <Button Text="Wyloguj" Command="{Binding LogoutCommand}">
@@ -125,8 +172,8 @@
             </Button>
 
             <!-- Strefa niebezpieczna -->
-            <Label Text="Usunięcie konta" Style="{StaticResource Overline}" TextColor="{StaticResource DangerText}" Margin="4,24,0,2" />
-            <Border Stroke="#7F1D1D" BackgroundColor="#1A0B0F">
+            <Label Text="Usunięcie konta" Style="{StaticResource Overline}" TextColor="{DynamicResource DangerText}" Margin="4,24,0,2" />
+            <Border Stroke="{DynamicResource DangerStroke}" BackgroundColor="{DynamicResource DangerZone}">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Trwale usuwa konto, członkostwa w rodzinach i dane twarzy." Style="{StaticResource Body}" />
                     <Border Style="{StaticResource Field}">

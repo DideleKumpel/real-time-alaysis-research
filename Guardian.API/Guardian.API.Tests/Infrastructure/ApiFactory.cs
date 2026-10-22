@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Guardian.API.Data;
+using Guardian.API.Infrastructure.Email;
+using Guardian.API.Infrastructure.Options;
 using Guardian.API.Infrastructure.Push;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -7,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Respawn;
 
@@ -30,6 +33,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Zamiast FCM — zapisuje wysłane powiadomienia.</summary>
     public FakePushSender Push { get; } = new();
 
+    /// <summary>Zamiast SMTP — zapisuje e-maile (linki aktywacyjne i resetu hasła).</summary>
+    public FakeEmailSender Email { get; } = new();
+
+    /// <summary>Ustawienia e-maili hosta testowego. Domyślnie bez wymaganej aktywacji; testy aktywacji ją włączają.</summary>
+    public EmailOptions EmailOptions => Services.GetRequiredService<IOptions<EmailOptions>>().Value;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -39,10 +48,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Storage:RootPath", _storageRoot);
         builder.UseSetting("Storage:MaxVideoBytes", MaxVideoBytes.ToString());
         builder.UseSetting("RateLimit:AuthPermitLimit", "100000"); // limit sprawdza osobny test z własnym hostem
+        builder.UseSetting("Email:RequireConfirmation", "false");
+        builder.UseSetting("Email:PublicBaseUrl", "http://localhost");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IPushSender>();
             services.AddSingleton<IPushSender>(Push);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Email);
         });
     }
 
@@ -71,6 +84,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task ResetDatabaseAsync()
     {
         Push.Clear();
+        Email.Clear();
+        EmailOptions.RequireConfirmation = false;
         await using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();
         await _respawner!.ResetAsync(connection);

@@ -41,6 +41,25 @@ public sealed record UpdateMeRequest
     public string? LastName { get; init; }
 }
 
+/// <summary>Rejestracja wymagająca aktywacji: konto założone, link wysłany na e-mail (202 Accepted).</summary>
+public sealed record RegisterPendingResponse(string Email, bool ConfirmationRequired);
+
+/// <summary>Ponowny link aktywacyjny / link do resetu hasła.</summary>
+public sealed record EmailRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; init; } = string.Empty;
+}
+
+public sealed record ResetPasswordRequest
+{
+    [Required, MaxLength(200)]
+    public string Token { get; init; } = string.Empty;
+
+    [Required, MinLength(8), MaxLength(128)]
+    public string NewPassword { get; init; } = string.Empty;
+}
+
 /// <summary>Zmiana adresu e-mail (loginu) — potwierdzana obecnym hasłem.</summary>
 public sealed record ChangeEmailRequest
 {

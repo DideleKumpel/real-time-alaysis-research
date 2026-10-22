@@ -32,6 +32,7 @@ from app.services.family_face_service import FamilyFaceService
 from app.services.incident_service import IncidentService
 from app.services.monitoring_service import MonitoringConfig, MonitoringService
 from app.services.idle_logout_service import IdleLogoutService
+from app.services.family_service import FamilyService
 from app.services.profile_service import ProfileService
 from app.services.settings_service import SettingsService
 from app.services.setup_service import SetupService
@@ -59,6 +60,7 @@ class AppContext:
     setup_service: SetupService
     idle_logout: IdleLogoutService
     profile_service: ProfileService
+    family_service: FamilyService
 
     def shutdown(self) -> None:
         self.monitoring_service.stop()
@@ -198,6 +200,7 @@ def bootstrap_application() -> AppContext:
                                    camera_service, settings_service, sync_service),
         idle_logout=IdleLogoutService(settings.STATION_SETTINGS_PATH),
         profile_service=ProfileService(connection, auth_service),
+        family_service=FamilyService(connection, auth_service),
     )
 
 

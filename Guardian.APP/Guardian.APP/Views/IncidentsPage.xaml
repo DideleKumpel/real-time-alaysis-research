@@ -19,7 +19,7 @@
                 <VerticalStackLayout Spacing="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <Border Style="{StaticResource IconBadge}">
-                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" TextColor="{StaticResource PrimaryText}" />
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Family}" TextColor="{DynamicResource PrimaryText}" />
                         </Border>
                         <Label Grid.Column="1" Text="Dołącz do rodziny" Style="{StaticResource Heading}" VerticalOptions="Center" />
                     </Grid>
@@ -48,8 +48,8 @@
                 </Border>
             </Grid>
             <Grid IsVisible="{Binding HasFamily}" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource DangerSoft}" VerticalOptions="Center">
-                    <Label FontSize="13" TextColor="{StaticResource DangerText}">
+                <Border Style="{StaticResource Chip}" BackgroundColor="{DynamicResource DangerSoft}" VerticalOptions="Center">
+                    <Label FontSize="13" TextColor="{DynamicResource DangerText}">
                         <Label.FormattedText>
                             <FormattedString>
                                 <Span Text="Nieprzeczytane: " />
@@ -61,7 +61,7 @@
                 <Button Grid.Column="2" Text="Oznacz wszystkie" Command="{Binding MarkAllReadCommand}"
                         Style="{StaticResource LinkButton}">
                     <Button.ImageSource>
-                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DoneAll}" Size="18" Color="{StaticResource PrimaryText}" />
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DoneAll}" Size="18" Color="{DynamicResource PrimaryText}" />
                     </Button.ImageSource>
                 </Button>
             </Grid>
@@ -73,7 +73,7 @@
 
                 <CollectionView.EmptyView>
                     <VerticalStackLayout IsVisible="{Binding HasFamily}" Spacing="8" Margin="0,48" HorizontalOptions="Center">
-                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.VerifiedUser}" FontSize="48" TextColor="{StaticResource Ok}" />
+                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.VerifiedUser}" FontSize="48" TextColor="{DynamicResource Ok}" />
                         <Label Text="Brak zdarzeń w tej kategorii." Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
@@ -93,20 +93,20 @@
                             <Grid ColumnDefinitions="4,104,*,Auto" ColumnSpacing="12">
                                 <BoxView Color="{Binding ReasonColor}" CornerRadius="2" />
                                 <Border Grid.Column="1" Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 10"
-                                        BackgroundColor="{StaticResource PanelAlt}" HeightRequest="62">
+                                        BackgroundColor="{DynamicResource PanelAlt}" HeightRequest="62">
                                     <Grid>
-                                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Videocam}" TextColor="{StaticResource Faint}" />
+                                        <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Videocam}" TextColor="{DynamicResource Faint}" />
                                         <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
                                     </Grid>
                                 </Border>
                                 <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center">
                                     <Label Text="{Binding Title}" Style="{StaticResource Strong}" />
-                                    <Label Text="{Binding Details}" FontSize="12" TextColor="{StaticResource Subtle}" />
+                                    <Label Text="{Binding Details}" FontSize="12" TextColor="{DynamicResource Subtle}" />
                                     <Border Style="{StaticResource Chip}" Margin="0,2,0,0">
-                                        <Label Text="{Binding Status}" FontSize="11" TextColor="{StaticResource Muted}" />
+                                        <Label Text="{Binding Status}" FontSize="11" TextColor="{DynamicResource Muted}" />
                                     </Border>
                                 </VerticalStackLayout>
-                                <Ellipse Grid.Column="3" Fill="{StaticResource Danger}" WidthRequest="10" HeightRequest="10"
+                                <Ellipse Grid.Column="3" Fill="{DynamicResource DangerBrush}" WidthRequest="10" HeightRequest="10"
                                          VerticalOptions="Center" IsVisible="{Binding IsUnread}" />
                             </Grid>
                         </Border>

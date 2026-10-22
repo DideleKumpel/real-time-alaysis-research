@@ -11,6 +11,7 @@ from app.views.theme import icon, set_window_icon
 from app.views.dashboard_view import DashboardView
 from app.views.events_view import EventsView
 from app.views.faces_view import FacesView
+from app.views.family_view import FamilyView
 from app.views.live_preview_view import LivePreviewView
 from app.views.login_view import LoginView
 from app.views.profile_view import ProfileView
@@ -69,6 +70,40 @@ class AlertToast(ctk.CTkFrame):
         self.on_open()
 
 
+def format_countdown(seconds: float) -> str:
+    seconds = max(0, int(seconds + 0.999))  # w górę: „0:01”, a nie „0:00”, dopóki zostało coś czasu
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+class IdleCountdown(ctk.CTkFrame):
+    """Stały licznik w prawym dolnym rogu każdego ekranu: za ile nastąpi automatyczne wylogowanie.
+    Każdy ruch myszą lub klawisz liczy czas od nowa."""
+
+    def __init__(self, parent):
+        super().__init__(parent, fg_color=COLORS["panel"], corner_radius=12, border_width=1, border_color=COLORS["stroke"])
+        self.label = ctk.CTkLabel(self, text="", font=font(13), compound="left", padx=0)
+        self.label.pack(padx=12, pady=6)
+        self._shown = False
+        self._warn: bool | None = None
+
+    def show(self, seconds_left: float, warn: bool):
+        color = COLORS["warn_text"] if warn else COLORS["subtle"]
+        self.label.configure(text=f"  Wylogowanie za {format_countdown(seconds_left)}", text_color=color)
+        if warn != self._warn:
+            self.label.configure(image=icon("schedule", 16, color))
+            self.configure(border_color=COLORS["warn"] if warn else COLORS["stroke"])
+            self._warn = warn
+        if not self._shown:
+            self.place(relx=1.0, rely=1.0, x=-24, y=-24, anchor="se")
+            self._shown = True
+        self.lift()
+
+    def hide(self):
+        if self._shown:
+            self.place_forget()
+            self._shown = False
+
+
 class IdleWarning(ctk.CTkFrame):
     """Ostrzeżenie przed automatycznym wylogowaniem (na dole okna, z odliczaniem)."""
 
@@ -120,6 +155,7 @@ class GuardianApp(ctk.CTk):
                     "faces": lambda: self.show("faces"),
                     "settings": lambda: self.show("settings"),
                     "profile": lambda: self.show("profile"),
+                    "family": lambda: self.show("family"),
                 },
                 on_logout=self.logout,
             ),
@@ -131,6 +167,10 @@ class GuardianApp(ctk.CTk):
             "users": UserManagementView(self, self.show_dashboard, context.user_service, context.auth_service),
             "profile": ProfileView(self, self.show_dashboard, context.profile_service, context.auth_service,
                                    on_session_lost=lambda notice: self.logout(notice)),
+            "family": FamilyView(self, self.show_dashboard, context.family_service, context.auth_service,
+                                 server_url=lambda: context.connection.base_url,
+                                 sync_status=lambda: context.sync_service.status.state.label,
+                                 on_family_deleted=self._handle_family_deleted),
             "settings": SettingsView(self, self.show_dashboard, context.settings_service, context.monitoring_service,
                                      context.auth_service, context.idle_logout),
         }
@@ -142,6 +182,7 @@ class GuardianApp(ctk.CTk):
 
         self.toast = AlertToast(self, on_open=self._open_new_incidents)
         self.idle_warning = IdleWarning(self, on_stay=self._on_activity)
+        self.idle_countdown = IdleCountdown(self)
         # Aktywność w oknie (mysz, klawiatura) zeruje licznik automatycznego wylogowania.
         for sequence in ACTIVITY_EVENTS:
             self.bind_all(sequence, self._on_activity, add="+")
@@ -193,6 +234,7 @@ class GuardianApp(ctk.CTk):
         user = auth.current_user
         auth.current_user = None  # ekrany od razu niedostępne; token unieważniany w tle
         self.idle_warning.hide()
+        self.idle_countdown.hide()
         self.show_login()
         if notice:
             self.pages["login"].show_notice(notice)
@@ -202,21 +244,28 @@ class GuardianApp(ctk.CTk):
     # --- automatyczne wylogowanie -----------------------------------------------------
 
     def _on_activity(self, _event=None):
-        self.context.idle_logout.touch()
+        idle = self.context.idle_logout
+        idle.touch()
         self.idle_warning.hide()
+        if self.idle_countdown._shown:
+            self.idle_countdown.show(idle.seconds_left(), warn=False)
 
     def _poll_idle(self):
         try:
             idle = self.context.idle_logout
             if self.context.auth_service.current_user is None or self.current_page in PUBLIC_PAGES:
                 self.idle_warning.hide()
+                self.idle_countdown.hide()
             elif idle.is_expired():
                 logger.info("Automatyczne wylogowanie po %s min bezczynności", idle.minutes)
                 self.logout(IDLE_LOGOUT_MESSAGE.format(minutes=idle.minutes))
-            elif idle.should_warn():
-                self.idle_warning.show(int(idle.seconds_left()) + 1)
             else:
-                self.idle_warning.hide()
+                warn = idle.should_warn()
+                self.idle_countdown.show(idle.seconds_left(), warn)
+                if warn:
+                    self.idle_warning.show(int(idle.seconds_left()) + 1)
+                else:
+                    self.idle_warning.hide()
         except Exception:
             logger.exception("Błąd sprawdzania bezczynności")
         self.after(IDLE_POLL_MS, self._poll_idle)
@@ -253,6 +302,19 @@ class GuardianApp(ctk.CTk):
         self.show("setup")
         messagebox.showwarning("Stacja odłączona", REVOKED_MESSAGE, parent=self)
         self._revoked_handled = False  # po ponownym sparowaniu kolejne odłączenie też zostanie obsłużone
+
+    def _handle_family_deleted(self, family_name: str):
+        """Rodzina usunięta przez właściciela: klucz stacji już nie działa — kreator od nowa (dane lokalne zostają)."""
+        context = self.context
+        notice = (f"Rodzina „{family_name}” została usunięta. Utwórz nową rodzinę albo dołącz stację do innej. "
+                  "Dane lokalne zostały zachowane.")
+        context.auth_service.logout()
+        context.connection.forget_device()
+        context.sync_service.reset()
+        self.idle_warning.hide()
+        self.idle_countdown.hide()
+        self.wizard.start(notice=notice)
+        self.show("setup")
 
     def _open_new_incidents(self):
         events: EventsView = self.pages["events"]

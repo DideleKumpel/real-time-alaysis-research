@@ -14,7 +14,7 @@
 
         <Border IsVisible="{Binding IsOffline}" Margin="0,12,0,0">
             <VerticalStackLayout Spacing="12">
-                <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.CloudOff}" FontSize="40" TextColor="{StaticResource Warn}" />
+                <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.CloudOff}" FontSize="40" TextColor="{DynamicResource Warn}" />
                 <Label Text="Brak połączenia z serwerem Guardian" Style="{StaticResource Heading}" HorizontalTextAlignment="Center" />
                 <Label Text="Sprawdź internet albo adres serwera." Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
                 <Button Text="Spróbuj ponownie" Command="{Binding StartCommand}">
@@ -24,7 +24,7 @@
                 </Button>
                 <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource SecondaryButton}">
                     <Button.ImageSource>
-                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="20" Color="{StaticResource Text}" />
+                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="20" Color="{DynamicResource Text}" />
                     </Button.ImageSource>
                 </Button>
             </VerticalStackLayout>

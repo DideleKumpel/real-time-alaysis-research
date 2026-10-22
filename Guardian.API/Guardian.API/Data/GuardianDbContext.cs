@@ -8,6 +8,7 @@ public class GuardianDbContext(DbContextOptions<GuardianDbContext> options) : Db
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AccountToken> AccountTokens => Set<AccountToken>();
     public DbSet<PushToken> PushTokens => Set<PushToken>();
     public DbSet<Family> Families => Set<Family>();
     public DbSet<FamilyMember> FamilyMembers => Set<FamilyMember>();
@@ -27,6 +28,7 @@ public class GuardianDbContext(DbContextOptions<GuardianDbContext> options) : Db
     {
         // Enumy zapisywane jako tekst — czytelne w pgAdmin i odporne na zmianę kolejności wartości.
         configurationBuilder.Properties<FamilyRole>().HaveConversion<string>().HaveMaxLength(32);
+        configurationBuilder.Properties<AccountTokenPurpose>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<IncidentReason>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<IncidentStatus>().HaveConversion<string>().HaveMaxLength(32);
         configurationBuilder.Properties<FaceSampleStatus>().HaveConversion<string>().HaveMaxLength(32);

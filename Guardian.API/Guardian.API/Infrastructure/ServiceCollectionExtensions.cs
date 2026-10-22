@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Guardian.API.Data;
 using Guardian.API.Infrastructure.Auth;
+using Guardian.API.Infrastructure.Email;
 using Guardian.API.Infrastructure.Errors;
 using Guardian.API.Infrastructure.OpenApi;
 using Guardian.API.Infrastructure.Options;
@@ -31,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<StorageOptions>().Bind(configuration.GetSection(StorageOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<RateLimitOptions>().Bind(configuration.GetSection(RateLimitOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<PushOptions>().Bind(configuration.GetSection(PushOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
@@ -39,6 +41,7 @@ public static class ServiceCollectionExtensions
         AddAuth(services);
         AddRateLimiting(services);
         AddPush(services, configuration);
+        AddEmail(services, configuration);
         AddApplication(services);
 
         services.AddOpenApi(options =>
@@ -169,6 +172,16 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IPushSender, LoggingPushSender>();
     }
 
+    /// <summary>SMTP, gdy Email:Delivery = Smtp; w przeciwnym razie pliki .eml w Email:PickupDirectory.</summary>
+    private static void AddEmail(IServiceCollection services, IConfiguration configuration)
+    {
+        var delivery = configuration.GetValue<string>($"{EmailOptions.Section}:{nameof(EmailOptions.Delivery)}");
+        if (string.Equals(delivery, "Smtp", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, PickupEmailSender>();
+    }
+
     private static void AddApplication(IServiceCollection services)
     {
         services.AddSingleton<IFileStorage, LocalFileStorage>();
@@ -178,6 +191,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnitOfWork>();
         services.AddScoped<UserRepository>();
         services.AddScoped<RefreshTokenRepository>();
+        services.AddScoped<AccountTokenRepository>();
         services.AddScoped<FamilyRepository>();
         services.AddScoped<FamilyMemberRepository>();
         services.AddScoped<InvitationRepository>();
@@ -192,6 +206,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<AuthService>();
         services.AddScoped<UserService>();
+        services.AddScoped<AccountEmailService>();
         services.AddScoped<FamilyAccessService>();
         services.AddScoped<FamilyService>();
         services.AddScoped<MemberService>();

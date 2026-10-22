@@ -162,7 +162,15 @@ class SetupWizardView(PageView):
                 task = lambda: self.setup.register(self.base_url, *values, *names_values)
             else:
                 task = lambda: self.setup.sign_in(self.base_url, *values)
-            self._run(task, self._signed_in)
+            def after_submit(result):
+                if isinstance(result, str):  # konto czeka na aktywację linkiem z e-maila
+                    mode.set("Mam konto")
+                    switch("Mam konto")
+                    self._set_status(result, error=False)
+                    return
+                self._signed_in(result)
+
+            self._run(task, after_submit)
 
         def switch(value):
             if value == "Nowe konto":

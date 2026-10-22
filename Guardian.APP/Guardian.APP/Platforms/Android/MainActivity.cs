@@ -15,6 +15,7 @@ namespace Guardian.APP
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
+            ThemeService.RefreshSystemBars();
             CreateAlertsChannel();
             ReadNotificationExtras(Intent);
         }
