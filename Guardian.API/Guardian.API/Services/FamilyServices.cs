@@ -100,11 +100,12 @@ public sealed class MemberService(
     FamilyAccessService access,
     FamilyMemberRepository members,
     UserService userService,
+    AccountEmailService accountEmails,
     UnitOfWork uow)
 {
     public static MemberDto ToDto(FamilyMember m) => new(
         m.UserId, m.User.Email, m.User.FirstName, m.User.LastName, m.Role, m.JoinedAt, m.NotificationsEnabled,
-        m.User.FaceIdentity is not null);
+        m.User.FaceIdentity is not null, m.User.EmailConfirmedAt is not null);
 
     public async Task<IReadOnlyList<MemberDto>> ListAsync(Guid familyId, Guid userId, CancellationToken ct)
     {
@@ -123,7 +124,13 @@ public sealed class MemberService(
         var user = await userService.CreateAccountAsync(request.Email, request.Password, request.FirstName, request.LastName, ct);
         var member = new FamilyMember { FamilyId = familyId, UserId = user.Id, Role = request.Role, User = user };
         members.Add(member);
+        // Konto zakłada administrator — domownik i tak potwierdza swój adres linkiem (literówka w adresie = brak dostępu).
+        var activation = accountEmails.RequireConfirmation
+            ? await accountEmails.PrepareAsync(user, AccountTokenPurpose.EmailConfirmation, ct)
+            : null;
         await userService.SaveNewAccountAsync(ct);
+        if (activation is not null)
+            await accountEmails.SendAsync(activation, ct);
         await access.BumpFaceDataVersionAsync(familyId, ct);
         return ToDto(member);
     }

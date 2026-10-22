@@ -9,6 +9,13 @@ public sealed class ApiException(int status, string code, string message, IReadO
     public IReadOnlyDictionary<string, string[]> Errors { get; } = errors ?? new Dictionary<string, string[]>();
 }
 
+/// <summary>Rejestracja przyjęta (202), ale konto trzeba aktywować linkiem z e-maila — potem logowanie.</summary>
+public sealed class ConfirmationRequiredException(string email)
+    : Exception($"Konto założone. Na adres {email} wysłaliśmy link aktywacyjny — kliknij go, a potem się zaloguj.")
+{
+    public string Email { get; } = email;
+}
+
 /// <summary>Brak połączenia, przekroczony czas albo błąd serwera (5xx) — operację można ponowić.</summary>
 public sealed class ApiUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
@@ -33,6 +40,8 @@ public static class ErrorMessages
         ["file_too_large"] = "Plik jest za duży.",
         ["unsupported_media_type"] = "Niedozwolony typ pliku.",
         ["not_found"] = "Nie znaleziono — mogło zostać usunięte.",
+        ["email_not_confirmed"] = "Konto nie zostało aktywowane — kliknij link z e-maila aktywacyjnego.",
+        ["invalid_token"] = "Link jest nieprawidłowy, wygasł albo został już użyty.",
     };
 
     public static string Describe(Exception error) => error switch

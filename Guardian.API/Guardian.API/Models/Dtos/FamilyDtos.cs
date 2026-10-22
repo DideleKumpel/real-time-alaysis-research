@@ -30,7 +30,8 @@ public sealed record MemberDto(
     FamilyRole Role,
     DateTime JoinedAt,
     bool NotificationsEnabled,
-    bool HasFaceProfile);
+    bool HasFaceProfile,
+    bool EmailConfirmed = true);
 
 /// <summary>Administrator zakłada konto domownikowi (zanim powstanie aplikacja mobilna).</summary>
 public sealed record CreateMemberRequest

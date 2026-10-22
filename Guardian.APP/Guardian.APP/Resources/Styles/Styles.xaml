@@ -4,38 +4,38 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Style Guardian: ciemny motyw wspólny z aplikacją desktopową. Kolory: Colors.xaml, ikony: Theme.cs (Icons). -->
+    <!-- Style Guardian. Kolory: DarkTheme.xaml / LightTheme.xaml (zawsze przez DynamicResource — zmiana motywu bez restartu), ikony: Theme.cs (Icons). -->
 
     <!-- ===== Strony i nawigacja ===== -->
 
     <Style TargetType="Page" ApplyToDerivedTypes="True">
-        <Setter Property="BackgroundColor" Value="{StaticResource Bg}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Bg}" />
         <Setter Property="Padding" Value="0" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
-        <Setter Property="Shell.BackgroundColor" Value="{StaticResource Bg}" />
-        <Setter Property="Shell.ForegroundColor" Value="{StaticResource Text}" />
-        <Setter Property="Shell.TitleColor" Value="{StaticResource Text}" />
-        <Setter Property="Shell.DisabledColor" Value="{StaticResource Faint}" />
-        <Setter Property="Shell.UnselectedColor" Value="{StaticResource Subtle}" />
+        <Setter Property="Shell.BackgroundColor" Value="{DynamicResource Bg}" />
+        <Setter Property="Shell.ForegroundColor" Value="{DynamicResource Text}" />
+        <Setter Property="Shell.TitleColor" Value="{DynamicResource Text}" />
+        <Setter Property="Shell.DisabledColor" Value="{DynamicResource Faint}" />
+        <Setter Property="Shell.UnselectedColor" Value="{DynamicResource Subtle}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
-        <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource Panel}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource PrimaryText}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource PrimaryText}" />
-        <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource Subtle}" />
+        <Setter Property="Shell.TabBarBackgroundColor" Value="{DynamicResource Panel}" />
+        <Setter Property="Shell.TabBarForegroundColor" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="Shell.TabBarTitleColor" Value="{DynamicResource PrimaryText}" />
+        <Setter Property="Shell.TabBarUnselectedColor" Value="{DynamicResource Subtle}" />
     </Style>
 
     <Style TargetType="NavigationPage">
-        <Setter Property="BarBackgroundColor" Value="{StaticResource Bg}" />
-        <Setter Property="BarTextColor" Value="{StaticResource Text}" />
-        <Setter Property="IconColor" Value="{StaticResource Text}" />
+        <Setter Property="BarBackgroundColor" Value="{DynamicResource Bg}" />
+        <Setter Property="BarTextColor" Value="{DynamicResource Text}" />
+        <Setter Property="IconColor" Value="{DynamicResource Text}" />
     </Style>
 
     <!-- ===== Tekst ===== -->
 
     <Style TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="LineBreakMode" Value="WordWrap" />
@@ -44,35 +44,35 @@
     <Style x:Key="Display" TargetType="Label">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="30" />
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
     </Style>
 
     <Style x:Key="Title" TargetType="Label">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="22" />
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
     </Style>
 
     <Style x:Key="Heading" TargetType="Label">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="17" />
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
     </Style>
 
     <Style x:Key="Strong" TargetType="Label">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
     </Style>
 
     <Style x:Key="Body" TargetType="Label">
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="TextColor" Value="{StaticResource Muted}" />
+        <Setter Property="TextColor" Value="{DynamicResource Muted}" />
     </Style>
 
     <Style x:Key="Caption" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="TextColor" Value="{StaticResource Subtle}" />
+        <Setter Property="TextColor" Value="{DynamicResource Subtle}" />
     </Style>
 
     <!-- Nagłówek sekcji: małe, rozstrzelone litery (jak etykiety pól na desktopie). -->
@@ -81,7 +81,7 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="CharacterSpacing" Value="1.2" />
         <Setter Property="TextTransform" Value="Uppercase" />
-        <Setter Property="TextColor" Value="{StaticResource Subtle}" />
+        <Setter Property="TextColor" Value="{DynamicResource Subtle}" />
         <Setter Property="Margin" Value="4,18,0,2" />
     </Style>
 
@@ -89,7 +89,7 @@
     <Style x:Key="Icon" TargetType="Label">
         <Setter Property="FontFamily" Value="MaterialIcons" />
         <Setter Property="FontSize" Value="22" />
-        <Setter Property="TextColor" Value="{StaticResource Subtle}" />
+        <Setter Property="TextColor" Value="{DynamicResource Subtle}" />
         <Setter Property="VerticalOptions" Value="Center" />
         <Setter Property="HorizontalOptions" Value="Center" />
         <Setter Property="LineBreakMode" Value="NoWrap" />
@@ -99,16 +99,16 @@
 
     <!-- Domyślnie Border = karta (panel na tle strony, jak panele na desktopie). -->
     <Style TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource Panel}" />
-        <Setter Property="Stroke" Value="{StaticResource Stroke}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Panel}" />
+        <Setter Property="Stroke" Value="{DynamicResource Stroke}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
         <Setter Property="Padding" Value="16" />
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource Panel}" />
-        <Setter Property="Stroke" Value="{StaticResource Stroke}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Panel}" />
+        <Setter Property="Stroke" Value="{DynamicResource Stroke}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
         <Setter Property="Padding" Value="16" />
@@ -123,7 +123,7 @@
 
     <!-- Okrągłe tło pod ikoną (awatar, ikona sekcji). -->
     <Style x:Key="IconBadge" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource PrimarySoft}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="StrokeShape" Value="RoundRectangle 12" />
         <Setter Property="Padding" Value="0" />
@@ -134,7 +134,7 @@
 
     <!-- „Pigułka” ze statusem. -->
     <Style x:Key="Chip" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource Raised}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Raised}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="Padding" Value="8,2" />
@@ -143,8 +143,8 @@
 
     <!-- Obramowanie pola tekstowego (Entry/Editor/Picker są bez własnego tła — patrz MauiProgram). -->
     <Style x:Key="Field" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource PanelAlt}" />
-        <Setter Property="Stroke" Value="{StaticResource StrokeStrong}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource PanelAlt}" />
+        <Setter Property="Stroke" Value="{DynamicResource StrokeStrong}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 12" />
         <Setter Property="Padding" Value="12,0" />
@@ -152,14 +152,14 @@
     </Style>
 
     <Style TargetType="BoxView">
-        <Setter Property="Color" Value="{StaticResource Stroke}" />
+        <Setter Property="Color" Value="{DynamicResource Stroke}" />
     </Style>
 
     <!-- ===== Pola ===== -->
 
     <Style TargetType="Entry">
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource Faint}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Faint}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="15" />
@@ -168,8 +168,8 @@
     </Style>
 
     <Style TargetType="Editor">
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource Faint}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Faint}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="15" />
@@ -177,8 +177,8 @@
     </Style>
 
     <Style TargetType="Picker">
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
-        <Setter Property="TitleColor" Value="{StaticResource Subtle}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+        <Setter Property="TitleColor" Value="{DynamicResource Subtle}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="15" />
@@ -187,31 +187,31 @@
     </Style>
 
     <Style TargetType="Switch">
-        <Setter Property="OnColor" Value="{StaticResource Primary}" />
+        <Setter Property="OnColor" Value="{DynamicResource Primary}" />
         <Setter Property="ThumbColor" Value="{StaticResource White}" />
     </Style>
 
     <Style TargetType="CheckBox">
-        <Setter Property="Color" Value="{StaticResource Primary}" />
+        <Setter Property="Color" Value="{DynamicResource Primary}" />
     </Style>
 
     <Style TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource PrimaryText}" />
+        <Setter Property="Color" Value="{DynamicResource PrimaryText}" />
     </Style>
 
     <Style TargetType="RefreshView">
-        <Setter Property="RefreshColor" Value="{StaticResource Primary}" />
+        <Setter Property="RefreshColor" Value="{DynamicResource Primary}" />
     </Style>
 
     <Style TargetType="ProgressBar">
-        <Setter Property="ProgressColor" Value="{StaticResource Primary}" />
+        <Setter Property="ProgressColor" Value="{DynamicResource Primary}" />
     </Style>
 
     <!-- ===== Przyciski ===== -->
 
     <!-- Domyślny przycisk = główna akcja (niebieski, jak „primary” na desktopie). -->
     <Style TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
         <Setter Property="TextColor" Value="{StaticResource White}" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="15" />
@@ -238,9 +238,9 @@
 
     <!-- Akcja drugorzędna: ciemny panel z obramowaniem (jak „neutral” na desktopie). -->
     <Style x:Key="SecondaryButton" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource Raised}" />
-        <Setter Property="TextColor" Value="{StaticResource Text}" />
-        <Setter Property="BorderColor" Value="{StaticResource StrokeStrong}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Raised}" />
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+        <Setter Property="BorderColor" Value="{DynamicResource StrokeStrong}" />
         <Setter Property="BorderWidth" Value="1" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="15" />
@@ -251,7 +251,7 @@
     </Style>
 
     <Style x:Key="DangerButton" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Danger}" />
         <Setter Property="TextColor" Value="{StaticResource White}" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="15" />
@@ -263,13 +263,13 @@
 
     <!-- Potwierdzenie zdarzenia (pomarańczowy alarm). -->
     <Style x:Key="AlertButton" TargetType="Button" BasedOn="{StaticResource DangerButton}">
-        <Setter Property="BackgroundColor" Value="{StaticResource Alert}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Alert}" />
     </Style>
 
     <!-- Sam tekst — akcje poboczne. -->
     <Style x:Key="LinkButton" TargetType="Button">
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="TextColor" Value="{StaticResource PrimaryText}" />
+        <Setter Property="TextColor" Value="{DynamicResource PrimaryText}" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="BorderWidth" Value="0" />
@@ -279,6 +279,6 @@
     </Style>
 
     <Style x:Key="DangerLinkButton" TargetType="Button" BasedOn="{StaticResource LinkButton}">
-        <Setter Property="TextColor" Value="{StaticResource DangerText}" />
+        <Setter Property="TextColor" Value="{DynamicResource DangerText}" />
     </Style>
 </ResourceDictionary>

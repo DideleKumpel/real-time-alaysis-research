@@ -1,7 +1,7 @@
 import customtkinter as ctk
 
 from app.api.connection import ApiConnection
-from app.services.auth_service import ApiAuthService, AuthError
+from app.services.auth_service import ApiAuthService, AuthError, EmailNotConfirmed
 from app.views.components import COLORS, PageView, PasswordEntry, button, card, clear_label_image, font, run_in_background
 from app.views.theme import icon, logo
 
@@ -48,7 +48,14 @@ class LoginView(PageView):
         self.status_label.grid(row=4, column=0, padx=30, sticky="w")
 
         self.login_button = button(card_frame, "Zaloguj", self._handle_login, "primary", "login", width=360, height=44)
-        self.login_button.grid(row=5, column=0, padx=30, pady=(10, 14))
+        self.login_button.grid(row=5, column=0, padx=30, pady=(10, 4))
+
+        links = ctk.CTkFrame(card_frame, fg_color="transparent")
+        links.grid(row=7, column=0, padx=24, pady=(0, 8), sticky="ew")
+        self.forgot_button = button(links, "Nie pamiętasz hasła?", self._forgot_password, "link", "key", width=180, height=30)
+        self.forgot_button.pack(side="left")
+        # Widoczny tylko po próbie logowania na nieaktywowane konto.
+        self.resend_button = button(links, "Wyślij link aktywacyjny", self._resend_activation, "link", "mail", width=180, height=30)
 
         ctk.CTkLabel(
             card_frame,
@@ -58,9 +65,10 @@ class LoginView(PageView):
             wraplength=360,
             justify="left",
             font=font(12),
-        ).grid(row=6, column=0, padx=30, pady=(0, 22), sticky="w")
+        ).grid(row=8, column=0, padx=30, pady=(0, 22), sticky="w")
 
     def refresh(self):
+        self.resend_button.pack_forget()
         self.password_entry.delete(0, "end")
         self.password_entry.hide_password()
         self._error("")
@@ -85,7 +93,10 @@ class LoginView(PageView):
         def done(user, error):
             self._busy = False
             self.login_button.configure(state="normal", text="Zaloguj")
-            if isinstance(error, AuthError):
+            if isinstance(error, EmailNotConfirmed):
+                self._error(str(error))
+                self.resend_button.pack(side="right")
+            elif isinstance(error, AuthError):
                 self._error(str(error))
             elif error is not None:
                 self._error(f"Nieoczekiwany błąd: {error}")
@@ -94,6 +105,33 @@ class LoginView(PageView):
                 self.on_success(user)
 
         run_in_background(self, lambda: self.auth_service.login(email, password), done)
+
+    def _forgot_password(self):
+        email = self.email_entry.get().strip()
+        self._email_action(lambda: self.auth_service.forgot_password(email),
+                           f"Jeśli konto {email} istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godz.).")
+
+    def _resend_activation(self):
+        email = self.email_entry.get().strip()
+        self._email_action(lambda: self.auth_service.resend_confirmation(email),
+                           f"Wysłaliśmy nowy link aktywacyjny na {email}. Kliknij go, a potem się zaloguj.")
+
+    def _email_action(self, task, success: str):
+        if self._busy:
+            return
+        self._busy = True
+
+        def done(_, error):
+            self._busy = False
+            if isinstance(error, AuthError):
+                self._error(str(error))
+            elif error is not None:
+                self._error(f"Nieoczekiwany błąd: {error}")
+            else:
+                self.status_label.configure(text=f"  {success}", text_color=COLORS["ok_text"],
+                                            image=icon("mail", 16, COLORS["ok_text"]))
+
+        run_in_background(self, task, done)
 
     def show_notice(self, text: str):
         """Informacja na ekranie logowania (np. o automatycznym wylogowaniu)."""

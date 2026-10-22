@@ -55,6 +55,7 @@ namespace Guardian.APP
             services.AddSingleton<SessionCoordinator>();
 
             services.AddSingleton<IDialogs, ShellDialogs>();
+            services.AddSingleton<ThemeService>();
 #if ANDROID
             services.AddSingleton<IFacePhotoProcessor, Platforms.Android.FacePhotoProcessor>();
 #endif

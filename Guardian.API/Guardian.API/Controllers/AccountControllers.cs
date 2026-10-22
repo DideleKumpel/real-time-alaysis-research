@@ -13,14 +13,53 @@ namespace Guardian.API.Controllers;
 [Route("api/v1/auth")]
 [AllowAnonymous]
 [Tags("Konto")]
-public sealed class AuthController(AuthService auth) : ControllerBase
+public sealed class AuthController(AuthService auth, AccountEmailService accountEmails) : ControllerBase
 {
-    /// <summary>Zakłada konto i od razu loguje.</summary>
+    /// <summary>
+    /// Zakłada konto. Bez wymaganej aktywacji — od razu loguje (201 + tokeny). Z aktywacją (Email:RequireConfirmation)
+    /// — 202: link aktywacyjny wysłany na e-mail, logowanie po kliknięciu linku.
+    /// </summary>
     [HttpPost("register")]
     [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct) =>
-        StatusCode(StatusCodes.Status201Created, await auth.RegisterAsync(request, ct));
+    [ProducesResponseType<RegisterPendingResponse>(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct)
+    {
+        var result = await auth.RegisterAsync(request, ct);
+        return result.Auth is not null
+            ? StatusCode(StatusCodes.Status201Created, result.Auth)
+            : Accepted(result.Pending);
+    }
+
+    /// <summary>Ponowny link aktywacyjny. Zawsze 204 — nie zdradza, czy konto istnieje.</summary>
+    [HttpPost("resend-confirmation")]
+    [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResendConfirmation(EmailRequest request, CancellationToken ct)
+    {
+        await accountEmails.ResendConfirmationAsync(request.Email, ct);
+        return NoContent();
+    }
+
+    /// <summary>„Nie pamiętam hasła” — link do ustawienia nowego hasła. Zawsze 204.</summary>
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ForgotPassword(EmailRequest request, CancellationToken ct)
+    {
+        await accountEmails.ForgotPasswordAsync(request.Email, ct);
+        return NoContent();
+    }
+
+    /// <summary>Nowe hasło z tokenem z linku (400 <c>invalid_token</c>, gdy link wygasł lub był użyty).</summary>
+    [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimitOptions.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct)
+    {
+        await accountEmails.ResetPasswordAsync(request.Token, request.NewPassword, ct);
+        return NoContent();
+    }
 
     /// <summary>Logowanie e-mailem i hasłem.</summary>
     [HttpPost("login")]

@@ -63,3 +63,31 @@ def test_change_password_logs_in_again_with_new_password(env):
     assert json.loads(change.calls.last.request.content) == {"currentPassword": "Password123!", "newPassword": "NoweHaslo1!"}
     assert json.loads(login.calls.last.request.content) == {"email": "d@example.com", "password": "NoweHaslo1!"}
     assert env.auth.current_user is not None  # nadal zalogowany (nowe tokeny)
+
+
+def test_register_pending_and_login_on_unconfirmed_account():
+    """Serwer z wymaganą aktywacją: rejestracja zwraca 202, logowanie przed kliknięciem linku — 403."""
+    from app.api.errors import ConfirmationRequired
+    from app.services.auth_service import EmailNotConfirmed
+
+    with respx.mock(base_url=BASE + "/api/v1") as api:
+        api.post("/auth/register").respond(202, json={"email": "ewa@example.com", "confirmationRequired": True})
+        api.post("/auth/login").mock(return_value=problem(403, "email_not_confirmed"))
+        forgot = api.post("/auth/forgot-password").respond(204)
+        resend = api.post("/auth/resend-confirmation").respond(204)
+        session = UserSession(ApiClient(BASE))
+        auth = ApiAuthService(NS(session=session, credentials=NS(family_id="f1", family_name="Dom")))
+
+        with pytest.raises(ConfirmationRequired) as pending:
+            session.register("Ewa@Example.com", "Password123!", "Ewa", "Nowak")
+        assert pending.value.email == "ewa@example.com" and not session.is_authenticated
+
+        with pytest.raises(EmailNotConfirmed, match="nie zostało aktywowane"):
+            auth.login("ewa@example.com", "Password123!")
+        auth.resend_confirmation("ewa@example.com")
+        auth.forgot_password(" ewa@example.com ")
+        with pytest.raises(AuthError):
+            auth.forgot_password("")
+
+        assert json.loads(resend.calls.last.request.content) == {"email": "ewa@example.com"}
+        assert json.loads(forgot.calls.last.request.content) == {"email": "ewa@example.com"}

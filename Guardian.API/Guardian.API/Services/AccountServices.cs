@@ -8,8 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Guardian.API.Services;
 
+/// <summary>Wynik rejestracji: od razu sesja albo (gdy wymagana aktywacja) informacja o wysłanym linku.</summary>
+public sealed record RegisterResult(AuthResponse? Auth, RegisterPendingResponse? Pending);
+
 public sealed class AuthService(
     UserService userService,
+    AccountEmailService accountEmails,
     UserRepository users,
     RefreshTokenRepository refreshTokens,
     UnitOfWork uow,
@@ -17,12 +21,20 @@ public sealed class AuthService(
     IPasswordHasher<User> hasher,
     TimeProvider time)
 {
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct)
+    public async Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
         var user = await userService.CreateAccountAsync(request.Email, request.Password, request.FirstName, request.LastName, ct);
+        if (accountEmails.RequireConfirmation)
+        {
+            var activation = await accountEmails.PrepareAsync(user, AccountTokenPurpose.EmailConfirmation, ct);
+            await userService.SaveNewAccountAsync(ct);
+            await accountEmails.SendAsync(activation, ct);
+            return new RegisterResult(null, new RegisterPendingResponse(user.Email, ConfirmationRequired: true));
+        }
+
         var response = Issue(user);
         await userService.SaveNewAccountAsync(ct);
-        return response;
+        return new RegisterResult(response, null);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct)
@@ -34,6 +46,10 @@ public sealed class AuthService(
             throw new UnauthorizedException("invalid_credentials", "Nieprawidłowy e-mail lub hasło.");
         if (!user.IsActive)
             throw new ForbiddenException("account_disabled", "Konto zostało zablokowane.");
+        // Dopiero po poprawnym haśle — bez hasła nie da się sprawdzić, czy konto istnieje.
+        if (accountEmails.RequireConfirmation && user.EmailConfirmedAt is null)
+            throw new ForbiddenException("email_not_confirmed",
+                "Konto nie zostało aktywowane — kliknij link z e-maila aktywacyjnego (możesz wysłać go ponownie).");
 
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
             user.PasswordHash = hasher.HashPassword(user, request.Password);

@@ -39,7 +39,7 @@ class UserManagementView(PageView):
         for column, (key, label, secret) in enumerate(self.FORM_FIELDS):
             self.form.grid_columnconfigure(column, weight=1)
             ctk.CTkLabel(self.form, text=label, text_color=COLORS["muted"]).grid(row=0, column=column, padx=8, pady=(14, 2), sticky="w")
-            entry = (PasswordEntry if secret else ctk.CTkEntry)(self.form, placeholder_text=label)
+            entry = (PasswordEntry if secret else ctk.CTkEntry)(self.form, placeholder_text=label.split(" (")[0])
             entry.grid(row=1, column=column, padx=8, pady=(0, 6), sticky="ew")
             self.entries[key] = entry
 
@@ -123,7 +123,8 @@ class UserManagementView(PageView):
         current = self.auth_service.current_user
         for row, member in enumerate(members, start=1):
             you = " (Ty)" if current is not None and member.user_id == current.id else ""
-            values = [member.full_name + you, member.email, member.role.label, "tak" if member.has_face_profile else "—"]
+            email = member.email if member.email_confirmed else f"{member.email}  · ✉ czeka na aktywację"
+            values = [member.full_name + you, email, member.role.label, "tak" if member.has_face_profile else "—"]
             for column, value in enumerate(values):
                 ctk.CTkLabel(self.table, text=value, text_color=COLORS["muted"]).grid(row=row, column=column, padx=10, pady=8, sticky="w")
             if self._is_admin() and you == "":
@@ -149,11 +150,12 @@ class UserManagementView(PageView):
 
     # --- akcje --------------------------------------------------------------------------
 
-    def _apply(self, operation, success_message: str, on_success=None):
-        """`operation` działa w tle (wywołanie API); `on_success` w wątku UI."""
+    def _apply(self, operation, success_message, on_success=None):
+        """`operation` działa w tle (wywołanie API); `on_success` w wątku UI.
+        `success_message` — tekst albo funkcja wyniku operacji zwracająca tekst."""
         self._set_status("Zapisywanie…")
 
-        def done(_, error):
+        def done(result, error):
             if isinstance(error, AuthError):
                 self._set_status(str(error), error=True)
             elif error is not None:
@@ -161,7 +163,7 @@ class UserManagementView(PageView):
             else:
                 if on_success is not None:
                     on_success()
-                self._set_status(success_message)
+                self._set_status(success_message(result) if callable(success_message) else success_message)
                 self._load()
 
         run_in_background(self, operation, done)
@@ -174,8 +176,13 @@ class UserManagementView(PageView):
             for entry in self.entries.values():
                 entry.delete(0, "end")
 
-        self._apply(lambda: self.user_service.add_member(**values, role=role),
-                    f"Założono konto {values['email'].strip()} ({role.label}).", clear_form)
+        def created(member):
+            message = f"Założono konto {member.email} ({role.label})."
+            if not member.email_confirmed:
+                message += " Domownik dostał e-mail z linkiem aktywacyjnym — zaloguje się po jego kliknięciu."
+            return message
+
+        self._apply(lambda: self.user_service.add_member(**values, role=role), created, clear_form)
 
     def _create_invitation(self):
         role = ROLE_CHOICES[self.invite_role.get()]

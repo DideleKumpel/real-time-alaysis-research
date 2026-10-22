@@ -214,16 +214,21 @@ class PasswordEntry(ctk.CTkEntry):
     """
 
     MASK = "•"
-    _EYE_SPACE = 44  # miejsce na przycisk po prawej stronie pola
 
     def __init__(self, parent, **kwargs):
         kwargs["show"] = self.MASK
         self._revealed = False
+        # Przycisk mieści się w polu także przy domyślnej (niskiej) wysokości CTkEntry, np. w formularzu „Użytkownicy”.
+        height = kwargs.get("height", 28)
+        border = kwargs.get("border_width", 2)
+        self._eye_size = max(20, min(30, height - 2 * border - 6))
+        self._icon_size = min(18, self._eye_size - 4)
+        self._eye_space = self._eye_size + border + 8  # miejsce na przycisk po prawej stronie pola
         super().__init__(parent, **kwargs)
-        self._eye = ctk.CTkButton(self, text="", width=28, height=28, corner_radius=8, fg_color="transparent",
-                                  hover_color=COLORS["raised"], image=icon("visibility", 18, COLORS["subtle"]),
-                                  command=self.toggle_reveal)
-        self._eye.place(relx=1.0, x=-4, rely=0.5, anchor="e")
+        self._eye = ctk.CTkButton(self, text="", width=self._eye_size, height=self._eye_size, corner_radius=6,
+                                  fg_color="transparent", hover_color=COLORS["raised"], border_spacing=0,
+                                  image=icon("visibility", self._icon_size, COLORS["subtle"]), command=self.toggle_reveal)
+        self._eye.place(relx=1.0, x=-(border + 3), rely=0.5, anchor="e")
 
     @property
     def revealed(self) -> bool:
@@ -232,7 +237,7 @@ class PasswordEntry(ctk.CTkEntry):
     def toggle_reveal(self) -> None:
         """Pokaż / ukryj hasło."""
         self._revealed = not self._revealed
-        self._eye.configure(image=icon("visibility_off" if self._revealed else "visibility", 18,
+        self._eye.configure(image=icon("visibility_off" if self._revealed else "visibility", self._icon_size,
                                        COLORS["primary_text"] if self._revealed else COLORS["subtle"]))
         if not self._placeholder_text_active:
             self._entry.configure(show=self._show_char())
@@ -265,7 +270,7 @@ class PasswordEntry(ctk.CTkEntry):
         info = self._entry.grid_info()
         padx = info.get("padx", 0)
         left = padx[0] if isinstance(padx, tuple) else int(padx)
-        self._entry.grid_configure(padx=(left, self._apply_widget_scaling(self._EYE_SPACE)))
+        self._entry.grid_configure(padx=(left, self._apply_widget_scaling(self._eye_space)))
 
 
 def run_in_background(widget, task: Callable[[], Any], on_done: Callable[[Any, Exception | None], None]) -> None:

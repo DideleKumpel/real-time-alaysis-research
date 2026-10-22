@@ -50,6 +50,14 @@
                     <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
                 </VerticalStackLayout>
             </Border>
+            <!-- Serwer wymaga aktywacji: link wysłany na e-mail, logowanie po jego kliknięciu. -->
+            <c:StatusBanner Kind="Success" Text="{Binding Info}" />
+            <Button Text="Przejdź do logowania" Command="{Binding BackToLoginCommand}"
+                    IsVisible="{Binding Info, Converter={StaticResource NotEmpty}}">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Login}" Size="20" Color="White" />
+                </Button.ImageSource>
+            </Button>
             <c:StatusBanner Kind="Info" Text="Po założeniu konta dołączysz do rodziny kodem zaproszenia od administratora." />
         </VerticalStackLayout>
     </ScrollView>

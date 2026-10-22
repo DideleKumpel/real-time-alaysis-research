@@ -13,6 +13,7 @@ from app.models.person import Person, PersonKind
 from app.models.user import Member, User
 from app.repositories.incident_repository import IncidentRepository
 from app.repositories.outbox_repository import OutboxRepository
+from app.api.errors import ConfirmationRequired
 from app.services.auth_service import ApiAuthService, AuthError, api_call
 from app.services.camera_service import CameraService
 from app.services.face_service import FaceService
@@ -89,11 +90,19 @@ class SetupService:
         self.connection.set_base_url(base_url)
         return api_call(lambda: self.connection.session.login(email, password))
 
-    def register(self, base_url: str, email: str, password: str, first_name: str, last_name: str) -> MeDto:
+    def register(self, base_url: str, email: str, password: str, first_name: str, last_name: str) -> MeDto | str:
+        """MeDto — konto gotowe; str (komunikat) — serwer wymaga aktywacji konta linkiem z e-maila."""
         if not all(v.strip() for v in (email, password, first_name, last_name)):
             raise AuthError("Wypełnij wszystkie pola.")
         self.connection.set_base_url(base_url)
-        return api_call(lambda: self.connection.session.register(email, password, first_name, last_name))
+
+        def call():
+            try:
+                return self.connection.session.register(email, password, first_name, last_name)
+            except ConfirmationRequired as pending:  # przed api_call — inaczej stałby się zwykłym błędem
+                return str(pending)
+
+        return api_call(call)
 
     # --- 3. rodzina i 4. stacja ------------------------------------------------------------
 

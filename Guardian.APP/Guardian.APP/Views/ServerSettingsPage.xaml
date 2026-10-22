@@ -14,7 +14,7 @@
                 <VerticalStackLayout Spacing="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <Border Style="{StaticResource IconBadge}">
-                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Server}" TextColor="{StaticResource PrimaryText}" />
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Server}" TextColor="{DynamicResource PrimaryText}" />
                         </Border>
                         <Label Grid.Column="1" Text="Serwer Guardian" Style="{StaticResource Heading}" VerticalOptions="Center" />
                     </Grid>

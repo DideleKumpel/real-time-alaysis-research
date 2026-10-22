@@ -45,7 +45,11 @@ class DashboardView(PageView):
         self.sync_label.grid(row=2, column=1, padx=12, pady=(2, 16), sticky="w")
         header_actions = ctk.CTkFrame(header, fg_color="transparent")
         header_actions.grid(row=0, column=2, rowspan=3, padx=20)
-        button(header_actions, "Mój profil", navigate["profile"], "secondary", "person", width=140).pack(side="left", padx=(0, 8))
+        # Tylko dla administratora (pokazywany w refresh()).
+        self.family_button = button(header_actions, "Rodzina i stacja", navigate["family"], "secondary", "family", width=170)
+        self.family_button.pack(side="left", padx=(0, 8))
+        self.profile_button = button(header_actions, "Mój profil", navigate["profile"], "secondary", "person", width=140)
+        self.profile_button.pack(side="left", padx=(0, 8))
         button(header_actions, "Wyloguj", self.on_logout, "secondary", "logout", width=130).pack(side="left")
 
         # Pasek stanu: trzy „chipy” z ikonami.
@@ -102,6 +106,10 @@ class DashboardView(PageView):
         if user is not None:
             family = f" · rodzina „{credentials.family_name}”, stacja „{credentials.device_name}”" if credentials else ""
             self.user_label.configure(text=f"Zalogowano: {user.full_name} ({user.role.label}){family}")
+            if user.is_admin:
+                self.family_button.pack(side="left", padx=(0, 8), before=self.profile_button)
+            else:
+                self.family_button.pack_forget()
         self.tick()
 
     def tick(self):

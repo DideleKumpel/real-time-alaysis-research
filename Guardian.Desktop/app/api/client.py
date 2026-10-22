@@ -10,7 +10,7 @@ from typing import Iterator
 
 import httpx
 
-from app.api.errors import ApiError, ApiUnavailable
+from app.api.errors import ApiError, ApiUnavailable, ConfirmationRequired
 
 API_PREFIX = "/api/v1"
 CHUNK_SIZE = 256 * 1024
@@ -67,8 +67,19 @@ class ApiClient:
         return self.request("POST", "/auth/login", json={"email": email, "password": password}).json()
 
     def register(self, email: str, password: str, first_name: str, last_name: str) -> dict:
+        """201 — konto i sesja; 202 — konto czeka na aktywację linkiem z e-maila (`ConfirmationRequired`)."""
         body = {"email": email, "password": password, "firstName": first_name, "lastName": last_name}
-        return self.request("POST", "/auth/register", json=body).json()
+        response = self.request("POST", "/auth/register", json=body)
+        if response.status_code == 202:
+            raise ConfirmationRequired(response.json().get("email", email))
+        return response.json()
+
+    def forgot_password(self, email: str) -> None:
+        """Link do ustawienia nowego hasła (odpowiedź zawsze taka sama — nie zdradza, czy konto istnieje)."""
+        self.request("POST", "/auth/forgot-password", json={"email": email})
+
+    def resend_confirmation(self, email: str) -> None:
+        self.request("POST", "/auth/resend-confirmation", json={"email": email})
 
     def refresh(self, refresh_token: str) -> dict:
         return self.request("POST", "/auth/refresh", json={"refreshToken": refresh_token}).json()

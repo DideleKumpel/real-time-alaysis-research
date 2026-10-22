@@ -148,6 +148,7 @@ def parse_member(data: dict) -> Member:
         joined_at=parse_datetime(data["joinedAt"]),
         notifications_enabled=data["notificationsEnabled"],
         has_face_profile=data["hasFaceProfile"],
+        email_confirmed=data.get("emailConfirmed", True),
     )
 
 
@@ -159,3 +160,41 @@ def parse_invitation(data: dict) -> Invitation:
         email=data.get("email"),
         expires_at=parse_datetime(data["expiresAt"]),
     )
+
+
+@dataclass(frozen=True)
+class FamilyDetails:
+    id: str
+    name: str
+    role: UserRole
+    members_count: int
+    devices_count: int
+    created_at: datetime | None
+
+    @classmethod
+    def from_json(cls, data: dict) -> "FamilyDetails":
+        return cls(id=data["id"], name=data["name"], role=UserRole(data["role"]), members_count=data["membersCount"],
+                   devices_count=data["devicesCount"], created_at=parse_datetime(data.get("createdAt")))
+
+
+@dataclass(frozen=True)
+class DeviceSummary:
+    """Stacja rodziny widziana przez administratora (`GET /families/{id}/devices`)."""
+
+    id: str
+    name: str
+    last_seen_at: datetime | None
+    app_version: str | None
+    revoked_at: datetime | None
+    is_online: bool
+    created_at: datetime | None
+
+    @property
+    def is_revoked(self) -> bool:
+        return self.revoked_at is not None
+
+    @classmethod
+    def from_json(cls, data: dict) -> "DeviceSummary":
+        return cls(id=data["id"], name=data["name"], last_seen_at=parse_datetime(data.get("lastSeenAt")),
+                   app_version=data.get("appVersion"), revoked_at=parse_datetime(data.get("revokedAt")),
+                   is_online=bool(data.get("isOnline")), created_at=parse_datetime(data.get("createdAt")))

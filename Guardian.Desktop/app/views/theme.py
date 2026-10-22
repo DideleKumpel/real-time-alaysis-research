@@ -113,6 +113,7 @@ ICONS = {
     "visibility": "\ue8f4",
     "visibility_off": "\ue8f5",
     "close": "\ue5cd",
+    "computer": "\ue30a",
 }
 
 

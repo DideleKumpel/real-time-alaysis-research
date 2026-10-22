@@ -52,17 +52,19 @@ public sealed class StatusBanner : Border
 
     private void Update()
     {
-        var (icon, fg, bg, stroke) = Kind switch
+        // Klucze palety (DarkTheme/LightTheme.xaml) — kolory zmieniają się razem z motywem.
+        var (icon, prefix) = Kind switch
         {
-            BannerKind.Success => (Icons.CheckCircle, "#A7F3D0", "#052E1A", "#14532D"),
-            BannerKind.Warning => (Icons.Warning, "#FDE68A", "#3A2A05", "#713F12"),
-            BannerKind.Info => (Icons.Info, "#BFDBFE", "#172554", "#1E3A8A"),
-            _ => (Icons.Error, "#FCA5A5", "#3B0A0A", "#7F1D1D"),
+            BannerKind.Success => (Icons.CheckCircle, "Ok"),
+            BannerKind.Warning => (Icons.Warning, "Warn"),
+            BannerKind.Info => (Icons.Info, "Info"),
+            _ => (Icons.Error, "Danger"),
         };
         _icon.Text = icon;
-        _icon.TextColor = _text.TextColor = Color.FromArgb(fg);
-        BackgroundColor = Color.FromArgb(bg);
-        Stroke = Color.FromArgb(stroke);
+        _icon.SetDynamicResource(Label.TextColorProperty, prefix + "Text");
+        _text.SetDynamicResource(Label.TextColorProperty, prefix + "Text");
+        SetDynamicResource(BackgroundColorProperty, prefix + "Soft");
+        SetDynamicResource(StrokeProperty, prefix + "Stroke");
         _text.Text = Text;
         IsVisible = !string.IsNullOrWhiteSpace(Text);
     }

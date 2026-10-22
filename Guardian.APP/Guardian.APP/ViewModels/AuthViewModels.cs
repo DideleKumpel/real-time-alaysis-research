@@ -37,7 +37,7 @@ public sealed partial class StartupViewModel(SessionService session, SessionCoor
     private Task OpenServerSettingsAsync() => GoToAsync(Routes.ServerSettings);
 }
 
-public sealed partial class LoginViewModel(SessionService session, SessionCoordinator coordinator) : ViewModelBase
+public sealed partial class LoginViewModel(SessionService session, SessionCoordinator coordinator, AuthApi auth) : ViewModelBase
 {
     [ObservableProperty]
     private string _email = "";
@@ -45,19 +45,59 @@ public sealed partial class LoginViewModel(SessionService session, SessionCoordi
     [ObservableProperty]
     private string _password = "";
 
+    /// <summary>Informacja (np. „wysłaliśmy link”).</summary>
+    [ObservableProperty]
+    private string? _info;
+
+    /// <summary>Poprawne hasło, ale konto nieaktywowane — pokazujemy „Wyślij link aktywacyjny”.</summary>
+    [ObservableProperty]
+    private bool _needsActivation;
+
     [RelayCommand]
     private Task LoginAsync() => RunAsync(async () =>
     {
+        Info = null;
+        NeedsActivation = false;
         if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrEmpty(Password))
         {
             ErrorMessage = "Wprowadź e-mail i hasło.";
             return;
         }
-        await session.LoginAsync(Email, Password);
+        try
+        {
+            await session.LoginAsync(Email, Password);
+        }
+        catch (ApiException ex) when (ex.Code == "email_not_confirmed")
+        {
+            NeedsActivation = true;
+            throw; // komunikat pokazuje RunAsync
+        }
         Password = "";
         await coordinator.AfterSignInAsync();
         await GoToAsync(Routes.Main);
         await PendingNavigation.OpenIfPendingAsync();
+    });
+
+    /// <summary>„Nie pamiętasz hasła?” — link do ustawienia nowego hasła na wpisany adres.</summary>
+    [RelayCommand]
+    private Task ForgotPasswordAsync() => SendEmailLinkAsync(auth.ForgotPasswordAsync,
+        email => $"Jeśli konto {email} istnieje, wysłaliśmy na nie link do ustawienia nowego hasła (ważny 1 godz.).");
+
+    [RelayCommand]
+    private Task ResendActivationAsync() => SendEmailLinkAsync(auth.ResendConfirmationAsync,
+        email => $"Wysłaliśmy nowy link aktywacyjny na {email}. Kliknij go, a potem się zaloguj.");
+
+    private Task SendEmailLinkAsync(Func<string, CancellationToken, Task> send, Func<string, string> message) => RunAsync(async () =>
+    {
+        Info = null;
+        var email = Email.Trim();
+        if (!email.Contains('@'))
+        {
+            ErrorMessage = "Wpisz adres e-mail konta w polu powyżej.";
+            return;
+        }
+        await send(email, CancellationToken.None);
+        Info = message(email);
     });
 
     [RelayCommand]
@@ -84,9 +124,17 @@ public sealed partial class RegisterViewModel(SessionService session, SessionCoo
     [ObservableProperty]
     private string _passwordRepeat = "";
 
+    /// <summary>Konto czeka na aktywację linkiem z e-maila (serwer z wymaganą aktywacją).</summary>
+    [ObservableProperty]
+    private string? _info;
+
+    [RelayCommand]
+    private Task BackToLoginAsync() => GoToAsync("..");
+
     [RelayCommand]
     private Task RegisterAsync() => RunAsync(async () =>
     {
+        Info = null;
         if (new[] { FirstName, LastName, Email, Password }.Any(string.IsNullOrWhiteSpace))
         {
             ErrorMessage = "Wypełnij wszystkie pola.";
@@ -97,10 +145,19 @@ public sealed partial class RegisterViewModel(SessionService session, SessionCoo
             ErrorMessage = "Hasła nie są takie same.";
             return;
         }
-        await session.RegisterAsync(new RegisterRequest
+        try
         {
-            Email = Email.Trim(), Password = Password, FirstName = FirstName.Trim(), LastName = LastName.Trim(),
-        });
+            await session.RegisterAsync(new RegisterRequest
+            {
+                Email = Email.Trim(), Password = Password, FirstName = FirstName.Trim(), LastName = LastName.Trim(),
+            });
+        }
+        catch (ConfirmationRequiredException pending)
+        {
+            Info = pending.Message;
+            Password = PasswordRepeat = "";
+            return;
+        }
         await coordinator.AfterSignInAsync();
         await GoToAsync(Routes.Main);
     });

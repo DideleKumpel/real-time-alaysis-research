@@ -7,7 +7,8 @@ import threading
 import httpx
 
 from app.api.client import ApiClient
-from app.api.dto import FaceIdentityDto, FamilyRef, MeDto, PairResult, parse_invitation, parse_member
+from app.api.dto import (DeviceSummary, FaceIdentityDto, FamilyDetails, FamilyRef, MeDto, PairResult, parse_invitation,
+                         parse_member)
 from app.api.errors import ApiError
 from app.models.user import Invitation, Member, UserRole
 from core.logger import get_logger
@@ -103,8 +104,30 @@ class UserSession:
     def create_family(self, name: str) -> FamilyRef:
         return FamilyRef.from_json(self.call("POST", "/families", json={"name": name}).json())
 
+    def get_family(self, family_id: str) -> FamilyDetails:
+        return FamilyDetails.from_json(self.call("GET", f"/families/{family_id}").json())
+
+    def rename_family(self, family_id: str, name: str) -> FamilyRef:
+        return FamilyRef.from_json(self.call("PATCH", f"/families/{family_id}", json={"name": name}).json())
+
+    def delete_family(self, family_id: str) -> None:
+        """Owner: usuwa rodzinę razem ze stacjami, incydentami i plikami (nieodwracalne)."""
+        self.call("DELETE", f"/families/{family_id}")
+
+    # --- stacje rodziny ----------------------------------------------------------------
+
     def pair_device(self, family_id: str, name: str) -> PairResult:
         return PairResult.from_json(self.call("POST", f"/families/{family_id}/devices", json={"name": name}).json())
+
+    def list_devices(self, family_id: str) -> list[DeviceSummary]:
+        return [DeviceSummary.from_json(d) for d in self.call("GET", f"/families/{family_id}/devices").json()]
+
+    def rename_device(self, family_id: str, device_id: str, name: str) -> DeviceSummary:
+        response = self.call("PATCH", f"/families/{family_id}/devices/{device_id}", json={"name": name})
+        return DeviceSummary.from_json(response.json())
+
+    def revoke_device(self, family_id: str, device_id: str) -> None:
+        self.call("DELETE", f"/families/{family_id}/devices/{device_id}")
 
     # --- członkowie i zaproszenia ----------------------------------------------------
 

@@ -20,7 +20,7 @@
                     <VerticalStackLayout Spacing="12">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                             <Border Style="{StaticResource IconBadge}">
-                                <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Face}" TextColor="{StaticResource PrimaryText}" />
+                                <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Face}" TextColor="{DynamicResource PrimaryText}" />
                             </Border>
                             <Label Grid.Column="1" Text="Rozpoznawanie Twojej twarzy" Style="{StaticResource Heading}" VerticalOptions="Center" />
                         </Grid>
@@ -38,7 +38,7 @@
                         <VerticalStackLayout Spacing="12">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                 <Border Style="{StaticResource IconBadge}">
-                                    <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Face}" TextColor="{StaticResource PrimaryText}" />
+                                    <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Face}" TextColor="{DynamicResource PrimaryText}" />
                                 </Border>
                                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                     <Label Text="Zdjęcia twarzy" Style="{StaticResource Heading}" />
@@ -56,7 +56,7 @@
                                 <Button Grid.Column="1" Text="Galeria" Command="{Binding PickPhotoCommand}" IsEnabled="{Binding IsNotBusy}"
                                         Style="{StaticResource SecondaryButton}">
                                     <Button.ImageSource>
-                                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Gallery}" Size="20" Color="{StaticResource Text}" />
+                                        <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Gallery}" Size="20" Color="{DynamicResource Text}" />
                                     </Button.ImageSource>
                                 </Button>
                             </Grid>
@@ -78,7 +78,7 @@
                 <Border Style="{StaticResource ListCard}">
                     <Grid ColumnDefinitions="72,*,Auto" ColumnSpacing="12">
                         <Border Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 12" HeightRequest="72"
-                                BackgroundColor="{StaticResource PanelAlt}">
+                                BackgroundColor="{DynamicResource PanelAlt}">
                             <Image Source="{Binding Image}" Aspect="AspectFill" />
                         </Border>
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
@@ -88,7 +88,7 @@
                         <Button Grid.Column="2" Command="{Binding DeleteCommand}" Style="{StaticResource DangerLinkButton}"
                                 VerticalOptions="Center" Padding="10" SemanticProperties.Description="Usuń zdjęcie">
                             <Button.ImageSource>
-                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Delete}" Size="22" Color="{StaticResource DangerText}" />
+                                <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Delete}" Size="22" Color="{DynamicResource DangerText}" />
                             </Button.ImageSource>
                         </Button>
                     </Grid>
@@ -100,7 +100,7 @@
             <Button Text="Usuń wszystkie dane twarzy" Command="{Binding DeleteAllCommand}" IsVisible="{Binding HasConsent}"
                     Style="{StaticResource DangerLinkButton}" HorizontalOptions="Center" Margin="0,16,0,24">
                 <Button.ImageSource>
-                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DeleteForever}" Size="18" Color="{StaticResource DangerText}" />
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.DeleteForever}" Size="18" Color="{DynamicResource DangerText}" />
                 </Button.ImageSource>
             </Button>
         </CollectionView.Footer>

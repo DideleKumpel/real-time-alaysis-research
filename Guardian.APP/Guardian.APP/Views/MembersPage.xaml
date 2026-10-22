@@ -20,7 +20,7 @@
                 <Border Style="{StaticResource ListCard}" Padding="12">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <Border Style="{StaticResource IconBadge}" StrokeShape="RoundRectangle 20">
-                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Person}" TextColor="{StaticResource PrimaryText}" />
+                            <Label Style="{StaticResource Icon}" Text="{x:Static app:Icons.Person}" TextColor="{DynamicResource PrimaryText}" />
                         </Border>
                         <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                             <Label Text="{Binding Name}" Style="{StaticResource Strong}" />

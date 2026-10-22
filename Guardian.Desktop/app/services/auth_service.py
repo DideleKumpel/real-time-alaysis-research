@@ -17,6 +17,10 @@ class AuthError(Exception):
     """Błąd logowania / walidacji / uprawnień / połączenia (komunikat dla użytkownika)."""
 
 
+class EmailNotConfirmed(AuthError):
+    """Poprawne hasło, ale konto czeka na aktywację linkiem z e-maila — można wysłać link ponownie."""
+
+
 def api_call(operation: Callable[[], T]) -> T:
     """Wykonuje wywołanie API i zamienia błędy na `AuthError` z czytelnym komunikatem."""
     try:
@@ -47,8 +51,21 @@ class ApiAuthService:
         except ApiUnavailable as exc:
             raise AuthError("Brak połączenia z serwerem — logowanie wymaga połączenia z API.") from exc
         except ApiError as exc:
+            if exc.code == "email_not_confirmed":
+                raise EmailNotConfirmed(describe(exc)) from exc
             raise AuthError(describe(exc)) from exc
         return self.adopt_session(me)
+
+    def forgot_password(self, email: str) -> None:
+        """Wysyła link do ustawienia nowego hasła (jeśli konto istnieje)."""
+        if not email.strip() or "@" not in email:
+            raise AuthError("Wpisz adres e-mail konta w polu powyżej.")
+        api_call(lambda: self.connection.session.client.forgot_password(email.strip()))
+
+    def resend_confirmation(self, email: str) -> None:
+        if not email.strip():
+            raise AuthError("Wpisz adres e-mail konta w polu powyżej.")
+        api_call(lambda: self.connection.session.client.resend_confirmation(email.strip()))
 
     def adopt_session(self, me: MeDto) -> User:
         """Ustawia zalogowanego użytkownika na podstawie sesji (logowanie albo kreator)."""

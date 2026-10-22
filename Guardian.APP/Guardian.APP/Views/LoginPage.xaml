@@ -32,23 +32,37 @@
                     </Border>
 
                     <c:StatusBanner Kind="Error" Text="{Binding ErrorMessage}" />
+                    <c:StatusBanner Kind="Success" Text="{Binding Info}" />
                     <Button Text="Zaloguj" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}">
                         <Button.ImageSource>
                             <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Login}" Size="20" Color="White" />
                         </Button.ImageSource>
                     </Button>
                     <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                    <!-- Po próbie logowania na nieaktywowane konto. -->
+                    <Button Text="Wyślij link aktywacyjny" Command="{Binding ResendActivationCommand}" IsVisible="{Binding NeedsActivation}"
+                            IsEnabled="{Binding IsNotBusy}" Style="{StaticResource SecondaryButton}">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Mail}" Size="20" Color="{DynamicResource Text}" />
+                        </Button.ImageSource>
+                    </Button>
+                    <Button Text="Nie pamiętasz hasła?" Command="{Binding ForgotPasswordCommand}" IsEnabled="{Binding IsNotBusy}"
+                            Style="{StaticResource LinkButton}" HorizontalOptions="Center">
+                        <Button.ImageSource>
+                            <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Key}" Size="18" Color="{DynamicResource PrimaryText}" />
+                        </Button.ImageSource>
+                    </Button>
                 </VerticalStackLayout>
             </Border>
 
             <Button Text="Załóż konto" Command="{Binding OpenRegisterCommand}" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0">
                 <Button.ImageSource>
-                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PersonAdd}" Size="20" Color="{StaticResource Text}" />
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.PersonAdd}" Size="20" Color="{DynamicResource Text}" />
                 </Button.ImageSource>
             </Button>
             <Button Text="Adres serwera" Command="{Binding OpenServerSettingsCommand}" Style="{StaticResource LinkButton}" HorizontalOptions="Center">
                 <Button.ImageSource>
-                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="18" Color="{StaticResource PrimaryText}" />
+                    <FontImageSource FontFamily="MaterialIcons" Glyph="{x:Static app:Icons.Server}" Size="18" Color="{DynamicResource PrimaryText}" />
                 </Button.ImageSource>
             </Button>
         </VerticalStackLayout>

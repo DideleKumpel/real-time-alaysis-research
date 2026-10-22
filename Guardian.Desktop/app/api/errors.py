@@ -40,7 +40,17 @@ _MESSAGES = {
     "invalid_refresh_token": "Sesja wygasła — zaloguj się ponownie.",
     "unauthorized": "Sesja wygasła — zaloguj się ponownie.",
     "invalid_device_key": "Stacja została odłączona — sparuj ją ponownie.",
+    "email_not_confirmed": "Konto nie zostało aktywowane — kliknij link z e-maila aktywacyjnego.",
+    "invalid_token": "Link jest nieprawidłowy, wygasł albo został już użyty.",
 }
+
+
+class ConfirmationRequired(ApiException):
+    """Rejestracja przyjęta (202), ale logowanie dopiero po kliknięciu linku aktywacyjnego z e-maila."""
+
+    def __init__(self, email: str):
+        super().__init__(f"Konto założone. Na adres {email} wysłaliśmy link aktywacyjny — kliknij go, a potem się zaloguj.")
+        self.email = email
 
 
 def describe(error: Exception) -> str:

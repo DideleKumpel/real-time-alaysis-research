@@ -25,6 +25,20 @@ public sealed class UserRepository(GuardianDbContext db)
     public void Remove(User user) => db.Users.Remove(user);
 }
 
+public sealed class AccountTokenRepository(GuardianDbContext db)
+{
+    public Task<AccountToken?> FindByHashAsync(string tokenHash, AccountTokenPurpose purpose, CancellationToken ct) =>
+        db.AccountTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == tokenHash && t.Purpose == purpose, ct);
+
+    public void Add(AccountToken token) => db.AccountTokens.Add(token);
+
+    /// <summary>Nowy link unieważnia poprzednie niewykorzystane linki tego samego rodzaju.</summary>
+    public Task<int> InvalidateUnusedAsync(Guid userId, AccountTokenPurpose purpose, DateTime now, CancellationToken ct) =>
+        db.AccountTokens
+            .Where(t => t.UserId == userId && t.Purpose == purpose && t.UsedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAt, now), ct);
+}
+
 public sealed class RefreshTokenRepository(GuardianDbContext db)
 {
     public Task<RefreshToken?> FindByHashAsync(string tokenHash, CancellationToken ct) =>

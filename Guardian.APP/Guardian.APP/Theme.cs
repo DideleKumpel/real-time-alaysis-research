@@ -1,16 +1,20 @@
 namespace Guardian.APP;
 
 /// <summary>
-/// Paleta wspólna z aplikacją desktopową (Guardian.Desktop/app/views/components.py → COLORS): ciemny motyw „slate”
-/// i niebieski akcent. Te same wartości są w Resources/Styles/Colors.xaml — tu dla kolorów liczonych w ViewModelach.
+/// Kolory statusów dla ViewModeli — czytane z bieżącej palety (Resources/Styles/DarkTheme.xaml lub LightTheme.xaml),
+/// więc pasują do wybranego motywu. Wiersze list biorą kolor przy tworzeniu (odświeżenie listy po zmianie motywu).
 /// </summary>
 public static class Palette
 {
-    public static readonly Color Ok = Color.FromArgb("#22C55E");
-    public static readonly Color Warn = Color.FromArgb("#FBBF24");
-    public static readonly Color Danger = Color.FromArgb("#EF4444");
-    public static readonly Color Alert = Color.FromArgb("#F97316");
-    public static readonly Color Subtle = Color.FromArgb("#94A3B8");
+    public static Color Ok => Get("Ok", "#22C55E");
+    public static Color Warn => Get("Warn", "#FBBF24");
+    public static Color Danger => Get("Danger", "#EF4444");
+    public static Color Alert => Get("Alert", "#F97316");
+    public static Color Subtle => Get("Subtle", "#94A3B8");
+
+    /// <summary>Kolor z bieżącej palety (jasny/ciemny motyw); wartość zapasowa, gdy zasoby nie są jeszcze wczytane.</summary>
+    private static Color Get(string key, string fallback) =>
+        Application.Current?.Resources.TryGetValue(key, out var value) == true && value is Color color ? color : Color.FromArgb(fallback);
 }
 
 /// <summary>
@@ -54,4 +58,7 @@ public static class Icons
     public const string Location = "\ue0c8";
     public const string Save = "\ue161";
     public const string CloudOff = "\ue2c1";
+    public const string DarkMode = "\ue51c";
+    public const string LightMode = "\ue518";
+    public const string Contrast = "\ueb37";
 }
