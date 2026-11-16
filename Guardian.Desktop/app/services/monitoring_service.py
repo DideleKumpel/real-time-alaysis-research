@@ -63,8 +63,8 @@ class MonitoringConfig:
     fallback_fps: float = 15.0
     grace_seconds: float = 3.0
     max_event_seconds: float = 30.0
-    min_suspicious_frames: int = 3
-    min_unknown_frames: int = 2
+    min_suspicious_frames: int = 8
+    min_unknown_frames: int = 5
     known_override_ratio: float | None = 1.0
 
 

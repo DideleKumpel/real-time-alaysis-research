@@ -20,15 +20,15 @@ class SensitivityProfile:
 
 SENSITIVITY_PROFILES: dict[int, SensitivityProfile] = {
     1: SensitivityProfile(1, "Bardzo niska", "Najmniej fałszywych alarmów. Alarm tylko przy długiej, wyraźnej obecności obcej osoby.",
-                          1.20, 0.60, 0.006, 8, 5, 0.25),
+                          1.20, 0.60, 0.006, 20, 12, 0.25),
     2: SensitivityProfile(2, "Niska", "Tolerancyjne rozpoznawanie domowników, ignoruje krótkie zdarzenia.",
-                          1.10, 0.50, 0.004, 5, 3, 0.5),
+                          1.10, 0.50, 0.004, 12, 8, 0.5),
     3: SensitivityProfile(3, "Średnia", "Domyślna. Zdarzenie jest ignorowane, gdy większość klatek wskazała domownika.",
-                          1.00, 0.45, 0.002, 3, 2, 1.0),
+                          1.00, 0.45, 0.002, 8, 5, 1.0),
     4: SensitivityProfile(4, "Wysoka", "Domownik musi zostać rozpoznany w zdecydowanej większości klatek.",
-                          0.95, 0.40, 0.0015, 2, 2, 2.0),
+                          0.95, 0.40, 0.0015, 5, 3, 2.0),
     5: SensitivityProfile(5, "Bardzo wysoka", "Maksymalna czujność — każda obca twarz wywołuje alarm (więcej fałszywych alarmów).",
-                          0.90, 0.35, 0.001, 1, 1, None),
+                          0.90, 0.35, 0.001, 3, 2, None),
 }
 
 
