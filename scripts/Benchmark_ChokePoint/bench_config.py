@@ -1,0 +1,124 @@
+"""Konfiguracja benchmarku ChokePoint (ścieżki, modele, parametry protokołu).
+
+Wartości progów i reguł zdarzeń NIE są tu kopiowane — są czytane z konfiguracji
+Guardian.Desktop (app/config/settings.py, app/config/sensitivity.py), żeby benchmark
+mierzył dokładnie to, co działa w aplikacji.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+BENCH_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BENCH_DIR.parents[1]                 # real-time-alaysis-research/
+DESKTOP_DIR = PROJECT_ROOT / "Guardian.Desktop"
+
+if str(DESKTOP_DIR) not in sys.path:
+    sys.path.insert(0, str(DESKTOP_DIR))
+
+from app.config import settings as app_settings      # noqa: E402
+from app.config.sensitivity import get_profile       # noqa: E402
+
+# --- Dane -----------------------------------------------------------------------
+DATASET_DIR = PROJECT_ROOT / "datasets" / "ChokePoint"
+RESULTS_DIR = BENCH_DIR / "results"
+FPS_DATASET = 30.0                                   # ChokePoint: 30 kl./s, 800x600
+
+# --- Scenariusze (osobne testy z osobnymi raportami) ----------------------------------
+# Rejestracja domowników (galeria) zawsze z sesji S1 danego portalu, testy z pozostałych sesji.
+from dataclasses import dataclass  # noqa: E402
+
+
+@dataclass(frozen=True)
+class Scenario:
+    key: str
+    label: str
+    portal: str
+    enroll_sessions: tuple[str, ...]
+    probe_sessions: tuple[str, ...]
+    direction: str = "E"
+
+    def matches(self, seq, role: str) -> bool:
+        sessions = self.enroll_sessions if role == "enroll" else self.probe_sessions
+        return seq.portal == self.portal and seq.direction == self.direction and seq.session in sessions
+
+
+SCENARIOS: dict[str, Scenario] = {
+    "p1": Scenario("p1", "Portal 1 — wnętrze, sztuczne oświetlenie", "P1", ("S1",), ("S2", "S3", "S4")),
+    "p2": Scenario("p2", "Portal 2 — wnętrze ze światłem z zewnątrz (zmienne oświetlenie)", "P2", ("S1",), ("S2", "S3", "S4")),
+}
+DEFAULT_SCENARIO = "p1"
+ENROLL_SAMPLES_PER_PERSON = 6                        # jak w teście z README (6 zdjęć domownika)
+HOUSEHOLD_SIZE = 10                                  # ilu z ok. 25 osób to „domownicy”, reszta = obcy
+
+# Tempo analizy jak w aplikacji: maks. ANALYSIS_MAX_FPS (10 kl./s) z nagrania 30 kl./s -> co 3. klatka.
+ANALYSIS_MAX_FPS = app_settings.ANALYSIS_MAX_FPS
+FRAME_STEP = max(1, round(FPS_DATASET / ANALYSIS_MAX_FPS))
+BACKGROUND_FRAMES_PER_SEQUENCE = 10                  # puste klatki (pierwsze 100 w sekwencji) do pomiaru fałszywych detekcji
+PASS_GAP_FRAMES = 30                                 # przerwa w ground truth dłuższa niż 1 s = nowe przejście osoby
+
+# --- Powtórzenia ----------------------------------------------------------------
+REPEATS = 3
+BASE_SEED = 2026
+
+# --- Czułość (profil z aplikacji) ------------------------------------------------
+SENSITIVITY_LEVEL = app_settings.DEFAULT_SENSITIVITY   # 3 = „Średnia”
+PROFILE = get_profile(SENSITIVITY_LEVEL)
+
+# --- Modele YOLO dostępne w programie ---------------------------------------------
+def available_yolo_models() -> dict[str, Path]:
+    """Te same źródła co ekran „Ustawienia”: Guardian.Desktop/models/*.pt i models/YOLO/*/weights/best.pt."""
+    models: dict[str, Path] = {}
+    for path in sorted(app_settings.MODELS_DIR.glob("*.pt")):
+        models[f"desktop/{path.stem}"] = path
+    for path in sorted(app_settings.TRAINED_YOLO_DIR.glob("*/weights/best.pt")):
+        models[path.parents[1].name.split("_")[0]] = path   # np. "yolov8m"
+    return models
+
+
+# Preselekcja na podstawie wyników treningu (models/YOLO/comperason/tabela_zbiorcza.csv):
+# odrzucone modele zdominowane (gorsze i wolniejsze od innego); desktop/best = yolo26s (identyczny plik).
+PRESELECTED_YOLO = ("yolo26m", "yolov8m", "yolo26s", "yolov8n")
+
+# --- Modele twarzy -----------------------------------------------------------------
+# Modele z aplikacji: (próg bazowy, opis) z settings.FACE_MODELS.
+APP_FACE_MODELS: dict[str, float] = {name: thr for name, (thr, _) in app_settings.FACE_MODELS.items()}
+
+# Modele dodatkowe (flaga --extra-face-models) — progi kosinusowe rekomendowane przez DeepFace.
+EXTRA_FACE_MODELS: dict[str, float] = {
+    "ArcFace": 0.68,
+    "SFace": 0.593,
+    "VGG-Face": 0.68,
+    "GhostFaceNet": 0.65,
+}
+
+
+def face_threshold(model_name: str) -> float:
+    base = APP_FACE_MODELS.get(model_name, EXTRA_FACE_MODELS.get(model_name))
+    if base is None:
+        raise KeyError(f"Nieznany model twarzy: {model_name}")
+    return round(base * PROFILE.threshold_factor, 4)   # tak jak SettingsService.face_threshold()
+
+
+# --- Parametry pipeline'u (z aplikacji) ----------------------------------------------
+MIN_FACE_SIZE = app_settings.MIN_FACE_SIZE
+FACE_CROP_MARGIN = app_settings.FACE_CROP_MARGIN
+MAX_FACES_PER_FRAME = app_settings.MAX_FACES_PER_FRAME
+DEEPFACE_BACKEND = app_settings.DEEPFACE_BACKEND
+YOLO_CONFIDENCE = PROFILE.yolo_confidence
+USE_AUGMENTATION = app_settings.DEFAULT_AUGMENTATION
+MOTION_DIFF_THRESHOLD = app_settings.MOTION_DIFF_THRESHOLD
+AI_HOLD_SECONDS = app_settings.AI_HOLD_SECONDS
+DEFAULT_YOLO = "desktop/" + Path(app_settings.DEFAULT_YOLO_MODEL).stem   # model domyślny aplikacji
+DEFAULT_FACE_MODEL = app_settings.DEFAULT_FACE_MODEL
+GRACE_SECONDS = app_settings.EVENT_GRACE_SECONDS
+MAX_EVENT_SECONDS = app_settings.MAX_EVENT_SECONDS
+
+
+def apply_device(device: str) -> str:
+    """'cpu' ukrywa kartę przed PyTorch (YOLO) i TensorFlow (DeepFace). Wołać przed załadowaniem modeli."""
+    import os
+    if device == "cpu":
+        os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+    return device

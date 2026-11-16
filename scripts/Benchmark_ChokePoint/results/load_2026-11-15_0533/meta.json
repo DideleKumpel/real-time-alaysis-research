@@ -1,0 +1,31 @@
+{
+  "started": "2026-11-15T05:33:59",
+  "cameras": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "repeats": 3,
+  "max_fps": 10.0,
+  "duration": null,
+  "household": 10,
+  "yolo_models": [
+    "desktop/best"
+  ],
+  "face_models": [
+    "Facenet512"
+  ],
+  "sensitivity": 3,
+  "scenario": "p1",
+  "device": "auto",
+  "seeds": [
+    2027,
+    2028,
+    2029
+  ]
+}

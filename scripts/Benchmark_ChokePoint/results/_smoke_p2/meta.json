@@ -1,0 +1,91 @@
+{
+  "started": "2026-11-15T05:11:01",
+  "dataset": "C:\\Users\\Dawid\\Desktop\\studia\\praca inzynierska\\real-time-alaysis-research\\datasets\\ChokePoint",
+  "sequences": [
+    "P1E_S1_C1",
+    "P1E_S1_C2",
+    "P1E_S1_C3",
+    "P1E_S2_C1",
+    "P1E_S2_C2",
+    "P1E_S2_C3",
+    "P1E_S3_C1",
+    "P1E_S3_C2",
+    "P1E_S3_C3",
+    "P1E_S4_C1",
+    "P1E_S4_C2",
+    "P1E_S4_C3",
+    "P2E_S1_C1.1",
+    "P2E_S1_C1.2",
+    "P2E_S1_C2.1",
+    "P2E_S1_C2.2",
+    "P2E_S1_C3.1",
+    "P2E_S1_C3.2",
+    "P2E_S2_C1.1",
+    "P2E_S2_C1.2",
+    "P2E_S2_C2.1",
+    "P2E_S2_C2.2",
+    "P2E_S2_C3.1",
+    "P2E_S2_C3.2",
+    "P2E_S3_C1.1",
+    "P2E_S3_C1.2",
+    "P2E_S3_C2.1",
+    "P2E_S3_C2.2",
+    "P2E_S3_C3.1",
+    "P2E_S3_C3.2",
+    "P2E_S4_C1.1",
+    "P2E_S4_C1.2",
+    "P2E_S4_C2.1",
+    "P2E_S4_C2.2",
+    "P2E_S4_C3.1",
+    "P2E_S4_C3.2"
+  ],
+  "yolo_models": [
+    "yolov8n"
+  ],
+  "face_models": [
+    "Facenet512",
+    "Facenet"
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "repeats": 1,
+  "seeds": [
+    2027
+  ],
+  "frame_step": 15,
+  "household": 10,
+  "max_passes": 2,
+  "augmentation": true,
+  "sensitivity": 3,
+  "yolo_confidence": 0.45,
+  "face_thresholds": {
+    "Facenet512": 0.3,
+    "Facenet": 0.4
+  },
+  "scenario": "p2",
+  "scenario_label": "Portal 2 — wnętrze ze światłem z zewnątrz (zmienne oświetlenie)",
+  "enroll_sessions": [
+    "S1"
+  ],
+  "probe_sessions": [
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "night_params": {
+    "brightness": 0.2,
+    "gamma": 1.3,
+    "grayscale": true,
+    "photon_scale": 60.0,
+    "read_noise_sigma": 2.0,
+    "agc_target_mean": 0.3,
+    "agc_max_gain": 4.0,
+    "blur_kernel": 3,
+    "jpeg_quality": 45
+  },
+  "finished": "2026-11-15T05:13:22",
+  "duration_min": 2.3,
+  "hardware": "Windows-10-10.0.26200-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD · torch 2.14.1+cu130, CUDA: NVIDIA GeForce RTX 5070 Ti · tensorflow 2.21.0, GPU dla TF: 0"
+}

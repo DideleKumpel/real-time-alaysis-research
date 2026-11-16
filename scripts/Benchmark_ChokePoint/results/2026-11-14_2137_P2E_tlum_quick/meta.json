@@ -1,0 +1,50 @@
+{
+  "test": "tlum",
+  "started": "2026-11-14T21:37:42",
+  "dataset": "C:\\Users\\Dawid\\Desktop\\studia\\praca inzynierska\\real-time-alaysis-research\\datasets\\ChokePoint",
+  "crowd_sequences": [
+    "P2E_S5_C1.1",
+    "P2E_S5_C2.1",
+    "P2E_S5_C3.1"
+  ],
+  "baseline_sequences": [
+    "P2E_S2_C1.1",
+    "P2E_S2_C1.2",
+    "P2E_S2_C2.1",
+    "P2E_S2_C2.2",
+    "P2E_S2_C3.1",
+    "P2E_S2_C3.2"
+  ],
+  "enroll_sequences": [
+    "P2E_S1_C1.1",
+    "P2E_S1_C1.2",
+    "P2E_S1_C2.1",
+    "P2E_S1_C2.2",
+    "P2E_S1_C3.1",
+    "P2E_S1_C3.2"
+  ],
+  "yolo_models": [
+    "desktop/best"
+  ],
+  "face_models": [
+    "Facenet512"
+  ],
+  "conditions": [
+    "day"
+  ],
+  "repeats": 1,
+  "seeds": [
+    2027
+  ],
+  "frame_step": 15,
+  "household": 10,
+  "max_frames": 25,
+  "augmentation": true,
+  "sensitivity": 3,
+  "face_thresholds": {
+    "Facenet512": 0.3
+  },
+  "finished": "2026-11-14T21:40:40",
+  "duration_min": 3.0,
+  "hardware": "Windows-10-10.0.26200-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD · torch 2.2.2+cpu, CUDA: brak (CPU) · tensorflow 2.21.0, GPU dla TF: 0"
+}

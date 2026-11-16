@@ -1,0 +1,18 @@
+# Cache benchmarku (klatki, embeddingi) — odtwarzalny
+cache/
+*.npz
+__pycache__/
+*.pyc
+
+# Wykresy i podglądy — generowane z tabel (visualize.py / report.py)
+*.png
+*.jpg
+
+# Surowe wyniki, znaczniki postępu i logi przebiegów
+results/**/raw/
+*.done
+results/log_*.txt
+
+# Pliki robocze (transfer wyników, kopia zapasowa skryptów)
+_incoming/
+_backup_*/

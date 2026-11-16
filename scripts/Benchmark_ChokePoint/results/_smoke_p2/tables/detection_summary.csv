@@ -1,0 +1,3 @@
+condition,yolo,person_recall_mean,person_recall_std,head_recall_mean,head_recall_std,readable_rate_mean,readable_rate_std,false_heads_per_frame_mean,false_heads_per_frame_std,bg_false_detections_per_frame_mean,bg_false_detections_per_frame_std,yolo_ms_mean,yolo_ms_std,yolo_ms_p95_mean,yolo_ms_p95_std,yolo_fps_mean,yolo_fps_std,probe_frames_mean,probe_frames_std,runs
+day,yolov8n,0.02158273381294964,,0.6546762589928058,,0.6546762589928058,,0.0,,0.0,,5.796426332288401,,7.094199999999999,,172.52009128962825,,139.0,,1
+night,yolov8n,0.7841726618705036,,0.08633093525179857,,0.08633093525179857,,0.0,,0.05,,6.232815047021943,,7.430999999999999,,160.44114777283545,,139.0,,1
