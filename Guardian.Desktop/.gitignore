@@ -15,3 +15,8 @@ tmp_recordings/
 # Parowanie z Guardian.API (klucz stacji jest w Menedżerze poświadczeń Windows) i kopie bazy przed migracją
 data/device.json
 data/guardian.db.v*.bak
+
+# Lokalne ustawienia stacji i kopie bazy
+data/app_settings.json
+data/station_settings.json
+data/guardian.db.bak-*

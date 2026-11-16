@@ -12,3 +12,16 @@ scripts/YOLO/yolo11m.pt
 scripts/YOLO/yolo26s.pt
 scripts/YOLO/yolo26m.pt
 scripts/YOLO/YOLO_test_to_do
+
+# Zdjecia i wykresy (generowane) - nie commitowac.
+# Pliki juz sledzone w repo (np. wykresy models/YOLO) zostaja; wyjatki: grafika aplikacji.
+*.png
+*.jpg
+*.jpeg
+!Guardian.Desktop/assets/**
+!Guardian.APP/**/Resources/**
+
+# Cache Pythona
+__pycache__/
+*.pyc
+.pytest_cache/
