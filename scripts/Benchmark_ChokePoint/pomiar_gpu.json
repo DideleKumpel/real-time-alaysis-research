@@ -1,0 +1,67 @@
+{
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "torch": "2.14.1+cu130",
+  "yolo": {
+    "yolov8m": {
+      "pojedynczo": {
+        "yolo_ms": 31.531027500750497,
+        "yolo_ms_p95": 35.92990000761347,
+        "faces_per_frame": 0.875
+      },
+      "tlum": {
+        "yolo_ms": 37.94924249887117,
+        "yolo_ms_p95": 44.194854999659576,
+        "faces_per_frame": 2.675
+      }
+    },
+    "yolo26m": {
+      "pojedynczo": {
+        "yolo_ms": 45.28884499814012,
+        "yolo_ms_p95": 48.80768499569967,
+        "faces_per_frame": 0.925
+      },
+      "tlum": {
+        "yolo_ms": 44.81697500232258,
+        "yolo_ms_p95": 51.196065002295654,
+        "faces_per_frame": 1.975
+      }
+    },
+    "yolov10m": {
+      "pojedynczo": {
+        "yolo_ms": 40.20842750178417,
+        "yolo_ms_p95": 45.80441500293091,
+        "faces_per_frame": 0.875
+      },
+      "tlum": {
+        "yolo_ms": 32.88231000115047,
+        "yolo_ms_p95": 38.07148498890456,
+        "faces_per_frame": 2.175
+      }
+    },
+    "yolo26s": {
+      "pojedynczo": {
+        "yolo_ms": 28.28799499766319,
+        "yolo_ms_p95": 37.81869998492766,
+        "faces_per_frame": 0.725
+      },
+      "tlum": {
+        "yolo_ms": 30.420620000950294,
+        "yolo_ms_p95": 38.39875000849133,
+        "faces_per_frame": 1.9
+      }
+    }
+  },
+  "embed_ms": {
+    "Facenet512": 95.5201249998936,
+    "Facenet": 95.16406000038842
+  },
+  "load_ms": {
+    "day": 2.7211800013901666,
+    "sun": 30.265649998909794,
+    "backlight": 23.20542000234127,
+    "overcast": 84.82647000055294,
+    "dusk": 112.63313999806996,
+    "night": 83.41131999914069
+  }
+}

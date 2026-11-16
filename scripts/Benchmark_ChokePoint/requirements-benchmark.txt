@@ -1,0 +1,10 @@
+# Oprócz Guardian.Desktop/requirements.txt (opencv-python, ultralytics, deepface, tf-keras, numpy)
+pandas
+matplotlib
+psutil        # CPU/RAM w teście obciążenia
+pynvml        # obciążenie GPU (NVIDIA) w teście obciążenia
+
+# tylko do onnx_benchmark.py:
+onnx
+onnxruntime-gpu   # nie instaluj razem z 'onnxruntime'
+# tf2onnx instaluj osobno: pip install tf2onnx --no-deps

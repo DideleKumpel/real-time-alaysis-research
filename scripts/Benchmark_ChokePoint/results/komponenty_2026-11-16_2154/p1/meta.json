@@ -1,0 +1,37 @@
+{
+  "scenario": "p1",
+  "scenario_label": "Portal 1 — wnętrze, sztuczne oświetlenie",
+  "geometry": {
+    "w": 3.1764824771584066,
+    "h": 4.370673811832224,
+    "dy": -0.3478465973108695,
+    "source": "kalibracja na desktop/best",
+    "n": 249
+  },
+  "n_probes": 900,
+  "n_candidates": 25,
+  "repeats": 3,
+  "ref_face_model": "Facenet512",
+  "face_models": [
+    "Facenet512",
+    "Facenet",
+    "ArcFace",
+    "SFace",
+    "VGG-Face",
+    "GhostFaceNet"
+  ],
+  "yolo": [
+    "yolo26m",
+    "yolov8m",
+    "yolo26s",
+    "yolov8n"
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "frames_per_pass": 4,
+  "training_metrics": null,
+  "hardware": "Windows-10-10.0.26200-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "device": "gpu"
+}

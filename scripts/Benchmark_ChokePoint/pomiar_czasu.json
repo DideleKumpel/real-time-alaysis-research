@@ -1,0 +1,69 @@
+{
+  "cpu": {
+    "device": "cpu",
+    "gpu": "",
+    "torch": "2.14.1+cu130",
+    "yolo": {
+      "yolov8m": {
+        "pojedynczo": {
+          "yolo_ms": 163.29664499862702,
+          "yolo_ms_p95": 175.7905849997769,
+          "faces_per_frame": 0.875
+        },
+        "tlum": {
+          "yolo_ms": 163.76450250245398,
+          "yolo_ms_p95": 175.88774499599822,
+          "faces_per_frame": 2.675
+        }
+      },
+      "yolo26m": {
+        "pojedynczo": {
+          "yolo_ms": 176.89895249786787,
+          "yolo_ms_p95": 190.08888001844753,
+          "faces_per_frame": 0.925
+        },
+        "tlum": {
+          "yolo_ms": 194.789007500367,
+          "yolo_ms_p95": 239.88844999694265,
+          "faces_per_frame": 1.975
+        }
+      },
+      "yolov10m": {
+        "pojedynczo": {
+          "yolo_ms": 146.81202999927336,
+          "yolo_ms_p95": 169.5577550010056,
+          "faces_per_frame": 0.875
+        },
+        "tlum": {
+          "yolo_ms": 151.32163499947637,
+          "yolo_ms_p95": 178.08327499515144,
+          "faces_per_frame": 2.175
+        }
+      },
+      "yolo26s": {
+        "pojedynczo": {
+          "yolo_ms": 50.00306499932776,
+          "yolo_ms_p95": 53.969809984846506,
+          "faces_per_frame": 0.725
+        },
+        "tlum": {
+          "yolo_ms": 58.42589000094449,
+          "yolo_ms_p95": 79.46159998973599,
+          "faces_per_frame": 1.9
+        }
+      }
+    },
+    "embed_ms": {
+      "Facenet512": 97.22671499985154,
+      "Facenet": 95.09705499949632
+    },
+    "load_ms": {
+      "day": 2.398389999871142,
+      "sun": 31.17383999924641,
+      "backlight": 23.621380000258796,
+      "overcast": 82.92087999871,
+      "dusk": 111.19005000218749,
+      "night": 83.74742000014521
+    }
+  }
+}

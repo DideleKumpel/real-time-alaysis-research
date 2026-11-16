@@ -1,0 +1,120 @@
+{
+  "test": "oswietlenie",
+  "started": "2026-11-14T21:33:03",
+  "dataset": "C:\\Users\\Dawid\\Desktop\\studia\\praca inzynierska\\real-time-alaysis-research\\datasets\\ChokePoint",
+  "sequences": [
+    "P2E_S1_C1.1",
+    "P2E_S1_C1.2",
+    "P2E_S1_C2.1",
+    "P2E_S1_C2.2",
+    "P2E_S1_C3.1",
+    "P2E_S1_C3.2",
+    "P2E_S2_C1.1",
+    "P2E_S2_C1.2",
+    "P2E_S2_C2.1",
+    "P2E_S2_C2.2",
+    "P2E_S2_C3.1",
+    "P2E_S2_C3.2",
+    "P2E_S3_C1.1",
+    "P2E_S3_C1.2",
+    "P2E_S3_C2.1",
+    "P2E_S3_C2.2",
+    "P2E_S3_C3.1",
+    "P2E_S3_C3.2",
+    "P2E_S4_C1.1",
+    "P2E_S4_C1.2",
+    "P2E_S4_C2.1",
+    "P2E_S4_C2.2",
+    "P2E_S4_C3.1",
+    "P2E_S4_C3.2"
+  ],
+  "yolo_models": [
+    "desktop/best"
+  ],
+  "face_models": [
+    "Facenet512"
+  ],
+  "conditions": [
+    "day",
+    "sun",
+    "backlight",
+    "night"
+  ],
+  "repeats": 1,
+  "seeds": [
+    2027
+  ],
+  "frame_step": 15,
+  "household": 10,
+  "max_passes": 2,
+  "augmentation": true,
+  "sensitivity": 3,
+  "yolo_confidence": 0.45,
+  "face_thresholds": {
+    "Facenet512": 0.3
+  },
+  "enroll_sessions": [
+    "S1"
+  ],
+  "probe_sessions": [
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "condition_params": {
+    "night": {
+      "brightness": 0.2,
+      "gamma": 1.3,
+      "grayscale": true,
+      "photon_scale": 60.0,
+      "read_noise_sigma": 2.0,
+      "agc_target_mean": 0.3,
+      "agc_max_gain": 4.0,
+      "blur_kernel": 3,
+      "jpeg_quality": 45
+    },
+    "sun": {
+      "exposure": 1.55,
+      "gamma": 0.85,
+      "contrast": 1.25,
+      "saturation": 1.15,
+      "tint_bgr": [
+        0.9,
+        1.0,
+        1.08
+      ],
+      "glare": 0.0,
+      "glare_height": 0.55,
+      "veil": 0.0,
+      "photon_scale": 0.0,
+      "read_noise_sigma": 0.0,
+      "agc_target_mean": 0.0,
+      "agc_max_gain": 1.0,
+      "blur_kernel": 0,
+      "jpeg_quality": 80
+    },
+    "backlight": {
+      "exposure": 0.5,
+      "gamma": 1.1,
+      "contrast": 0.85,
+      "saturation": 1.0,
+      "tint_bgr": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "glare": 0.7,
+      "glare_height": 0.6,
+      "veil": 0.1,
+      "photon_scale": 0.0,
+      "read_noise_sigma": 0.0,
+      "agc_target_mean": 0.0,
+      "agc_max_gain": 1.0,
+      "blur_kernel": 0,
+      "jpeg_quality": 75
+    }
+  },
+  "finished": "2026-11-14T21:37:31",
+  "duration_min": 4.5,
+  "hardware": "Windows-10-10.0.26200-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD · torch 2.2.2+cpu, CUDA: brak (CPU) · tensorflow 2.21.0, GPU dla TF: 0"
+}
