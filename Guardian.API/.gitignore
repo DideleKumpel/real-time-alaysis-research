@@ -8,5 +8,5 @@ obj/
 appsettings.Local.json
 
 # Pliki wgrane do API (nagrania, zdjęcia twarzy)
-storage/
-mail-outbox/
+/Guardian.API/storage/
+/Guardian.API/mail-outbox/
