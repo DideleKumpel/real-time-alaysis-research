@@ -1,4 +1,5 @@
 import sqlite3
+from pathlib import Path
 from datetime import datetime
 
 import numpy as np
@@ -22,7 +23,7 @@ from app.services.clip_recorder import ClipRecorder
 from app.services.event_tracker import EventSummary
 from app.services.face_service import FaceService
 from app.services.incident_service import IncidentService
-from app.services.settings_service import SettingsService
+from app.services.settings_service import SettingsService, discover_yolo_models, legacy_model_id
 from fakes import FakeDetector, FakeEmbedder
 
 
@@ -145,7 +146,8 @@ def test_database_older_than_v4_is_refused(tmp_path):
 
 
 def test_settings_service_profiles_and_persistence(tmp_path):
-    options = [YoloModelOption(DEFAULT_YOLO_MODEL, DEFAULT_YOLO_MODEL, "y26m.pt"), YoloModelOption("yolov8m", "yolov8m", "v8m.pt")]
+    options = [YoloModelOption(DEFAULT_YOLO_MODEL, DEFAULT_YOLO_MODEL, "y26m.pt"), YoloModelOption("yolov8m", "yolov8m", "v8m.pt"),
+               YoloModelOption("yolo26m-night_V1", "yolo26m-night", "night.pt", night_only=True)]
     service = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
     assert service.current.sensitivity == 3
     assert service.face_threshold() == FACE_THRESHOLD
@@ -269,3 +271,26 @@ def test_detector_uses_night_model_only_for_night_frames():
     detector.set_night_model(None)
     detector.detect(ir)
     assert detector.last_mode == "day" and detector.model.calls == 2
+
+
+def test_app_offers_the_four_benchmark_models():
+    from app.config.settings import YOLO_MODELS
+    options = discover_yolo_models()
+    day = [o.id for o in options if not o.night_only]
+    assert day == list(YOLO_MODELS) == ["yolo26m", "yolov8m", "yolo26s", "yolov8n"]
+    assert all(Path(o.path).exists() for o in options)
+    assert all(o.id.split("-night_")[0] in YOLO_MODELS for o in options if o.night_only)
+
+
+def test_old_yolo_model_ids_are_mapped(tmp_path):
+    assert legacy_model_id("best.pt") == "yolo26s"
+    assert legacy_model_id("yolo26m.pt") == "yolo26m"
+    assert legacy_model_id("yolov8m_V1_S10000_E150_IMG800") == "yolov8m"
+    assert legacy_model_id("yolo26m-night_V1_S10842_E40_IMG800_B16") == "yolo26m-night_V1_S10842_E40_IMG800_B16"
+    options = [YoloModelOption("yolo26m", "", "a.pt"), YoloModelOption("yolo26s", "", "b.pt"),
+               YoloModelOption("yolo26m-night_V1", "", "n.pt", night_only=True)]
+    (tmp_path / "s.json").write_text('{"yolo_model": "best.pt", "night_yolo_model": "yolo26m-night_V1"}')
+    service = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
+    assert (service.current.yolo_model, service.night_yolo_model_path()) == ("yolo26s", "n.pt")
+    (tmp_path / "s.json").write_text('{"yolo_model": "yolo26m-night_V1"}')   # model nocny nie może być dzienny
+    assert SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options).current.yolo_model == "yolo26m"

@@ -80,7 +80,7 @@ Mierzy każdy model na 30 klatkach i wypisuje tabelę czasów dla scenariuszy p1
 | `python run_benchmark.py --scenarios p1` | jeden scenariusz: 4 YOLO z preselekcji × SFace (model aplikacji) |
 | `python run_benchmark.py --yolo all` | wszystkie 9 modeli YOLO zamiast preselekcji |
 | `python run_benchmark.py --scenarios p1 p2 --extra-face-models` | oba scenariusze, z Facenet512, Facenet, ArcFace, VGG-Face i GhostFaceNet |
-| `python run_benchmark.py --yolo desktop/best yolov8n yolo26s` | tylko wybrane modele YOLO (krócej) |
+| `python run_benchmark.py --yolo desktop/yolo26s yolov8n yolo26s` | tylko wybrane modele YOLO (krócej) |
 | `python run_benchmark.py --resume results\<folder>` | dokończenie przerwanego benchmarku |
 | `python run_benchmark.py --report-only results\<folder>` | ponowne przeliczenie raportów i wykresów |
 | `python load_test.py` | obciążenie: 1/2/4/8 kamer, model domyślny aplikacji |
@@ -100,7 +100,7 @@ python load_test.py --device cpu --yolo yolo26s yolov8m          # ile kamer obs
 ```
 
 > **Preselekcja YOLO** (domyślnie): `yolo26m` (najlepsze AP głowy), `yolov8m` (najlepsze mAP i recall), `yolo26s`
-> (najlepszy kompromis; to ten sam plik co `Guardian.Desktop/models/best.pt`, identyczny MD5; `desktop/yolo26m` = `yolo26m`, domyślny model aplikacji) i `yolov8n` (najszybszy).
+> (najlepszy kompromis; te same pliki są w `Guardian.Desktop/models/` jako `desktop/yolo26m`, `desktop/yolov8m`, `desktop/yolo26s`, `desktop/yolov8n` — 4 modele aplikacji; domyślny `desktop/yolo26m`) i `yolov8n` (najszybszy).
 > Pozostałe (yolo11m, yolov10m, yolo11s, yolov10s) są zdominowane w `models/YOLO/comperason/tabela_zbiorcza.csv`:
 > mają gorszą jakość przy tej samej lub mniejszej szybkości.
 

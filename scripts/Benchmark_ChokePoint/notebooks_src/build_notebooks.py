@@ -326,7 +326,7 @@ if RESUME_DIR is not None:
 else:
     if QUICK:
         REPEATS, MAX_PASSES = 1, MAX_PASSES or 4
-        YOLO = [m for m in ("desktop/best", "yolov8n") if m in yolo_all]
+        YOLO = [m for m in ("desktop/yolo26s", "yolov8n") if m in yolo_all]
     scenario_keys = [k for k in SCENARIOS
                      if scenario_sequences(sequences, cfg.SCENARIOS[k], "enroll") and scenario_sequences(sequences, cfg.SCENARIOS[k], "probe")]
     name = OUT_NAME or datetime.now().strftime("%Y-%m-%d_%H%M") + ("_quick" if QUICK else "") + ("_cpu" if DEVICE == "cpu" else "")

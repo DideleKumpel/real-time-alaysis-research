@@ -68,7 +68,7 @@ PROFILE = get_profile(SENSITIVITY_LEVEL)
 
 # --- Modele YOLO dostępne w programie ---------------------------------------------
 def available_yolo_models() -> dict[str, Path]:
-    """Te same źródła co ekran „Ustawienia”: Guardian.Desktop/models/*.pt i models/YOLO/*/weights/best.pt."""
+    """Modele aplikacji (Guardian.Desktop/models/*.pt, klucz desktop/<id>) i wszystkie z części badawczej (models/YOLO)."""
     models: dict[str, Path] = {}
     for path in sorted(app_settings.MODELS_DIR.glob("*.pt")):
         models[f"desktop/{path.stem}"] = path
@@ -78,7 +78,7 @@ def available_yolo_models() -> dict[str, Path]:
 
 
 # Preselekcja na podstawie wyników treningu (models/YOLO/comperason/tabela_zbiorcza.csv):
-# odrzucone modele zdominowane (gorsze i wolniejsze od innego); desktop/best = yolo26s (identyczny plik).
+# odrzucone modele zdominowane (gorsze i wolniejsze od innego); desktop/<model> = 4 modele aplikacji (te same pliki co models/YOLO).
 PRESELECTED_YOLO = ("yolo26m", "yolov8m", "yolo26s", "yolov8n")
 
 # --- Modele twarzy -----------------------------------------------------------------
@@ -112,7 +112,7 @@ YOLO_CONFIDENCE = PROFILE.yolo_confidence
 USE_AUGMENTATION = app_settings.DEFAULT_AUGMENTATION
 MOTION_DIFF_THRESHOLD = app_settings.MOTION_DIFF_THRESHOLD
 AI_HOLD_SECONDS = app_settings.AI_HOLD_SECONDS
-DEFAULT_YOLO = "desktop/" + Path(app_settings.DEFAULT_YOLO_MODEL).stem   # model domyślny aplikacji
+DEFAULT_YOLO = "desktop/" + Path(app_settings.YOLO_MODELS[app_settings.DEFAULT_YOLO_MODEL][0]).stem   # model domyślny aplikacji
 DEFAULT_FACE_MODEL = app_settings.FACE_MODEL
 GRACE_SECONDS = app_settings.EVENT_GRACE_SECONDS
 MAX_EVENT_SECONDS = app_settings.MAX_EVENT_SECONDS

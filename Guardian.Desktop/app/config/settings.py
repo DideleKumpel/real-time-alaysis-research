@@ -22,7 +22,6 @@ STATION_SETTINGS_PATH = DATA_DIR / "station_settings.json"  # ustawienia tej sta
 DEVICE_CREDENTIALS_PATH = DATA_DIR / "device.json"    # parowanie z API (klucz stacji w Menedżerze poświadczeń)
 MODELS_DIR = APP_ROOT / "models"
 TRAINED_YOLO_DIR = PROJECT_ROOT / "models" / "YOLO"   # modele z części badawczej (runs/*/weights/best.pt)
-YOLO_COMPARISON_CSV = TRAINED_YOLO_DIR / "comperason" / "tabela_zbiorcza.csv"
 
 # --- Guardian.API ---------------------------------------------------------------
 APP_VERSION = "2.0.0"
@@ -45,12 +44,18 @@ ANALYSIS_MAX_FPS = 10.0
 
 # --- Ustawienia domyślne (zmieniane w aplikacji: ekran "Ustawienia") ------------
 DEFAULT_SENSITIVITY = 3             # 1-5, profile w app/config/sensitivity.py
-# YOLO: yolo26m — najlepszy w benchmarku ChokePoint łącznie dla dnia i nocy
-# (scripts/Benchmark_ChokePoint/results/komponenty_2026-11-16_2154): recall głowy w dzień 95,8% (P1) / 82,3% (P2),
-# w symulowanej nocy 18,0% / 27,4% — kilka razy więcej niż pozostałe modele. best.pt = yolo26s (poprzedni domyślny).
-DEFAULT_YOLO_MODEL = "yolo26m.pt"   # plik w Guardian.Desktop/models
-# Model używany dla klatek nocnych (IR / bardzo ciemno). "" = ten sam co w dzień.
-# Po fine-tuningu (scripts/YOLO/YOLO_Night_FineTuning.ipynb) wybierz go w „Ustawieniach” jako model nocny.
+# YOLO: 4 modele z preselekcji benchmarku ChokePoint (scripts/Benchmark_ChokePoint/results/komponenty_2026-11-16_2154);
+# pozostałe z części badawczej (yolo11m/s, yolov10m/s) były zdominowane: gorsza jakość przy tej samej szybkości.
+# id -> (plik w Guardian.Desktop/models, opis). Recall głowy: dzień P1 / P2, symulowana noc P1 / P2.
+YOLO_MODELS = {
+    "yolo26m": ("yolo26m.pt", "najlepszy dzień i noc (dzień 96% / 82%, noc 18% / 27%) — domyślny"),
+    "yolov8m": ("yolov8m.pt", "najdokładniejszy w dzień (najmniej fałszywych głów), słaby w nocy (10% / 3%)"),
+    "yolo26s": ("yolo26s.pt", "szybszy kompromis (CPU ok. 29 kl./s), w nocy prawie nie wykrywa głów"),
+    "yolov8n": ("yolov8n.pt", "najszybszy (CPU ok. 53 kl./s) — dla stacji bez karty graficznej"),
+}
+DEFAULT_YOLO_MODEL = "yolo26m"
+# Model dla klatek nocnych (IR / bardzo ciemno). "" = ten sam co w dzień. Do wyboru są też modele po fine-tuningu
+# nocnym (models/YOLO/<model>-night_*/weights/best.pt, scripts/YOLO/YOLO_Night_FineTuning*.ipynb).
 DEFAULT_NIGHT_YOLO_MODEL = ""
 DEFAULT_AUGMENTATION = True
 
@@ -91,18 +96,9 @@ MAX_EVENT_SECONDS = 30.0
 FALLBACK_RECORDING_FPS = 15.0
 
 
-def resolve_model_path(model_name: str = DEFAULT_YOLO_MODEL) -> str:
-    candidates = [
-        APP_ROOT / "models" / model_name,
-        APP_ROOT / model_name,
-        PROJECT_ROOT / "scripts" / "ProofOfCOncepts" / model_name,
-        Path.cwd() / model_name,
-    ]
-
-    for candidate in candidates:
-        if candidate.exists():
-            return str(candidate)
-
-    raise FileNotFoundError(
-        f"Model AI '{model_name}' not found. Expected in: {[str(p) for p in candidates]}"
-    )
+def resolve_model_path(model_id: str = DEFAULT_YOLO_MODEL) -> str:
+    """Ścieżka pliku modelu YOLO z YOLO_MODELS (Guardian.Desktop/models)."""
+    path = MODELS_DIR / YOLO_MODELS[model_id][0]
+    if not path.exists():
+        raise FileNotFoundError(f"Brak modelu YOLO {model_id}: {path}")
+    return str(path)
