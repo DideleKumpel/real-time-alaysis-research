@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-import csv
-import re
 from dataclasses import replace
-from pathlib import Path
 from typing import Callable
 
 from app.config import settings as config
@@ -15,41 +12,29 @@ from core.logger import get_logger
 logger = get_logger(__name__)
 
 
-def _normalize_model_name(name: str) -> str:
-    """'YOLOv11m' / 'yolo11m_V1_...' → 'yolo11m' (do łączenia z tabelą porównawczą)."""
-    match = re.match(r"yolo[v]?(\d+[a-z])", name.lower())
-    return f"yolo{match.group(1)}" if match else name.lower()
-
-
-def _load_comparison(csv_path: Path) -> dict[str, str]:
-    """Krótki opis metryk z tabeli porównawczej z części badawczej (jeśli istnieje)."""
-    if not csv_path.exists():
-        return {}
-    summary = {}
-    try:
-        with csv_path.open(encoding="utf-8") as file:
-            for row in csv.DictReader(file):
-                summary[_normalize_model_name(row["Model"])] = (
-                    f"mAP@0.5 {float(row['mAP@0.5']):.3f} · CPU {float(row['FPS_CPU']):.0f} FPS"
-                )
-    except (OSError, KeyError, ValueError) as exc:
-        logger.warning("Nie udało się wczytać %s: %s", csv_path, exc)
-    return summary
-
-
 def discover_yolo_models() -> list[YoloModelOption]:
-    """Modele w Guardian.Desktop/models oraz wytrenowane w części badawczej (models/YOLO/*/weights/best.pt)."""
+    """4 modele z benchmarku (Guardian.Desktop/models) i ich wersje po fine-tuningu nocnym (models/YOLO/*-night_*)."""
     options = [
-        YoloModelOption(id=path.name, label=f"{path.name} (wbudowany)", path=str(path))
-        for path in sorted(config.MODELS_DIR.glob("*.pt"))
+        YoloModelOption(id=model_id, label=f"{model_id} — {description}", path=str(config.MODELS_DIR / file))
+        for model_id, (file, description) in config.YOLO_MODELS.items()
+        if (config.MODELS_DIR / file).exists()
     ]
-    comparison = _load_comparison(config.YOLO_COMPARISON_CSV)
     if config.TRAINED_YOLO_DIR.exists():
-        for weights in sorted(config.TRAINED_YOLO_DIR.glob("*/weights/best.pt")):
+        for weights in sorted(config.TRAINED_YOLO_DIR.glob("*-night_*/weights/best.pt")):
             run = weights.parent.parent.name
-            metrics = comparison.get(_normalize_model_name(run))
-            options.append(YoloModelOption(id=run, label=f"{run}" + (f" — {metrics}" if metrics else ""), path=str(weights)))
+            base = run.split("-night_")[0]
+            if base in config.YOLO_MODELS:
+                options.append(YoloModelOption(id=run, label=f"{base}-night — po fine-tuningu na noc ({run})",
+                                               path=str(weights), night_only=True))
     return options
+
+
+def legacy_model_id(model_id: str) -> str:
+    """Identyfikatory z poprzednich wersji: 'best.pt' (yolo26s), 'yolo26m.pt', 'yolov8m_V1_S10000_E150_IMG800'."""
+    if model_id == "best.pt":
+        return "yolo26s"
+    stem = model_id.removesuffix(".pt").split("_")[0]
+    return stem if stem in config.YOLO_MODELS and "-night" not in model_id else model_id
 
 
 class SettingsService:
@@ -69,7 +54,10 @@ class SettingsService:
         self.current = self._sanitize(repository.load(defaults), defaults)
 
     def _sanitize(self, settings: AiSettings, defaults: AiSettings) -> AiSettings:
-        if self.find_yolo_model(settings.yolo_model) is None:
+        settings = replace(settings, yolo_model=legacy_model_id(settings.yolo_model),
+                           night_yolo_model=legacy_model_id(settings.night_yolo_model))
+        option = self.find_yolo_model(settings.yolo_model)
+        if option is None or option.night_only:
             logger.warning("Brak modelu YOLO %s — używam %s", settings.yolo_model, defaults.yolo_model)
             settings = replace(settings, yolo_model=defaults.yolo_model)
         if settings.night_yolo_model and self.find_yolo_model(settings.night_yolo_model) is None:
@@ -87,6 +75,10 @@ class SettingsService:
 
     def find_yolo_model(self, model_id: str) -> YoloModelOption | None:
         return next((option for option in self.yolo_models if option.id == model_id), None)
+
+    @property
+    def day_models(self) -> list[YoloModelOption]:
+        return [option for option in self.yolo_models if not option.night_only]
 
     def yolo_model_path(self, settings: AiSettings | None = None) -> str:
         option = self.find_yolo_model((settings or self.current).yolo_model)

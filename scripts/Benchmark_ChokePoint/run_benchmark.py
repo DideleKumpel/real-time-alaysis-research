@@ -27,7 +27,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import bench_config as cfg  # noqa: E402  (dodaje Guardian.Desktop do sys.path)
 from chokepoint import discover  # noqa: E402
 
-QUICK_YOLO = ("desktop/best", "yolov8n")
+QUICK_YOLO = ("desktop/yolo26s", "yolov8n")
 
 
 def parse_args():

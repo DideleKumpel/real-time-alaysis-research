@@ -39,8 +39,8 @@ class SettingsView(PageView):
         self.auth_service = auth_service
         self._applying = False
 
-        self.yolo_choices = {option.label: option.id for option in settings_service.yolo_models}
-        self.night_choices = {NIGHT_SAME_AS_DAY: "", **self.yolo_choices}
+        self.yolo_choices = {option.label: option.id for option in settings_service.day_models}
+        self.night_choices = {NIGHT_SAME_AS_DAY: "", **{option.label: option.id for option in settings_service.yolo_models}}
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
@@ -63,7 +63,7 @@ class SettingsView(PageView):
         self.sensitivity_details.grid(row=4, column=0, padx=18, pady=(0, 14), sticky="w")
 
         yolo = _section(body, 1, "Model detekcji osób i głów (YOLO)",
-                        "Modele z części badawczej (models/YOLO). Metryki pochodzą z tabeli porównawczej — modele 'm' są dokładniejsze, 's'/'n' szybsze.")
+                        "4 modele wybrane w benchmarku ChokePoint (recall głowy: dzień P1 / P2, noc P1 / P2). Modele 'm' są dokładniejsze, 's'/'n' szybsze.")
         self.yolo_menu = ctk.CTkOptionMenu(yolo, values=list(self.yolo_choices) or ["—"], width=520)
         self.yolo_menu.grid(row=2, column=0, padx=18, pady=(4, 4), sticky="w")
         ctk.CTkLabel(yolo, text="Model nocny — używany automatycznie, gdy obraz jest czarno-biały (kamera w trybie IR) "

@@ -86,8 +86,7 @@ Guardian.Desktop/
 │   └── views/                  # ekrany customtkinter (main_window.py = okno główne)
 ├── core/logger.py
 ├── data/                       # dane lokalne (baza, nagrania, miniatury, twarze, logi)
-├── models/yolo26m.pt           # YOLO Person&Head — domyślny (najlepszy w benchmarku dzień + noc)
-├── models/best.pt              # YOLO Person&Head — yolo26s (poprzedni domyślny, szybszy)
+├── models/                     # 4 modele YOLO Person&Head z benchmarku: yolo26m (domyślny), yolov8m, yolo26s, yolov8n
 └── tests/
 ```
 
@@ -118,13 +117,16 @@ Guardian.Desktop/
   Próg dobrano na zapisanych odległościach (próg z DeepFace, 0,593, przyjmował 95% obcych).
   Baza (v5) trzyma tylko embeddingi SFace; migracja z v4 usuwa wektory innych modeli (kopia: `guardian.db.v4.bak`),
   a brakujące embeddingi monitoring liczy przy starcie ze zdjęć w `data/faces`. Bazy starsze niż v4 nie są obsługiwane.
-- **Model YOLO** — `models/*.pt` oraz modele wytrenowane w części badawczej (`../models/YOLO/*/weights/best.pt`),
-  z metrykami z tabeli porównawczej. Klasy osoby/głowy są odczytywane z nazw w modelu.
-  Domyślny jest `yolo26m.pt`: w benchmarku ChokePoint ma najwyższy recall głowy w symulowanej nocy
-  (18% / 27% przy 2–11% pozostałych modeli) i najlepszy łącznie w dzień (96% P1, 82% P2).
+- **Model YOLO** — jeden z 4 modeli z preselekcji benchmarku ChokePoint (`YOLO_MODELS` w `app/config/settings.py`,
+  pliki w `models/`): **yolo26m** (domyślny — najwyższy recall głowy w nocy, 18% / 27%, i najlepszy łącznie w dzień,
+  96% P1 / 82% P2), **yolov8m** (najdokładniejszy w dzień), **yolo26s** (kompromis), **yolov8n** (najszybszy, dla CPU).
+  Pozostałe modele z części badawczej (yolo11, yolov10) były zdominowane i nie są w aplikacji.
+  Klasy osoby/głowy są odczytywane z nazw w modelu. Stare identyfikatory (`best.pt`, nazwy folderów z `models/YOLO`)
+  są przy wczytaniu ustawień zamieniane na nowe.
 - **Model YOLO (noc)** — opcjonalny drugi model, używany automatycznie dla klatek nocnych: obraz bez koloru
   (kamera w trybie IR) albo bardzo ciemny (`NIGHT_MAX_COLOR`, `NIGHT_MAX_BRIGHTNESS` w `app/config/settings.py`).
-  Domyślnie „ten sam co w dzień”. Model po fine-tuningu na noc: `scripts/YOLO/YOLO_Night_FineTuning.ipynb`.
+  Domyślnie „ten sam co w dzień”. Do wyboru są też modele po fine-tuningu nocnym
+  (`../models/YOLO/<model>-night_*/weights/best.pt`, notatniki `scripts/YOLO/YOLO_Night_FineTuning*.ipynb`).
 - **Augmentacja** — przy rejestracji twarzy zapisywane są warianty: rozmycie, niska rozdzielczość,
   kompresja JPEG, przyciemnienie, szum (`ai/augmentation.py`). Przełącznik decyduje, czy biorą udział w porównaniu.
 

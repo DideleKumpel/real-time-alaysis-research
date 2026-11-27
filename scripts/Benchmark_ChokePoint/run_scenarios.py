@@ -11,7 +11,7 @@ Przykłady (uruchamiać z folderu scripts/Benchmark_ChokePoint):
     python run_scenarios.py --check                         # co jest na dysku + podgląd warunków
     python run_scenarios.py --quick                         # szybki test obu scenariuszy
     python run_scenarios.py --test oswietlenie              # tylko oświetlenie, wszystkie modele YOLO
-    python run_scenarios.py --test tlum --yolo desktop/best yolov8m
+    python run_scenarios.py --test tlum --yolo desktop/yolo26s yolov8m
     python run_scenarios.py --test oswietlenie --conditions day sun backlight
     python run_scenarios.py --report-only results/2026-11-14_2200_P2E_oswietlenie
 """
@@ -36,7 +36,7 @@ from lighting import ALL_CONDITIONS, CONDITION_LABELS, all_params  # noqa: E402
 GROUP = "P2E"
 CROWD_SESSION = "S5"
 BASELINE_SESSION = "S2"
-QUICK_YOLO = ("desktop/best", "yolov8n")
+QUICK_YOLO = ("desktop/yolo26s", "yolov8n")
 TESTS = ("oswietlenie", "tlum")
 
 
