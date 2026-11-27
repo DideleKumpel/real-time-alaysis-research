@@ -37,9 +37,6 @@ public sealed record DeviceSettingsDto
     public int Sensitivity { get; init; }
 
     [Required, MaxLength(64)]
-    public string FaceModel { get; init; } = string.Empty;
-
-    [Required, MaxLength(64)]
     public string YoloModel { get; init; } = string.Empty;
 
     public bool Augmentation { get; init; }

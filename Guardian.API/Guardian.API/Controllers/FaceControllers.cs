@@ -70,7 +70,7 @@ public sealed class DeviceFacesController(FaceSampleService samples, FaceSyncSer
         return NoContent();
     }
 
-    /// <summary>Plik zdjęcia do przetworzenia (Pending) lub przeliczenia innym modelem.</summary>
+    /// <summary>Plik zdjęcia do przetworzenia (Pending) lub do policzenia brakujących embeddingów.</summary>
     [HttpGet("face-samples/{sampleId:guid}/file")]
     public async Task<IActionResult> GetFile(Guid sampleId, CancellationToken ct)
     {
@@ -83,7 +83,7 @@ public sealed class DeviceFacesController(FaceSampleService samples, FaceSyncSer
     public async Task<ActionResult<FaceSampleDto>> Result(Guid sampleId, FaceSampleResultRequest request, CancellationToken ct) =>
         Ok(await samples.SubmitResultAsync(User.GetFamilyId(), User.GetDeviceId(), sampleId, request, ct));
 
-    /// <summary>Embeddingi innego modelu dla przyjętego zdjęcia.</summary>
+    /// <summary>Brakujące embeddingi przyjętego zdjęcia (<c>needsEmbeddings</c> w migawce).</summary>
     [HttpPut("face-samples/{sampleId:guid}/embeddings")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> PutEmbeddings(Guid sampleId, PutEmbeddingsRequest request, CancellationToken ct)
@@ -96,9 +96,9 @@ public sealed class DeviceFacesController(FaceSampleService samples, FaceSyncSer
     [HttpGet("face-sync")]
     [ProducesResponseType<FaceSyncDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
-    public async Task<IActionResult> FaceSync([FromQuery] int? version, [FromQuery] string? model, CancellationToken ct)
+    public async Task<IActionResult> FaceSync([FromQuery] int? version, CancellationToken ct)
     {
-        var snapshot = await sync.GetSnapshotAsync(User.GetFamilyId(), version, model, ct);
+        var snapshot = await sync.GetSnapshotAsync(User.GetFamilyId(), version, ct);
         return snapshot is null ? StatusCode(StatusCodes.Status304NotModified) : Ok(snapshot);
     }
 }

@@ -50,15 +50,15 @@ class DeviceApi:
 
     # --- twarze ----------------------------------------------------------------------
 
-    def face_sync(self, version: int | None, model: str) -> FaceSync | None:
+    def face_sync(self, version: int | None) -> FaceSync | None:
         """None = 304 (stacja ma aktualną bazę twarzy)."""
-        params = {"model": model} | ({"version": version} if version is not None else {})
+        params = {"version": version} if version is not None else {}
         response = self._call("GET", "/face-sync", params=params)
         return None if response.status_code == 304 else FaceSync.from_json(response.json())
 
-    def upload_face_sample(self, sample_id: str, identity_id: str, model: str,
+    def upload_face_sample(self, sample_id: str, identity_id: str,
                            embeddings: Iterable[tuple[str, np.ndarray]], image_path: Path) -> None:
-        metadata = {"id": sample_id, "identityId": identity_id, "model": model, "embeddings": embeddings_json(embeddings)}
+        metadata = {"id": sample_id, "identityId": identity_id, "embeddings": embeddings_json(embeddings)}
         content_type = "image/png" if image_path.suffix.lower() == ".png" else "image/jpeg"
         files = {"file": (image_path.name, image_path.read_bytes(), content_type)}
         self._call("POST", "/face-samples", files=files, data={"metadata": json.dumps(metadata)})
@@ -69,15 +69,15 @@ class DeviceApi:
     def download_face_sample(self, sample_id: str) -> bytes:
         return self._call("GET", f"/face-samples/{sample_id}/file").content
 
-    def accept_face_sample(self, sample_id: str, model: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
-        body = {"status": "Accepted", "model": model, "embeddings": embeddings_json(embeddings)}
+    def accept_face_sample(self, sample_id: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
+        body = {"status": "Accepted", "embeddings": embeddings_json(embeddings)}
         self._call("POST", f"/face-samples/{sample_id}/result", json=body)
 
     def reject_face_sample(self, sample_id: str, reason: str) -> None:
         self._call("POST", f"/face-samples/{sample_id}/result", json={"status": "Rejected", "rejectionReason": reason[:256]})
 
-    def put_embeddings(self, sample_id: str, model: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
-        self._call("PUT", f"/face-samples/{sample_id}/embeddings", json={"model": model, "embeddings": embeddings_json(embeddings)})
+    def put_embeddings(self, sample_id: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
+        self._call("PUT", f"/face-samples/{sample_id}/embeddings", json={"embeddings": embeddings_json(embeddings)})
 
     # --- incydenty -------------------------------------------------------------------
 

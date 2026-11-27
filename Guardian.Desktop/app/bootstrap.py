@@ -109,8 +109,11 @@ def bootstrap_application() -> AppContext:
         head_class_id=settings.YOLO_HEAD_CLASS_ID,
         confidence=profile.yolo_confidence,
         lock=inference_lock,
+        night_model_path=settings_service.night_yolo_model_path(),
+        night_max_brightness=settings.NIGHT_MAX_BRIGHTNESS,
+        night_max_color=settings.NIGHT_MAX_COLOR,
     )
-    embedder = FaceEmbedder(ai_settings.face_model, settings.DEEPFACE_BACKEND, lock=inference_lock)
+    embedder = FaceEmbedder(settings.FACE_MODEL, settings.DEEPFACE_BACKEND, lock=inference_lock)
 
     face_service = FaceService(
         face_repository,
@@ -122,7 +125,6 @@ def bootstrap_application() -> AppContext:
         use_augmentation=ai_settings.augmentation,
         outbox=outbox,
     )
-    _import_legacy_faces(face_service)
 
     pipeline = MonitoringPipeline(
         detector,
@@ -203,14 +205,3 @@ def bootstrap_application() -> AppContext:
         family_service=FamilyService(connection, auth_service),
     )
 
-
-def _import_legacy_faces(face_service: FaceService) -> None:
-    """Jednorazowy import bazy twarzy z prototypu (data/face_database.pkl)."""
-    legacy_path = settings.LEGACY_FACE_DB_PATH
-    if not legacy_path.exists() or face_service.list_persons():
-        return
-    try:
-        face_service.import_legacy_pickle(legacy_path)
-        legacy_path.rename(legacy_path.with_suffix(".pkl.imported"))
-    except Exception:
-        logger.exception("Nie udało się zaimportować %s", legacy_path)

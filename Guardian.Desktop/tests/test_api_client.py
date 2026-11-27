@@ -123,8 +123,8 @@ def test_problem_details_mapped_to_api_error(respx_mock):
 def test_face_sync_not_modified_returns_none(respx_mock):
     route = respx_mock.get("/api/v1/devices/me/face-sync").respond(304)
 
-    assert DeviceApi(ApiClient(BASE), "gdk_key").face_sync(7, "Facenet512") is None
-    assert dict(route.calls.last.request.url.params) == {"model": "Facenet512", "version": "7"}
+    assert DeviceApi(ApiClient(BASE), "gdk_key").face_sync(7) is None
+    assert dict(route.calls.last.request.url.params) == {"version": "7"}
 
 
 def test_credentials_round_trip_without_keyring(tmp_path):

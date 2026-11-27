@@ -48,8 +48,7 @@ def cameras_payload(cameras: list[Camera]) -> dict:
 
 
 def settings_payload(settings: AiSettings) -> dict:
-    return {"sensitivity": settings.sensitivity, "faceModel": settings.face_model,
-            "yoloModel": settings.yolo_model[:64], "augmentation": settings.augmentation}
+    return {"sensitivity": settings.sensitivity, "yoloModel": settings.yolo_model[:64], "augmentation": settings.augmentation}
 
 
 def iso_utc(value: datetime) -> str:
@@ -126,7 +125,6 @@ class SyncService:
         self._next_heartbeat = datetime.min
         self._next_face_sync = datetime.min
         self._face_version: int | None = None
-        self._face_model: str | None = None
         self._api: DeviceApi | None = None
         self._api_key: str | None = None
 
@@ -163,7 +161,7 @@ class SyncService:
     def reset(self) -> None:
         """Po ponownym parowaniu (inna stacja/rodzina): nowy klucz i pełna migawka twarzy."""
         self._state = SyncState.CONNECTING if self.connection.is_paired else SyncState.NOT_PAIRED
-        self._face_version = self._face_model = None
+        self._face_version = None
         self._next_heartbeat = self._next_face_sync = datetime.min
         self.wake()
 
@@ -370,13 +368,11 @@ class SyncService:
     # --- twarze --------------------------------------------------------------------------
 
     def _sync_faces(self, api: DeviceApi) -> None:
-        model = self.faces.model_name
         self.face_sync.upload_new_samples(api)
-        known_version = self._face_version if self._face_model == model else None
-        snapshot = api.face_sync(known_version, model)
+        snapshot = api.face_sync(self._face_version)
         if snapshot is not None:
-            self.face_sync.apply_snapshot(snapshot, model)
-            self._face_version, self._face_model = snapshot.version, model
+            self.face_sync.apply_snapshot(snapshot)
+            self._face_version = snapshot.version
             logger.info("Baza twarzy zsynchronizowana (wersja %d, %d osób)", snapshot.version, len(snapshot.identities))
         if self.face_sync.process_pending(api):
             self._next_face_sync = datetime.min  # wynik zmienia wersję — pobierz migawkę w kolejnej rundzie

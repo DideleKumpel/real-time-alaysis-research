@@ -115,11 +115,11 @@ public sealed class DeviceTests(ApiFactory factory) : ApiTestBase(factory)
         await empty.ShouldBe(HttpStatusCode.OK);
         Assert.Equal("null", await empty.Content.ReadAsStringAsync());
 
-        var settings = new { sensitivity = 3, faceModel = "Facenet512", yoloModel = "best.pt", augmentation = true };
+        var settings = new { sensitivity = 3, yoloModel = "yolo26m.pt", augmentation = true };
         await (await device.Client.PutJsonAsync("/api/v1/devices/me/settings", settings)).ShouldBe(HttpStatusCode.OK);
         var saved = await device.Client.GetJsonAsync<DeviceSettingsDto>("/api/v1/devices/me/settings");
         Assert.Equal(3, saved.Sensitivity);
-        Assert.Equal("Facenet512", saved.FaceModel);
+        Assert.Equal("yolo26m.pt", saved.YoloModel);
 
         var invalid = await device.Client.PutJsonAsync("/api/v1/devices/me/settings", settings with { sensitivity = 9 });
         await invalid.ShouldFail(HttpStatusCode.BadRequest, "validation_failed");

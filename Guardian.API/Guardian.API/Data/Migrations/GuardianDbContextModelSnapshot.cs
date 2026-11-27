@@ -227,12 +227,6 @@ namespace Guardian.API.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("Model")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("model");
-
                     b.Property<Guid>("SampleId")
                         .HasColumnType("uuid")
                         .HasColumnName("sample_id");
@@ -251,9 +245,9 @@ namespace Guardian.API.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_face_embeddings");
 
-                    b.HasIndex("SampleId", "Model", "Variant")
+                    b.HasIndex("SampleId", "Variant")
                         .IsUnique()
-                        .HasDatabaseName("ix_face_embeddings_sample_id_model_variant");
+                        .HasDatabaseName("ix_face_embeddings_sample_id_variant");
 
                     b.ToTable("face_embeddings", (string)null);
                 });

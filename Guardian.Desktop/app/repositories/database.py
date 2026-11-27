@@ -9,49 +9,44 @@ from core.logger import get_logger
 
 logger = get_logger(__name__)
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
-# Schemat v2 — punkt wyjścia; nowa baza powstaje jako v2 i przechodzi te same migracje co istniejące.
-SCHEMA_V2 = """
-CREATE TABLE IF NOT EXISTS users (
+# Aktualny schemat — nowa baza powstaje od razu w tej wersji.
+SCHEMA = """
+CREATE TABLE persons (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    login TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    email TEXT NOT NULL,
-    first_name TEXT NOT NULL,
-    last_name TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL,
-    is_active INTEGER NOT NULL DEFAULT 1,
+    name TEXT NOT NULL,
+    remote_id TEXT UNIQUE,
+    kind TEXT NOT NULL DEFAULT 'family',
+    remote_user_id TEXT,
     created_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS persons (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    created_at TEXT NOT NULL
-);
-
--- zdjęcie twarzy (wycinek z kamery lub pliku)
-CREATE TABLE IF NOT EXISTS face_samples (
+-- zdjęcie twarzy (wycinek z kamery, pliku albo z API)
+CREATE TABLE face_samples (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     person_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
     image_path TEXT,
     source TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    remote_id TEXT,
+    status TEXT NOT NULL DEFAULT 'accepted',
+    rejection_reason TEXT,
+    synced INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX idx_face_samples_person ON face_samples(person_id);
+CREATE UNIQUE INDEX idx_face_samples_remote ON face_samples(remote_id);
 
--- embeddingi zdjęcia: osobno dla każdego modelu i wariantu augmentacji
-CREATE TABLE IF NOT EXISTS face_embeddings (
+-- embeddingi zdjęcia (model SFace — app/config/settings.py: FACE_MODEL), osobno dla każdego wariantu augmentacji
+CREATE TABLE face_embeddings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     sample_id INTEGER NOT NULL REFERENCES face_samples(id) ON DELETE CASCADE,
-    model TEXT NOT NULL,
     variant TEXT NOT NULL,
     embedding BLOB NOT NULL,
-    UNIQUE (sample_id, model, variant)
+    UNIQUE (sample_id, variant)
 );
 
-CREATE TABLE IF NOT EXISTS incidents (
+CREATE TABLE incidents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     camera_id TEXT NOT NULL,
     camera_name TEXT NOT NULL,
@@ -63,49 +58,19 @@ CREATE TABLE IF NOT EXISTS incidents (
     thumbnail_path TEXT,
     persons_count INTEGER NOT NULL DEFAULT 0,
     recognized_names TEXT NOT NULL DEFAULT '[]',
-    synced INTEGER NOT NULL DEFAULT 0
+    synced INTEGER NOT NULL DEFAULT 0,
+    remote_id TEXT,
+    upload_state TEXT NOT NULL DEFAULT 'new',
+    sync_attempts INTEGER NOT NULL DEFAULT 0,
+    last_sync_error TEXT,
+    next_sync_at TEXT,
+    note TEXT
 );
-
-CREATE INDEX IF NOT EXISTS idx_incidents_started_at ON incidents(started_at DESC);
-CREATE INDEX IF NOT EXISTS idx_face_samples_person ON face_samples(person_id);
-CREATE INDEX IF NOT EXISTS idx_face_embeddings_model ON face_embeddings(model, variant);
-"""
-
-# v3: API jest źródłem prawdy dla kont i twarzy; lokalna baza to cache + kolejka wysyłki.
-MIGRATION_V3 = """
-BEGIN;
-
--- persons: bez powiązania z lokalnym kontem (konta są w API), z powiązaniem z profilem twarzy w API.
--- Nazwa nie jest już unikalna — w API dwie osoby mogą mieć to samo imię.
-CREATE TABLE persons_v3 (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    remote_id TEXT UNIQUE,
-    kind TEXT NOT NULL DEFAULT 'family',
-    remote_user_id TEXT,
-    created_at TEXT NOT NULL
-);
-INSERT INTO persons_v3 (id, name, created_at) SELECT id, name, created_at FROM persons;
-DROP TABLE persons;
-ALTER TABLE persons_v3 RENAME TO persons;
-
-ALTER TABLE face_samples ADD COLUMN remote_id TEXT;
-ALTER TABLE face_samples ADD COLUMN status TEXT NOT NULL DEFAULT 'accepted';
-ALTER TABLE face_samples ADD COLUMN rejection_reason TEXT;
-ALTER TABLE face_samples ADD COLUMN synced INTEGER NOT NULL DEFAULT 0;
-CREATE UNIQUE INDEX idx_face_samples_remote ON face_samples(remote_id);
-
--- incydenty: wieloetapowa wysyłka (metadane → nagranie → miniatura); kolumna synced zostaje dla zgodności
-ALTER TABLE incidents ADD COLUMN remote_id TEXT;
-ALTER TABLE incidents ADD COLUMN upload_state TEXT NOT NULL DEFAULT 'new';
-ALTER TABLE incidents ADD COLUMN sync_attempts INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE incidents ADD COLUMN last_sync_error TEXT;
-ALTER TABLE incidents ADD COLUMN next_sync_at TEXT;
-UPDATE incidents SET upload_state = 'local';
+CREATE INDEX idx_incidents_started_at ON incidents(started_at DESC);
 CREATE UNIQUE INDEX idx_incidents_remote ON incidents(remote_id);
 CREATE INDEX idx_incidents_upload ON incidents(upload_state);
 
--- kolejka drobnych zmian do wysłania (kamery, ustawienia, status incydentu, usunięcie zdjęcia)
+-- kolejka drobnych zmian do wysłania do API (kamery, ustawienia, status incydentu, usunięcie zdjęcia)
 CREATE TABLE outbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL,
@@ -115,19 +80,25 @@ CREATE TABLE outbox (
     last_error TEXT,
     created_at TEXT NOT NULL
 );
-
-DROP TABLE users;
-
-PRAGMA user_version = 3;
-COMMIT;
 """
 
-
-# v4: notatka do zdarzenia (jak w aplikacji mobilnej; wysyłana do API razem ze statusem).
-MIGRATION_V4 = """
+# v5: jeden model twarzy (SFace) — kolumna `model` znika, embeddingi innych modeli są usuwane.
+# Brakujące embeddingi SFace FaceService.ensure_embeddings liczy ze zdjęć przy starcie monitoringu.
+MIGRATION_V5 = """
 BEGIN;
-ALTER TABLE incidents ADD COLUMN note TEXT;
-PRAGMA user_version = 4;
+CREATE TABLE face_embeddings_v5 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sample_id INTEGER NOT NULL REFERENCES face_samples(id) ON DELETE CASCADE,
+    variant TEXT NOT NULL,
+    embedding BLOB NOT NULL,
+    UNIQUE (sample_id, variant)
+);
+INSERT INTO face_embeddings_v5 (sample_id, variant, embedding)
+    SELECT sample_id, variant, embedding FROM face_embeddings WHERE model = 'SFace';
+DROP INDEX IF EXISTS idx_face_embeddings_model;
+DROP TABLE face_embeddings;
+ALTER TABLE face_embeddings_v5 RENAME TO face_embeddings;
+PRAGMA user_version = 5;
 COMMIT;
 """
 
@@ -149,47 +120,22 @@ class Database:
         version = self._conn.execute("PRAGMA user_version").fetchone()[0]
         if version >= SCHEMA_VERSION:
             return
+        has_tables = bool(self._conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0])
+        if not has_tables:
+            self._conn.executescript(SCHEMA + f"PRAGMA user_version = {SCHEMA_VERSION};")
+            return
+        if version < 4:
+            raise RuntimeError(f"Baza {self.path} ma wersję v{version}, która nie jest już obsługiwana — "
+                               "usuń plik bazy (zostanie utworzona od nowa i zsynchronizowana z API).")
 
-        has_data = bool(self._conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0])
-        if has_data and self.path != ":memory:":
+        if self.path != ":memory:":
             backup = Path(f"{self.path}.v{version}.bak")
             if not backup.exists():
                 shutil.copy2(self.path, backup)
                 logger.info("Kopia bazy przed migracją: %s", backup)
-
-        if version < 2:
-            columns = [row[1] for row in self._conn.execute("PRAGMA table_info(face_samples)")]
-            if "embedding" in columns:
-                self._migrate_v1_face_samples()
-            self._conn.executescript(SCHEMA_V2)
-            self._conn.execute("PRAGMA user_version = 2")
-            self._conn.commit()
-
-        if version < 3:
-            self._conn.executescript(MIGRATION_V3)
-            if has_data:
-                logger.info("Migracja bazy do v3: lokalne konta usunięte (konta są w API), dodano pola synchronizacji")
-
-        self._conn.executescript(MIGRATION_V4)
-        if has_data:
-            logger.info("Migracja bazy do v4: notatki do zdarzeń")
-
-    def _migrate_v1_face_samples(self) -> None:
-        """v1 trzymała jeden embedding (Facenet) w face_samples — przenosimy go do face_embeddings."""
-        rows = self._conn.execute("SELECT id, person_id, embedding, image_path, source, created_at FROM face_samples").fetchall()
-        with self._conn:
-            self._conn.execute("DROP TABLE face_samples")
-            self._conn.executescript(SCHEMA_V2)
-            for row in rows:
-                self._conn.execute(
-                    "INSERT INTO face_samples (id, person_id, image_path, source, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (row["id"], row["person_id"], row["image_path"], row["source"], row["created_at"]),
-                )
-                self._conn.execute(
-                    "INSERT INTO face_embeddings (sample_id, model, variant, embedding) VALUES (?, 'Facenet', 'original', ?)",
-                    (row["id"], row["embedding"]),
-                )
-        logger.info("Migracja bazy: przeniesiono %d embeddingów twarzy do tabeli face_embeddings", len(rows))
+        removed = self._conn.execute("SELECT COUNT(*) FROM face_embeddings WHERE model <> 'SFace'").fetchone()[0]
+        self._conn.executescript(MIGRATION_V5)
+        logger.info("Migracja bazy do v5: tylko model SFace, usunięto %d embeddingów innych modeli", removed)
 
     def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
         with self._lock:

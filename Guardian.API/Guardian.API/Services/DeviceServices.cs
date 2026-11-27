@@ -102,7 +102,7 @@ public sealed class DeviceService(
     public async Task<DeviceSettingsDto> PutSettingsAsync(Guid familyId, Guid deviceId, DeviceSettingsDto settings, CancellationToken ct)
     {
         var device = await devices.FindAsync(familyId, deviceId, ct) ?? throw new NotFoundException();
-        settings = settings with { FaceModel = Guard.Name(settings.FaceModel, "faceModel", 64), YoloModel = Guard.Name(settings.YoloModel, "yoloModel", 64) };
+        settings = settings with { YoloModel = Guard.Name(settings.YoloModel, "yoloModel", 64) };
         device.Settings = JsonSerializer.Serialize(settings, JsonSerializerOptions.Web);
         await uow.SaveChangesAsync(ct);
         return settings;

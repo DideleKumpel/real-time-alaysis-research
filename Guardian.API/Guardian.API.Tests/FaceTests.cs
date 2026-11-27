@@ -4,13 +4,14 @@ using System.Text.Json;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Models.Entities;
 using Guardian.API.Models.Enums;
+using Guardian.API.Services;
 using Guardian.API.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace Guardian.API.Tests;
 
 public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
 {
-    private const string Model = "Facenet512";
     private static readonly byte[] JpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
 
     private sealed record Setup(TestUser Owner, Guid FamilyId, TestDevice Device);
@@ -29,15 +30,15 @@ public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
         string contentType = "image/jpeg")
     {
         embeddings ??= [new { variant = "original", vector = Vector() }, new { variant = "low_res", vector = Vector(seed: 0.5f) }];
-        var metadata = JsonSerializer.Serialize(new { id = sampleId, identityId, model = Model, embeddings }, HttpExtensions.Json);
+        var metadata = JsonSerializer.Serialize(new { id = sampleId, identityId, embeddings }, HttpExtensions.Json);
         var image = new ByteArrayContent(JpegBytes);
         image.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         var form = new MultipartFormDataContent { { image, "file", "face.jpg" }, { new StringContent(metadata), "metadata" } };
         return device.Client.PostAsync("/api/v1/devices/me/face-samples", form);
     }
 
-    private static Task<HttpResponseMessage> SyncAsync(TestDevice device, int? version = null, string model = Model) =>
-        device.Client.GetAsync($"/api/v1/devices/me/face-sync?model={model}" + (version is null ? "" : $"&version={version}"));
+    private static Task<HttpResponseMessage> SyncAsync(TestDevice device, int? version = null) =>
+        device.Client.GetAsync("/api/v1/devices/me/face-sync" + (version is null ? "" : $"?version={version}"));
 
     /// <summary>Zdjęcie dodane np. z telefonu (etap 3) — czeka na przetworzenie przez stację.</summary>
     private Task<Guid> InsertPendingSampleAsync(Guid identityId) => WithDbAsync(async db =>
@@ -73,7 +74,7 @@ public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(sampleId, sample.Id);
         Assert.Equal(2, sample.Embeddings.Count);
         Assert.False(sample.NeedsEmbeddings);
-        Assert.Equal(512, sample.Embeddings[0].Vector.Length);
+        Assert.Equal(EmbeddingValidator.Dimension, sample.Embeddings[0].Vector.Length);
 
         var image = await s.Device.Client.GetAsync($"/api/v1/devices/me/face-samples/{sampleId}/file");
         Assert.Equal(JpegBytes, await image.Content.ReadAsByteArrayAsync());
@@ -95,31 +96,33 @@ public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
-    public async Task FaceSync_OtherModel_NeedsEmbeddings()
+    public async Task FaceSync_SampleWithoutEmbeddings_NeedsEmbeddings()
     {
         var s = await SetupAsync();
         var identity = await CreateIdentityAsync(s.Owner, s.FamilyId, new { displayName = "Babcia" });
         var sampleId = Guid.CreateVersion7();
         await (await UploadSampleAsync(s.Device, sampleId, identity.Id)).ShouldBe(HttpStatusCode.Created);
+        // jak po migracji SingleFaceModel: zdjęcie zostaje, wektory starego modelu znikają
+        await WithDbAsync(db => db.FaceEmbeddings.Where(e => e.SampleId == sampleId).ExecuteDeleteAsync());
 
-        var facenet = await (await SyncAsync(s.Device, model: "Facenet")).ReadAsync<FaceSyncDto>();
-        var sample = Assert.Single(Assert.Single(facenet.Identities).Samples);
+        var before = await (await SyncAsync(s.Device)).ReadAsync<FaceSyncDto>();
+        var sample = Assert.Single(Assert.Single(before.Identities).Samples);
         Assert.Empty(sample.Embeddings);
         Assert.True(sample.NeedsEmbeddings);
 
         var put = await s.Device.Client.PutJsonAsync($"/api/v1/devices/me/face-samples/{sampleId}/embeddings",
-            new { model = "Facenet", embeddings = new[] { new { variant = "original", vector = Vector(128) } } });
+            new { embeddings = new[] { new { variant = "original", vector = Vector() } } });
         await put.ShouldBe(HttpStatusCode.NoContent);
 
-        var after = await (await SyncAsync(s.Device, model: "Facenet")).ReadAsync<FaceSyncDto>();
+        var after = await (await SyncAsync(s.Device)).ReadAsync<FaceSyncDto>();
         var updated = Assert.Single(Assert.Single(after.Identities).Samples);
-        Assert.Equal(128, Assert.Single(updated.Embeddings).Vector.Length);
+        Assert.Equal(EmbeddingValidator.Dimension, Assert.Single(updated.Embeddings).Vector.Length);
         Assert.False(updated.NeedsEmbeddings);
     }
 
     [Theory]
-    [InlineData(32, 32)]   // za krótki wektor
-    [InlineData(512, 128)] // różne długości w jednym modelu
+    [InlineData(512, 512)] // wektory innego modelu (Facenet512)
+    [InlineData(128, 64)]  // jeden wariant z inną długością
     public async Task UploadSample_InvalidVectors_Returns400(int firstLength, int secondLength)
     {
         var s = await SetupAsync();
@@ -204,11 +207,8 @@ public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(sampleId, sample.Id);
         Assert.False(sample.NeedsEmbeddings);
         Assert.Equal(["low_res", "original"], sample.Embeddings.Select(e => e.Variant).Order());
-        Assert.Equal(512, sample.Embeddings[0].Vector.Length);
+        Assert.Equal(EmbeddingValidator.Dimension, sample.Embeddings[0].Vector.Length);
 
-        // Inny model: stacja B musi policzyć wektory raz, potem dostają je wszystkie stacje.
-        var otherModel = await (await SyncAsync(b.Device, model: "Facenet")).ReadAsync<FaceSyncDto>();
-        Assert.True(Assert.Single(Assert.Single(otherModel.Identities).Samples).NeedsEmbeddings);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public sealed class FaceTests(ApiFactory factory) : ApiTestBase(factory)
 
         var accepted = await s.Device.Client.PostJsonAsync($"/api/v1/devices/me/face-samples/{sampleId}/result", new
         {
-            status = "Accepted", model = Model, embeddings = new[] { new { variant = "original", vector = Vector() } },
+            status = "Accepted", embeddings = new[] { new { variant = "original", vector = Vector() } },
         });
         var again = await s.Device.Client.PostJsonAsync($"/api/v1/devices/me/face-samples/{sampleId}/result", new
         {

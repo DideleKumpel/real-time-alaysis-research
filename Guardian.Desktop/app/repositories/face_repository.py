@@ -25,11 +25,11 @@ class FaceRepository(Protocol):
     def delete_sample(self, sample_id: int) -> None: ...
     def list_samples_to_upload(self) -> list[FaceSample]: ...
     def list_samples_by_status(self, status: SampleStatus) -> list[FaceSample]: ...
-    def save_embeddings(self, sample_id: int, model: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None: ...
-    def replace_embeddings(self, sample_id: int, model: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None: ...
-    def get_embeddings(self, sample_id: int, model: str) -> list[tuple[str, np.ndarray]]: ...
-    def samples_needing_embeddings(self, model: str, expected_variants: int) -> list[FaceSample]: ...
-    def embeddings_by_person(self, model: str, variants: set[str] | None = None) -> dict[str, np.ndarray]: ...
+    def save_embeddings(self, sample_id: int, embeddings: Iterable[tuple[str, np.ndarray]]) -> None: ...
+    def replace_embeddings(self, sample_id: int, embeddings: Iterable[tuple[str, np.ndarray]]) -> None: ...
+    def get_embeddings(self, sample_id: int) -> list[tuple[str, np.ndarray]]: ...
+    def samples_needing_embeddings(self, expected_variants: int) -> list[FaceSample]: ...
+    def embeddings_by_person(self, variants: set[str] | None = None) -> dict[str, np.ndarray]: ...
 
 
 class SqliteFaceRepository:
@@ -160,46 +160,43 @@ class SqliteFaceRepository:
 
     # --- embeddingi ------------------------------------------------------------------
 
-    def save_embeddings(self, sample_id: int, model: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
+    def save_embeddings(self, sample_id: int, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
         self.db.executemany(
-            "INSERT OR REPLACE INTO face_embeddings (sample_id, model, variant, embedding) VALUES (?, ?, ?, ?)",
-            [(sample_id, model, variant, np.asarray(vector, dtype=np.float32).tobytes()) for variant, vector in embeddings],
+            "INSERT OR REPLACE INTO face_embeddings (sample_id, variant, embedding) VALUES (?, ?, ?)",
+            [(sample_id, variant, np.asarray(vector, dtype=np.float32).tobytes()) for variant, vector in embeddings],
         )
 
-    def replace_embeddings(self, sample_id: int, model: str, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
-        """Embeddingi modelu dokładnie takie jak w API (usunięte warianty znikają)."""
-        statements = [("DELETE FROM face_embeddings WHERE sample_id = ? AND model = ?", (sample_id, model))]
+    def replace_embeddings(self, sample_id: int, embeddings: Iterable[tuple[str, np.ndarray]]) -> None:
+        """Embeddingi dokładnie takie jak w API (usunięte warianty znikają)."""
+        statements = [("DELETE FROM face_embeddings WHERE sample_id = ?", (sample_id,))]
         statements += [
-            ("INSERT INTO face_embeddings (sample_id, model, variant, embedding) VALUES (?, ?, ?, ?)",
-             (sample_id, model, variant, np.asarray(vector, dtype=np.float32).tobytes()))
+            ("INSERT INTO face_embeddings (sample_id, variant, embedding) VALUES (?, ?, ?)",
+             (sample_id, variant, np.asarray(vector, dtype=np.float32).tobytes()))
             for variant, vector in embeddings
         ]
         self.db.transaction(statements)
 
-    def get_embeddings(self, sample_id: int, model: str) -> list[tuple[str, np.ndarray]]:
+    def get_embeddings(self, sample_id: int) -> list[tuple[str, np.ndarray]]:
         rows = self.db.query(
-            "SELECT variant, embedding FROM face_embeddings WHERE sample_id = ? AND model = ? ORDER BY variant",
-            (sample_id, model),
-        )
+            "SELECT variant, embedding FROM face_embeddings WHERE sample_id = ? ORDER BY variant", (sample_id,))
         return [(row["variant"], np.frombuffer(row["embedding"], dtype=np.float32)) for row in rows]
 
-    def samples_needing_embeddings(self, model: str, expected_variants: int) -> list[FaceSample]:
-        """Przyjęte zdjęcia, które dla danego modelu mają mniej embeddingów niż oczekiwana liczba wariantów."""
+    def samples_needing_embeddings(self, expected_variants: int) -> list[FaceSample]:
+        """Przyjęte zdjęcia, które mają mniej embeddingów niż oczekiwana liczba wariantów."""
         rows = self.db.query(
             """SELECT s.* FROM face_samples s
                WHERE s.status = 'accepted'
-                 AND (SELECT COUNT(*) FROM face_embeddings e WHERE e.sample_id = s.id AND e.model = ?) < ?""",
-            (model, expected_variants),
+                 AND (SELECT COUNT(*) FROM face_embeddings e WHERE e.sample_id = s.id) < ?""",
+            (expected_variants,),
         )
         return [self._sample(row) for row in rows]
 
-    def embeddings_by_person(self, model: str, variants: set[str] | None = None) -> dict[str, np.ndarray]:
+    def embeddings_by_person(self, variants: set[str] | None = None) -> dict[str, np.ndarray]:
         rows = self.db.query(
             """SELECT p.name, e.variant, e.embedding FROM face_embeddings e
                JOIN face_samples s ON s.id = e.sample_id AND s.status = 'accepted'
                JOIN persons p ON p.id = s.person_id
-               WHERE e.model = ? ORDER BY p.id""",
-            (model,),
+               ORDER BY p.id"""
         )
         grouped: dict[str, list[np.ndarray]] = {}
         for row in rows:

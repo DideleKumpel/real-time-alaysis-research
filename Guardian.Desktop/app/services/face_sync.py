@@ -37,11 +37,11 @@ class FaceSynchronizer:
         self.repository = repository
         self.clock = clock
         self._retry_after: dict[str, datetime] = {}   # zdjęcia z błędem 4xx — bez zapętlania żądań
-        self.needs_embeddings: set[str] = set()      # zdjęcia, którym w API brakuje wektorów bieżącego modelu
+        self.needs_embeddings: set[str] = set()      # zdjęcia, którym w API brakuje wektorów
 
     # --- migawka z API ---------------------------------------------------------------
 
-    def apply_snapshot(self, snapshot: FaceSync, model: str) -> None:
+    def apply_snapshot(self, snapshot: FaceSync) -> None:
         """Zastępuje lokalne osoby i zdjęcia z `remote_id` stanem z API.
 
         Elementy usunięte w API znikają lokalnie; zdjęcia jeszcze niewysłane (`synced = 0`) i odrzucone zostają.
@@ -65,7 +65,7 @@ class FaceSynchronizer:
                     local.person_id, local.status, local.synced = person.id, status, True
                     self.repository.update_sample(local)
                 if remote.embeddings:
-                    self.repository.replace_embeddings(local.id, model, remote.embeddings.items())
+                    self.repository.replace_embeddings(local.id, remote.embeddings.items())
                 if status is SampleStatus.ACCEPTED and remote.needs_embeddings:
                     needs.add(remote.id)
 
@@ -85,7 +85,6 @@ class FaceSynchronizer:
 
     def upload_new_samples(self, api: DeviceApi, progress: Progress | None = None) -> int:
         """Zdjęcia dodane na tej stacji (z istniejącymi wektorami — bez ponownego liczenia)."""
-        model = self.faces.model_name
         samples = self.repository.list_samples_to_upload()
         uploaded = 0
         for index, sample in enumerate(samples, start=1):
@@ -94,15 +93,15 @@ class FaceSynchronizer:
             if self._waiting(sample.remote_id):
                 continue
             person = self.repository.get_person(sample.person_id)
-            embeddings = self.repository.get_embeddings(sample.id, model)
+            embeddings = self.repository.get_embeddings(sample.id)
             image_path = Path(sample.image_path)
             if person is None or not image_path.exists() or not any(v == ORIGINAL for v, _ in embeddings):
-                continue  # brak pliku albo wektorów bieżącego modelu (policzy je ensure_embeddings)
+                continue  # brak pliku albo wektorów (policzy je ensure_embeddings)
             if sample.remote_id is None:  # zdjęcie sprzed podłączenia API
                 sample.remote_id = new_id()
                 self.repository.update_sample(sample)
             try:
-                api.upload_face_sample(sample.remote_id, person.remote_id, model, embeddings, image_path)
+                api.upload_face_sample(sample.remote_id, person.remote_id, embeddings, image_path)
             except (ApiUnavailable, DeviceRevoked):
                 raise
             except ApiError as exc:
@@ -121,7 +120,6 @@ class FaceSynchronizer:
         """Zdjęcia `Pending` (np. z telefonu): YOLO → wycięcie głowy → DeepFace → wynik do API."""
         if not self.faces.models_ready:
             return 0
-        model = self.faces.model_name
         processed = 0
         for sample in self.repository.list_samples_by_status(SampleStatus.PENDING):
             if sample.remote_id is None or self._waiting(sample.remote_id):
@@ -137,7 +135,7 @@ class FaceSynchronizer:
                     self.repository.update_sample(sample)
                     logger.info("Odrzucono zdjęcie %s: %s", sample.remote_id, reason)
                     continue
-                self._ignore_processed(lambda: api.accept_face_sample(sample.remote_id, model, embeddings))
+                self._ignore_processed(lambda: api.accept_face_sample(sample.remote_id, embeddings))
             except (ApiUnavailable, DeviceRevoked):
                 raise
             except ApiError as exc:
@@ -148,7 +146,7 @@ class FaceSynchronizer:
             sample.image_path = str(self.faces.save_face_image(sample.person_id, crop))
             sample.status = SampleStatus.ACCEPTED
             self.repository.update_sample(sample)
-            self.repository.save_embeddings(sample.id, model, embeddings)
+            self.repository.save_embeddings(sample.id, embeddings)
             if old_image:
                 Path(old_image).unlink(missing_ok=True)
             processed += 1
@@ -159,15 +157,14 @@ class FaceSynchronizer:
         return processed
 
     def fill_missing_embeddings(self, api: DeviceApi) -> int:
-        """Wektory bieżącego modelu dla przyjętych zdjęć, którym ich brakuje w API (np. po zmianie modelu)."""
-        model = self.faces.model_name
+        """Wektory dla przyjętych zdjęć, którym ich brakuje w API (np. zdjęcia dodane przed przejściem na SFace)."""
         done = 0
         for remote_id in sorted(self.needs_embeddings):
             sample = self.repository.get_sample_by_remote_id(remote_id)
             if sample is None or self._waiting(remote_id):
                 self.needs_embeddings.discard(remote_id)
                 continue
-            embeddings = self.repository.get_embeddings(sample.id, model)
+            embeddings = self.repository.get_embeddings(sample.id)
             try:
                 if not embeddings:
                     if not self.faces.models_ready:
@@ -175,8 +172,8 @@ class FaceSynchronizer:
                     embeddings = self._compute_embeddings(self._load_image(api, sample))
                     if not embeddings:
                         continue
-                    self.repository.save_embeddings(sample.id, model, embeddings)
-                api.put_embeddings(remote_id, model, embeddings)
+                    self.repository.save_embeddings(sample.id, embeddings)
+                api.put_embeddings(remote_id, embeddings)
             except (ApiUnavailable, DeviceRevoked):
                 raise
             except ApiError as exc:

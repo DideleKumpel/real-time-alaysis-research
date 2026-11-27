@@ -45,10 +45,9 @@ public class FaceEmbeddingConfiguration : IEntityTypeConfiguration<FaceEmbedding
     public void Configure(EntityTypeBuilder<FaceEmbedding> builder)
     {
         builder.HasKey(e => e.Id);
-        builder.Property(e => e.Model).HasMaxLength(64).IsRequired();
         builder.Property(e => e.Variant).HasMaxLength(32).IsRequired();
         builder.Property(e => e.Vector).HasColumnType("real[]").IsRequired();
-        builder.HasIndex(e => new { e.SampleId, e.Model, e.Variant }).IsUnique();
+        builder.HasIndex(e => new { e.SampleId, e.Variant }).IsUnique();
         builder.HasOne(e => e.Sample).WithMany(s => s.Embeddings).HasForeignKey(e => e.SampleId).OnDelete(DeleteBehavior.Cascade);
     }
 }

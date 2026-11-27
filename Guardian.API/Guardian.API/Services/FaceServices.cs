@@ -168,7 +168,7 @@ public sealed class FaceSampleService(
         }
 
         var identity = await identities.FindInScopeAsync(familyId, metadata.IdentityId!.Value, ct) ?? throw new NotFoundException();
-        var model = EmbeddingValidator.Validate(metadata.Model, metadata.Embeddings, requireOriginal: true);
+        EmbeddingValidator.Validate(metadata.Embeddings, requireOriginal: true);
 
         await using var content = file.OpenReadStream();
         if (ImageSignature.Detect(content)?.Extension != extension)  // treść pliku musi zgadzać się z Content-Type
@@ -188,7 +188,7 @@ public sealed class FaceSampleService(
             ProcessedByDeviceId = deviceId,
         };
         foreach (var e in metadata.Embeddings)
-            sample.Embeddings.Add(new FaceEmbedding { Model = model, Variant = e.Variant, Vector = e.Vector });
+            sample.Embeddings.Add(new FaceEmbedding { Variant = e.Variant, Vector = e.Vector });
         samples.Add(sample);
 
         await uow.SaveChangesAsync(ct);
@@ -225,8 +225,8 @@ public sealed class FaceSampleService(
         switch (request.Status)
         {
             case FaceSampleStatus.Accepted:
-                var model = EmbeddingValidator.Validate(request.Model, request.Embeddings, requireOriginal: true);
-                await UpsertEmbeddingsAsync(sample.Id, model, request.Embeddings!, ct);
+                EmbeddingValidator.Validate(request.Embeddings, requireOriginal: true);
+                await UpsertEmbeddingsAsync(sample.Id, request.Embeddings!, ct);
                 sample.RejectionReason = null;
                 break;
             case FaceSampleStatus.Rejected:
@@ -246,29 +246,29 @@ public sealed class FaceSampleService(
         return FaceMapping.ToDto(sample);
     }
 
-    /// <summary>Dołożenie embeddingów innego modelu do przyjętego zdjęcia (po zmianie modelu w desktopie).</summary>
+    /// <summary>Embeddingi przyjętego zdjęcia, które ich nie ma (np. po migracji na SFace) albo którym brakuje wariantów.</summary>
     public async Task PutEmbeddingsAsync(Guid familyId, Guid sampleId, PutEmbeddingsRequest request, CancellationToken ct)
     {
         var sample = await samples.FindInScopeAsync(familyId, sampleId, ct) ?? throw new NotFoundException();
         if (sample.Status != FaceSampleStatus.Accepted)
             throw new ConflictException("sample_not_accepted", "Embeddingi można dodać tylko do przyjętego zdjęcia.");
 
-        var model = EmbeddingValidator.Validate(request.Model, request.Embeddings, requireOriginal: false);
-        await UpsertEmbeddingsAsync(sample.Id, model, request.Embeddings, ct);
+        EmbeddingValidator.Validate(request.Embeddings, requireOriginal: false);
+        await UpsertEmbeddingsAsync(sample.Id, request.Embeddings, ct);
         await uow.SaveChangesAsync(ct);
         await access.BumpForIdentityAsync(sample.Identity, ct);
     }
 
-    /// <summary>Upsert po (zdjęcie, model, wariant) — ponowienie żądania jest bezpieczne.</summary>
-    private async Task UpsertEmbeddingsAsync(Guid sampleId, string model, IEnumerable<EmbeddingDto> items, CancellationToken ct)
+    /// <summary>Upsert po (zdjęcie, wariant) — ponowienie żądania jest bezpieczne.</summary>
+    private async Task UpsertEmbeddingsAsync(Guid sampleId, IEnumerable<EmbeddingDto> items, CancellationToken ct)
     {
-        var existing = (await embeddings.ListAsync(sampleId, model, ct)).ToDictionary(e => e.Variant, StringComparer.Ordinal);
+        var existing = (await embeddings.ListAsync(sampleId, ct)).ToDictionary(e => e.Variant, StringComparer.Ordinal);
         foreach (var item in items)
         {
             if (existing.TryGetValue(item.Variant, out var embedding))
                 embedding.Vector = item.Vector;
             else
-                embeddings.Add(new FaceEmbedding { SampleId = sampleId, Model = model, Variant = item.Variant, Vector = item.Vector });
+                embeddings.Add(new FaceEmbedding { SampleId = sampleId, Variant = item.Variant, Vector = item.Vector });
         }
     }
 
@@ -286,7 +286,7 @@ public sealed class FaceSampleService(
             throw new ValidationException("metadata", "Niepoprawny JSON w części metadata.");
         }
         if (metadata?.Id is null || metadata.IdentityId is null)
-            throw new ValidationException("metadata", "Wymagane pola: id, identityId, model, embeddings.");
+            throw new ValidationException("metadata", "Wymagane pola: id, identityId, embeddings.");
         return metadata;
     }
 }
@@ -295,15 +295,14 @@ public sealed class FaceSampleService(
 public sealed class FaceSyncService(FamilyRepository families, FaceIdentityRepository identities)
 {
     /// <summary>Zwraca null, gdy stacja ma aktualną wersję (kontroler odpowiada 304).</summary>
-    public async Task<FaceSyncDto?> GetSnapshotAsync(Guid familyId, int? knownVersion, string? model, CancellationToken ct)
+    public async Task<FaceSyncDto?> GetSnapshotAsync(Guid familyId, int? knownVersion, CancellationToken ct)
     {
-        var trimmedModel = Guard.Name(model, "model", 64);
         // Wersja czytana przed danymi: migawka jest co najmniej tak świeża jak zwrócona wersja.
         var version = await families.GetFaceDataVersionAsync(familyId, ct);
         if (knownVersion == version)
             return null;
 
-        var snapshot = await identities.GetSnapshotAsync(familyId, trimmedModel, ct);
+        var snapshot = await identities.GetSnapshotAsync(familyId, ct);
         var items = snapshot.Select(i => new FaceSyncIdentityDto(
             i.Id, FaceMapping.Kind(i), i.UserId, i.DisplayName,
             i.Samples.Select(s => new FaceSyncSampleDto(

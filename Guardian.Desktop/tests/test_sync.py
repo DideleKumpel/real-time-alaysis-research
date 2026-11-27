@@ -25,7 +25,7 @@ from app.utils.ids import new_id
 from fakes import FakeDetector, FakeEmbedder
 
 BASE = "http://api.test"
-MODEL = "Facenet512"
+MODEL = "SFace"
 API = "/api/v1/devices/me"
 
 
@@ -178,7 +178,7 @@ def _sample_with_embeddings(env: Env, person_id: int, *, synced: bool, remote_id
     path = env.tmp_path / f"{new_id()}.jpg"
     cv2.imwrite(str(path), np.full((120, 120, 3), 128, np.uint8))
     sample = env.faces_repo.add_sample(FaceSample(None, person_id, image_path=str(path), remote_id=remote_id or new_id(), synced=synced))
-    env.faces_repo.save_embeddings(sample.id, MODEL, [("original", np.ones(3, np.float32))])
+    env.faces_repo.save_embeddings(sample.id, [("original", np.ones(3, np.float32))])
     return sample
 
 
@@ -196,7 +196,7 @@ def test_snapshot_replaces_cache_but_keeps_unsent_samples(database, tmp_path):
         ]),
         FaceSyncIdentity("id-babcia", "Family", None, "Babcia", [FaceSyncSample("p-1", "Pending", needs_embeddings=True)]),
     ])
-    env.face_sync.apply_snapshot(snapshot, MODEL)
+    env.face_sync.apply_snapshot(snapshot)
 
     persons = {p.name: p for p in env.faces.list_persons()}
     assert set(persons) == {"Anna K.", "Babcia", "Lokalny"}  # usunięty w API znika, lokalny zostaje
@@ -236,7 +236,7 @@ def test_pending_sample_processed_by_station(database, tmp_path, api, heads):
     body = json.loads(result.calls.last.request.content)
     stored = env.faces_repo.get_sample_by_remote_id("p-1")
     if heads:
-        assert body["status"] == "Accepted" and body["model"] == MODEL and len(body["embeddings"]) == 7
+        assert body["status"] == "Accepted" and "model" not in body and len(body["embeddings"]) == 7
         assert stored.status is SampleStatus.ACCEPTED and env.faces.known_faces()["Babcia"].shape[0] == 7
     else:
         assert body == {"status": "Rejected", "rejectionReason": "Nie wykryto twarzy na obrazie."}

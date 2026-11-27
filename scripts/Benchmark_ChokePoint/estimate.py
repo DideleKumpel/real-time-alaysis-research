@@ -147,7 +147,7 @@ def main():
     print("=" * 78)
     result = {"read_ms": read_ms, "night_ms": night_ms, "yolo": yolo_stats, "faces": face_stats, "scenarios": {}}
     pre = [y for y in cfg.PRESELECTED_YOLO if y in yolo_stats]
-    print(f"{'scenariusz':<62} {'klatek':>7} {'Facenet512+Facenet':>19} {'+ 4 dodatkowe':>14} {'preselekcja, 6 tw.':>17}")
+    print(f"{'scenariusz':<62} {'klatek':>7} {'model aplikacji':>19} {'+ 4 dodatkowe':>14} {'preselekcja, 6 tw.':>17}")
     tot_app = tot_all = tot_pre = 0.0
     for key, sc in cfg.SCENARIOS.items():
         if not (scenario_sequences(sequences, sc, "enroll") and scenario_sequences(sequences, sc, "probe")):

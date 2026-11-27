@@ -3,8 +3,8 @@
 Przykłady (uruchamiać z folderu scripts/Benchmark_ChokePoint):
     python run_benchmark.py --list-models                 # pokaż dostępne modele
     python run_benchmark.py --quick                       # test działania (2 modele YOLO, 1 przebieg, kilka przejść na sekwencję)
-    python run_benchmark.py                               # pełny benchmark: wszystkie YOLO × Facenet512/Facenet, 3 przebiegi
-    python run_benchmark.py --extra-face-models           # + ArcFace, SFace, VGG-Face, GhostFaceNet
+    python run_benchmark.py                               # pełny benchmark: 4 YOLO × model twarzy aplikacji (SFace), 3 przebiegi
+    python run_benchmark.py --extra-face-models           # + Facenet512, Facenet, ArcFace, VGG-Face, GhostFaceNet
     python run_benchmark.py --scenarios p2                # tylko wybrane scenariusze
     python run_benchmark.py --resume results/2026-11-14_2100   # dokończ przerwany benchmark
 """
@@ -36,7 +36,7 @@ def parse_args():
     ap.add_argument("--yolo", nargs="+", help="nazwy modeli YOLO (domyślnie 4 z preselekcji: "
                     + ", ".join(cfg.PRESELECTED_YOLO) + "; --yolo all = wszystkie)")
     ap.add_argument("--face-models", nargs="+", help="modele DeepFace (domyślnie modele z aplikacji)")
-    ap.add_argument("--extra-face-models", action="store_true", help="dodaj ArcFace, SFace, VGG-Face, GhostFaceNet")
+    ap.add_argument("--extra-face-models", action="store_true", help="dodaj Facenet512, Facenet, ArcFace, VGG-Face, GhostFaceNet")
     ap.add_argument("--scenarios", nargs="+", choices=list(cfg.SCENARIOS), default=None,
                     help="p1 = portal 1 (wnętrze), p2 = portal 2 (zmienne światło); domyślnie wszystkie z danymi")
     ap.add_argument("--conditions", nargs="+", default=["day", "night"], choices=["day", "night"])
