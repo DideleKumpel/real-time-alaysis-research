@@ -77,9 +77,9 @@ Mierzy każdy model na 30 klatkach i wypisuje tabelę czasów dla scenariuszy p1
 | Komenda | Co robi |
 |---|---|
 | `python run_benchmark.py --quick` | test działania (2 YOLO, 1 przebieg, kilka przejść) |
-| `python run_benchmark.py --scenarios p1` | jeden scenariusz: 4 YOLO z preselekcji × Facenet512/Facenet |
+| `python run_benchmark.py --scenarios p1` | jeden scenariusz: 4 YOLO z preselekcji × SFace (model aplikacji) |
 | `python run_benchmark.py --yolo all` | wszystkie 9 modeli YOLO zamiast preselekcji |
-| `python run_benchmark.py --scenarios p1 p2 --extra-face-models` | oba scenariusze, z ArcFace, SFace, VGG-Face i GhostFaceNet |
+| `python run_benchmark.py --scenarios p1 p2 --extra-face-models` | oba scenariusze, z Facenet512, Facenet, ArcFace, VGG-Face i GhostFaceNet |
 | `python run_benchmark.py --yolo desktop/best yolov8n yolo26s` | tylko wybrane modele YOLO (krócej) |
 | `python run_benchmark.py --resume results\<folder>` | dokończenie przerwanego benchmarku |
 | `python run_benchmark.py --report-only results\<folder>` | ponowne przeliczenie raportów i wykresów |
@@ -100,9 +100,29 @@ python load_test.py --device cpu --yolo yolo26s yolov8m          # ile kamer obs
 ```
 
 > **Preselekcja YOLO** (domyślnie): `yolo26m` (najlepsze AP głowy), `yolov8m` (najlepsze mAP i recall), `yolo26s`
-> (najlepszy kompromis; to ten sam plik co `Guardian.Desktop/models/best.pt`, identyczny MD5) i `yolov8n` (najszybszy).
+> (najlepszy kompromis; to ten sam plik co `Guardian.Desktop/models/best.pt`, identyczny MD5; `desktop/yolo26m` = `yolo26m`, domyślny model aplikacji) i `yolov8n` (najszybszy).
 > Pozostałe (yolo11m, yolov10m, yolo11s, yolov10s) są zdominowane w `models/YOLO/comperason/tabela_zbiorcza.csv`:
 > mają gorszą jakość przy tej samej lub mniejszej szybkości.
+
+## 3a. Notatniki Jupyter (uruchamianie kawałkami)
+
+Te same kroki co skrypty z tabeli wyżej, podzielone na komórki. Logika jest w modułach `.py` (notatnik je importuje),
+więc notatnik i CLI liczą dokładnie to samo. Otwórz notatnik z folderu `scripts\Benchmark_ChokePoint`.
+
+| Notatnik | Odpowiednik | Kawałki |
+|---|---|---|
+| `NB01_Dane_i_szacowanie.ipynb` | `check_dataset.py --preview`, `estimate.py` | dane → podgląd dzień/noc → czas YOLO → czas DeepFace → szacunek |
+| `NB02_Benchmark_jakosci.ipynb` | `run_benchmark.py` | `run_part("p1", 1, yolo="yolov8n")` = jeden scenariusz × przebieg × YOLO; raport z niepełnych danych |
+| `NB03_Statystyki_komponentow.ipynb` | `component_benchmark.py` | kalibracja → poziom 1 (twarze) → poziomy 2–3 (YOLO, wycięcie) → raport |
+| `NB04_Test_obciazenia.ipynb` | `load_test.py` | cache nocy → `run_load(...)` dla wybranych warunków / przebiegów / liczby kamer → raport |
+| `NB05_ONNX.ipynb` | `onnx_benchmark.py` | YOLO model po modelu → DeepFace → raport |
+| `NB06_Ilustracje.ipynb` | `visualize.py` | galeria → wybór klatek → panele pokazane w notatniku |
+
+Każda część zapisuje wyniki od razu (pliki `.done` jak w CLI), więc po przerwaniu wystarczy uruchomić komórkę ponownie;
+po restarcie kernela ustaw `RESUME_DIR` / `OUT_DIR` w komórce konfiguracji. Notatniki są generowane przez
+`notebooks_src/build_notebooks.py` — zmiany wprowadzaj tam i uruchom `python notebooks_srcuild_notebooks.py`.
+
+Model z fine-tuningu nocnego (`scripts/YOLO/YOLO_Night_FineTuning.ipynb`) jest widoczny jako `yolo26m-night` — dopisz go do `YOLO`.
 
 ## 4. Protokół
 
@@ -194,7 +214,7 @@ Nie instaluj jednocześnie `onnxruntime` i `onnxruntime-gpu`. Bez `onnxruntime-g
 
 Komendy:
 ```powershell
-python onnx_benchmark.py                                   # 4 YOLO + Facenet512, Facenet, 200 klatek × 3 powtórzenia
+python onnx_benchmark.py                                   # 4 YOLO, 200 klatek × 3 powtórzenia (SFace to model OpenCV — bez wersji Keras)
 python onnx_benchmark.py --face-models Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
 python onnx_benchmark.py --report-only results\onnx_<data>
 ```
@@ -227,7 +247,7 @@ W benchmarku całego systemu wynik DeepFace zależy od tego, jak YOLO wycięło 
    - IoU ramki z ramką wzorcową, przesunięcie oczu od środka ramki,
    - ms na klatkę,
    - obok metryki z treningu (`tabela_zbiorcza.csv`).
-3. **Wpływ wycięcia.** Jeden model twarzy (`--ref-face-model`, domyślnie Facenet512) na wycinkach z każdego YOLO (galeria też z YOLO, jak w aplikacji) vs na wycinku wzorcowym. Kolumny Δ rank-1 i Δ AUC pokazują stratę przez wycięcie.
+3. **Wpływ wycięcia.** Jeden model twarzy (`--ref-face-model`, domyślnie model aplikacji — SFace) na wycinkach z każdego YOLO (galeria też z YOLO, jak w aplikacji) vs na wycinku wzorcowym. Kolumny Δ rank-1 i Δ AUC pokazują stratę przez wycięcie.
 
 Próbki: z każdego przejścia osoby 4 klatki (`--frames-per-pass`). Embeddingi liczone są raz, a 3 przebiegi to 3 losowania domowników (średnia ± odch.). Szum nocy ma stałe ziarno.
 Wyniki: `results\komponenty_<data>\<scenariusz>\KOMPONENTY_RAPORT.md`, `tables\face_summary.csv`, `yolo_summary.csv`, `crop_summary.csv`, wykresy `charts\K1–K3`.
