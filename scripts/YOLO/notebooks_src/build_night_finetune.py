@@ -1,6 +1,10 @@
-"""Generuje scripts/YOLO/YOLO_Night_FineTuning.ipynb (fine-tuning YOLO na obrazach nocnych).
+"""Generuje notatniki fine-tuningu YOLO na obrazach nocnych — jeden na model z preselekcji benchmarku.
 
-    python scripts/YOLO/notebooks_src/build_night_finetune.py
+    python scripts/YOLO/notebooks_src/build_night_finetune.py yolov8m      # YOLO_Night_FineTuning_yolov8m.ipynb
+    python scripts/YOLO/notebooks_src/build_night_finetune.py              # wszystkie profile
+
+Profile (PROFILES) różnią się modelem bazowym, rozdzielczością i opisem wyników z benchmarku ChokePoint;
+komórki są wspólne. Model yolo26m (pierwszy) ma notatnik YOLO_Night_FineTuning.ipynb.
 """
 
 from __future__ import annotations
@@ -9,7 +13,25 @@ from pathlib import Path
 
 import nbformat as nbf
 
-OUT = Path(__file__).resolve().parents[1] / "YOLO_Night_FineTuning.ipynb"
+YOLO_DIR = Path(__file__).resolve().parents[1]
+
+# Preselekcja benchmarku ChokePoint (komponenty_2026-11-16_2154), w kolejności recall głowy w symulowanej nocy.
+# recall: (dzień P1, dzień P2, noc P1, noc P2)
+PROFILES = {
+    "yolo26m": dict(run="yolo26m_V1_S10000_E150_IMG800", img=800, batch=16, recall=(95.8, 82.3, 18.0, 27.4),
+                    notebook="YOLO_Night_FineTuning.ipynb",
+                    why="najlepszy recall głowy w nocy i łącznie w dzień — domyślny model aplikacji"),
+    "yolov8m": dict(run="yolov8m_V1_S10000_E150_IMG800", img=800, batch=16, recall=(94.8, 71.4, 9.6, 3.4),
+                    notebook="YOLO_Night_FineTuning_yolov8m.ipynb",
+                    why="najlepsze mAP@0.5 w treningu (0,778) i najlepsza precyzja głowy w dzień (P1 98,6%, F1 96,7%), "
+                        "ale w nocy wykrywa głowę rzadko"),
+    "yolov8n": dict(run="yolov8n_V1_S10000_E100_IMG640", img=640, batch=16, recall=(73.4, 57.5, 6.1, 11.0),
+                    notebook="YOLO_Night_FineTuning_yolov8n.ipynb",
+                    why="najszybszy (53 kl./s na CPU) — kandydat na stacje bez karty graficznej"),
+    "yolo26s": dict(run="yolo26s_V1_S10000_E150_IMG640", img=640, batch=32, recall=(82.8, 51.8, 1.6, 3.9),
+                    notebook="YOLO_Night_FineTuning_yolo26s.ipynb",
+                    why="najlepszy kompromis szybkość / jakość (to ten sam plik co Guardian.Desktop/models/best.pt)"),
+}
 
 
 def md(text):
@@ -24,8 +46,8 @@ CELLS = [
     md("""
 # Fine-tuning YOLO do pracy w nocy
 
-Punkt wyjścia: **yolo26m** (`models/YOLO/yolo26m_V1_S10000_E150_IMG800`), który w benchmarku ChokePoint miał najlepszy
-recall głowy w symulowanej nocy (18% P1, 27% P2), ale to nadal kilka razy mniej niż w dzień (96% / 82%).
+Punkt wyjścia: **@@NAME@@** (`models/YOLO/@@RUN@@`) — @@WHY@@.
+Recall głowy w benchmarku ChokePoint: dzień @@R_DAY@@, symulowana noc @@R_NIGHT@@.
 
 Plan:
 1. z obrazów Person&Head (Open Images) robimy ich **nocne wersje** tą samą fizyką co benchmark (`night.py`:
@@ -65,7 +87,7 @@ if torch.cuda.is_available():
     code('''
 DAY_DATASET = PROJECT_ROOT / "datasets" / "Person&Head_DataSet"          # ten sam zbiór co w YOLO_Training_Blackwell
 NIGHT_DATASET = PROJECT_ROOT / "datasets" / "Person&Head_Night"           # tu trafią nocne wersje zdjęć
-BASE_RUN = PROJECT_ROOT / "models" / "YOLO" / "yolo26m_V1_S10000_E150_IMG800"
+BASE_RUN = PROJECT_ROOT / "models" / "YOLO" / "@@RUN@@"
 BASE_MODEL = BASE_RUN / "weights" / "best.pt"
 RUNS_DIR = Path.cwd() / "runs" / "detect"
 
@@ -83,9 +105,9 @@ GRAYSCALE_PROB = 0.85         # część kamer w nocy zostaje w kolorze (słabe 
 
 #train variables (fine-tuning: mniej epok i mniejszy learning rate niż trening od zera)
 EPOCHS = 40
-BATCH = 16
+BATCH = @@BATCH@@
 WORKERS = 4
-IMG_SIZE = 800                # tak jak model bazowy yolo26m
+IMG_SIZE = @@IMG@@                # tak jak model bazowy @@NAME@@
 PATIENCE = 10
 LR0 = 0.0005                  # AdamW; za duży LR „rozjedzie” to, czego model nauczył się w dzień
 LRF = 0.1
@@ -94,8 +116,8 @@ FREEZE = 0                    # np. 10 = zamrożony backbone (szybciej, mniejsze
 VERSION = 1
 NUMBER_OF_SAMPLES = len(list((DAY_DATASET / "images" / "train").glob("*.jpg"))) + \\
                     len(list((DAY_DATASET / "images" / "val").glob("*.jpg")))
-# "yolo26m-night" jako pierwszy człon nazwy: benchmark i aplikacja rozpoznają model po nazwie folderu
-MODEL_NAME = f"yolo26m-night_V{VERSION}_S{NUMBER_OF_SAMPLES}_E{EPOCHS}_IMG{IMG_SIZE}_B{BATCH}"
+# "@@NAME@@-night" jako pierwszy człon nazwy: benchmark i aplikacja rozpoznają model po nazwie folderu
+MODEL_NAME = f"@@NAME@@-night_V{VERSION}_S{NUMBER_OF_SAMPLES}_E{EPOCHS}_IMG{IMG_SIZE}_B{BATCH}"
 print(MODEL_NAME)
 '''),
     md("""
@@ -209,7 +231,7 @@ def evaluate(weights, tag):
                      "głowa P": p, "głowa R": r, "głowa AP50": ap50})
     return rows
 
-baseline = evaluate(BASE_MODEL, "yolo26m (bazowy)")
+baseline = evaluate(BASE_MODEL, "@@NAME@@ (bazowy)")
 display(pd.DataFrame(baseline).round(4))
 '''),
     md("Model fine-tuning"),
@@ -282,8 +304,9 @@ if results_csv.exists():
     md("Base vs fine-tuned: day and night validation (Open Images)"),
     code('''
 FT_MODEL = results_dir / "weights" / "best.pt"
-tuned = evaluate(FT_MODEL, "yolo26m-night")
+tuned = evaluate(FT_MODEL, "@@NAME@@-night")
 cmp = pd.DataFrame(baseline + tuned)
+cmp.to_csv(results_dir / "porownanie_walidacja.csv", index=False, encoding="utf-8")
 display(cmp.round(4))
 
 pivot = cmp.pivot(index="warunki", columns="model", values="głowa R")
@@ -296,7 +319,7 @@ ChokePoint: head detection day / night (benchmark protocol)
 
 To samo kryterium co w benchmarku komponentów: głowa wykryta, gdy ramka „head” zawiera środek oczu z ground truth.
 Noc = `DEFAULT_NIGHT` z benchmarku. ChokePoint nie był używany w treningu.
-Pełne porównanie: dopisz `"yolo26m-night"` do `YOLO` w `Benchmark_ChokePoint/NB03_Statystyki_komponentow.ipynb`.
+Pełne porównanie: dopisz `"@@NAME@@-night"` do `YOLO` w `Benchmark_ChokePoint/NB03_Statystyki_komponentow.ipynb`.
 """),
     code('''
 import bench_config as cfg
@@ -305,6 +328,10 @@ from chokepoint import discover
 from ai.yolo_detector import YoloDetector
 
 CHOKEPOINT_SCENARIOS = ["p1", "p2"]
+# dodatkowe modele do porównania na ChokePoint, np. wcześniej dotrenowane modele nocne
+COMPARE_WITH = [(p.parents[1].name.split("_")[0], p) for p in sorted((PROJECT_ROOT / "models" / "YOLO").glob("*-night_*/weights/best.pt"))
+                if p.parents[1].name.split("_")[0] != "@@NAME@@-night"]
+print("Porównanie także z:", [n for n, _ in COMPARE_WITH] or "—")
 sequences, _ = discover(cfg.DATASET_DIR)
 rows = []
 for key in CHOKEPOINT_SCENARIOS:
@@ -312,7 +339,7 @@ for key in CHOKEPOINT_SCENARIOS:
     if not data:
         print(f"{key}: brak danych ChokePoint — pomijam")
         continue
-    for tag, weights in (("yolo26m (bazowy)", BASE_MODEL), ("yolo26m-night", FT_MODEL)):
+    for tag, weights in [("@@NAME@@ (bazowy)", BASE_MODEL), ("@@NAME@@-night", FT_MODEL)] + COMPARE_WITH:
         det = YoloDetector(str(weights), confidence=cfg.YOLO_CONFIDENCE)
         det.load()
         for cond in ("day", "night"):
@@ -329,6 +356,7 @@ for key in CHOKEPOINT_SCENARIOS:
                          "czytelne (≥ min px)": readable / len(data["probes"]), "próbek": len(data["probes"])})
         del det
 chokepoint_cmp = pd.DataFrame(rows)
+chokepoint_cmp.to_csv(results_dir / "porownanie_chokepoint.csv", index=False, encoding="utf-8")
 display(chokepoint_cmp.round(3))
 '''),
     md("Benchmark"),
@@ -368,7 +396,7 @@ SET_AS_NIGHT_MODEL = False
 
 target = PROJECT_ROOT / "models" / "YOLO" / MODEL_NAME
 (target / "weights").mkdir(parents=True, exist_ok=True)
-for name in ("args.yaml", "results.csv"):
+for name in ("args.yaml", "results.csv", "porownanie_walidacja.csv", "porownanie_chokepoint.csv"):
     if (results_dir / name).exists():
         shutil.copyfile(results_dir / name, target / name)
 for name in ("best.pt", "last.pt"):
@@ -387,13 +415,32 @@ if SET_AS_NIGHT_MODEL:
 ]
 
 
+def render(name: str) -> list:
+    p = PROFILES[name]
+    r = p["recall"]
+    tokens = {"@@NAME@@": name, "@@RUN@@": p["run"], "@@WHY@@": p["why"], "@@IMG@@": str(p["img"]),
+              "@@BATCH@@": str(p["batch"]), "@@R_DAY@@": f"{r[0]:g}% (P1) / {r[1]:g}% (P2)",
+              "@@R_NIGHT@@": f"{r[2]:g}% / {r[3]:g}%"}
+    cells = []
+    for cell in CELLS:
+        text = cell.source
+        for k, v in tokens.items():
+            text = text.replace(k, v)
+        assert "@@" not in text, text[:80]
+        cells.append(md(text) if cell.cell_type == "markdown" else code(text))
+    return cells
+
+
 def main():
-    nb = nbf.v4.new_notebook(cells=CELLS, metadata={
-        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-        "language_info": {"name": "python", "version": "3.11.9"}})
-    nbf.validate(nb)
-    nbf.write(nb, OUT)
-    print("zapisano", OUT)
+    import sys
+    for name in sys.argv[1:] or list(PROFILES):
+        nb = nbf.v4.new_notebook(cells=render(name), metadata={
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python", "version": "3.11.9"}})
+        nbf.validate(nb)
+        out = YOLO_DIR / PROFILES[name]["notebook"]
+        nbf.write(nb, out)
+        print("zapisano", out)
 
 
 if __name__ == "__main__":
