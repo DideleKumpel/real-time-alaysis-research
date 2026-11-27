@@ -9,6 +9,8 @@ from app.services.monitoring_service import MonitoringService, MonitoringState
 from app.services.settings_service import SettingsService
 from app.views.components import COLORS, PageView, build_back_footer, build_header, run_in_background, button, card
 
+NIGHT_SAME_AS_DAY = "— ten sam co w dzień —"
+
 
 def _section(parent, row: int, title: str, subtitle: str) -> ctk.CTkFrame:
     frame = card(parent, corner_radius=16)
@@ -24,7 +26,7 @@ def _section(parent, row: int, title: str, subtitle: str) -> ctk.CTkFrame:
 
 
 class SettingsView(PageView):
-    """Ustawienia: czułość 1-5, model rozpoznawania twarzy, model YOLO, augmentacja zdjęć i automatyczne wylogowanie."""
+    """Ustawienia: czułość 1-5, model YOLO (dzień i noc), augmentacja zdjęć i automatyczne wylogowanie."""
 
     tick_interval_ms = 500
 
@@ -37,12 +39,13 @@ class SettingsView(PageView):
         self.auth_service = auth_service
         self._applying = False
 
-        self.face_choices = {f"{name} — {description}": name for name, (_, description) in config.FACE_MODELS.items()}
         self.yolo_choices = {option.label: option.id for option in settings_service.yolo_models}
+        self.night_choices = {NIGHT_SAME_AS_DAY: "", **self.yolo_choices}
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
-        build_header(self, "Ustawienia", "AI (zmiana modelu zatrzymuje na chwilę monitoring i przelicza bazę znanych twarzy) oraz automatyczne wylogowanie.", icon_name="tune")
+        build_header(self, "Ustawienia", "AI (zmiana modelu YOLO zatrzymuje na chwilę monitoring) oraz automatyczne wylogowanie. "
+                 f"Rozpoznawanie twarzy: {config.FACE_MODEL}.", icon_name="tune")
 
         body = ctk.CTkScrollableFrame(self, fg_color="transparent")
         body.grid(row=1, column=0, sticky="nsew", padx=16, pady=4)
@@ -59,26 +62,24 @@ class SettingsView(PageView):
         self.sensitivity_details = ctk.CTkLabel(sensitivity, text="", text_color=COLORS["muted"], justify="left", wraplength=1100)
         self.sensitivity_details.grid(row=4, column=0, padx=18, pady=(0, 14), sticky="w")
 
-        face = _section(body, 1, "Model rozpoznawania twarzy (DeepFace)",
-                        "Embeddingi różnych modeli są nieporównywalne — po zmianie baza twarzy jest przeliczana ze zapisanych zdjęć. "
-                        "Przy pierwszym użyciu model może zostać pobrany z internetu.")
-        self.face_menu = ctk.CTkOptionMenu(face, values=list(self.face_choices), width=520, command=lambda _: self._update_preview())
-        self.face_menu.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
-
-        yolo = _section(body, 2, "Model detekcji osób i głów (YOLO)",
+        yolo = _section(body, 1, "Model detekcji osób i głów (YOLO)",
                         "Modele z części badawczej (models/YOLO). Metryki pochodzą z tabeli porównawczej — modele 'm' są dokładniejsze, 's'/'n' szybsze.")
         self.yolo_menu = ctk.CTkOptionMenu(yolo, values=list(self.yolo_choices) or ["—"], width=520)
-        self.yolo_menu.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
+        self.yolo_menu.grid(row=2, column=0, padx=18, pady=(4, 4), sticky="w")
+        ctk.CTkLabel(yolo, text="Model nocny — używany automatycznie, gdy obraz jest czarno-biały (kamera w trybie IR) "
+                                "albo bardzo ciemny. Np. YOLO po fine-tuningu na obrazach nocnych.",
+                     text_color=COLORS["subtle"], wraplength=1100, justify="left").grid(row=3, column=0, padx=18, pady=(6, 0), sticky="w")
+        self.night_yolo_menu = ctk.CTkOptionMenu(yolo, values=list(self.night_choices), width=520)
+        self.night_yolo_menu.grid(row=4, column=0, padx=18, pady=(4, 14), sticky="w")
 
-        augmentation = _section(body, 3, "Augmentacja zdjęć twarzy",
+        augmentation = _section(body, 2, "Augmentacja zdjęć twarzy",
                                 "Do każdego zdjęcia domownika dodawane są warianty symulujące słabszą kamerę: rozmycie, niska rozdzielczość, "
                                 "kompresja, przyciemnienie, szum. Najwięcej daje wariant niskiej rozdzielczości (kamery o małej "
-                                "rozdzielczości / osoba daleko). Z Facenet512 nie zwiększał pomyłek w testach; z Facenet "
-                                "część obcych twarzy zaczynała być uznawana za domownika.")
+                                "rozdzielczości / osoba daleko). Benchmark ChokePoint liczył galerię z augmentacją.")
         self.augmentation = ctk.CTkSwitch(augmentation, text="Porównuj także z wariantami o obniżonej jakości", command=self._update_preview)
         self.augmentation.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
 
-        session = _section(body, 4, "Automatyczne wylogowanie",
+        session = _section(body, 3, "Automatyczne wylogowanie",
                            "Po tym czasie bez ruchu myszą i bez użycia klawiatury użytkownik jest wylogowywany (30 s wcześniej "
                            "pojawia się ostrzeżenie). Kamery, analiza AI i nagrywanie działają dalej. Zmiana zapisuje się od razu.")
         self.idle_minutes = ctk.CTkSegmentedButton(session, values=[f"{m} min" for m in IDLE_MINUTES_CHOICES],
@@ -102,18 +103,19 @@ class SettingsView(PageView):
     def _selected(self) -> AiSettings:
         return AiSettings(
             sensitivity=int(self.sensitivity.get()),
-            face_model=self.face_choices[self.face_menu.get()],
             yolo_model=self.yolo_choices.get(self.yolo_menu.get(), self.settings_service.current.yolo_model),
             augmentation=bool(self.augmentation.get()),
+            night_yolo_model=self.night_choices.get(self.night_yolo_menu.get(), self.settings_service.current.night_yolo_model),
         )
 
     def refresh(self):
         current = self.settings_service.current
         self.sensitivity.set(str(current.sensitivity))
-        self.face_menu.set(next(label for label, name in self.face_choices.items() if name == current.face_model))
         option = self.settings_service.find_yolo_model(current.yolo_model)
         if option is not None:
             self.yolo_menu.set(option.label)
+        night = self.settings_service.find_yolo_model(current.night_yolo_model) if current.night_yolo_model else None
+        self.night_yolo_menu.set(night.label if night is not None else NIGHT_SAME_AS_DAY)
         if current.augmentation:
             self.augmentation.select()
         else:
@@ -121,7 +123,7 @@ class SettingsView(PageView):
 
         self.idle_minutes.set(f"{self.idle_logout.minutes} min")
         editable = self._is_admin()
-        for widget in (self.idle_minutes, self.sensitivity, self.face_menu, self.yolo_menu, self.augmentation, self.save_button):
+        for widget in (self.idle_minutes, self.sensitivity, self.yolo_menu, self.night_yolo_menu, self.augmentation, self.save_button):
             widget.configure(state="normal" if editable else "disabled")
         if not editable:
             self.status_label.configure(text="Podgląd — ustawienia może zmieniać tylko administrator.", text_color=COLORS["subtle"])
@@ -147,7 +149,7 @@ class SettingsView(PageView):
         self.sensitivity_label.configure(text=f"Poziom {profile.level}: {profile.label}")
         self.sensitivity_details.configure(
             text=f"{profile.description}\n"
-                 f"Próg rozpoznania ({selected.face_model}): {self.settings_service.face_threshold(selected):.3f} · "
+                 f"Próg rozpoznania ({config.FACE_MODEL}): {self.settings_service.face_threshold(selected):.3f} · "
                  f"pewność YOLO ≥ {profile.yolo_confidence:.2f} · ruch ≥ {profile.motion_min_area_ratio * 100:.2g}% kadru · "
                  f"alarm „obca osoba” po {profile.min_unknown_frames} kl. · „brak twarzy” po {profile.min_suspicious_frames} kl. · "
                  f"rozpoznany domownik: {override}"

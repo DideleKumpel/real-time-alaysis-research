@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Models.Enums;
+using Guardian.API.Services;
 using Guardian.API.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,8 +23,8 @@ public sealed class MyFaceTests(ApiFactory factory) : ApiTestBase(factory)
         return user.Client.PostAsync("/api/v1/me/face/samples", form);
     }
 
-    private static async Task<FaceSyncDto> SyncAsync(TestDevice device, string model = "Facenet512") =>
-        await (await device.Client.GetAsync($"/api/v1/devices/me/face-sync?model={model}")).ReadAsync<FaceSyncDto>();
+    private static async Task<FaceSyncDto> SyncAsync(TestDevice device) =>
+        await (await device.Client.GetAsync("/api/v1/devices/me/face-sync")).ReadAsync<FaceSyncDto>();
 
     private async Task<TestUser> ConsentedUserAsync()
     {
@@ -85,13 +86,13 @@ public sealed class MyFaceTests(ApiFactory factory) : ApiTestBase(factory)
         // Stacja A przetwarza — stacja B dostaje gotowe wektory, właściciel dostaje push.
         await (await deviceA.Client.PostJsonAsync($"/api/v1/devices/me/face-samples/{uploaded.Id}/result", new
         {
-            status = "Accepted", model = "Facenet512", embeddings = new[] { new { variant = "original", vector = Vector() } },
+            status = "Accepted", embeddings = new[] { new { variant = "original", vector = Vector() } },
         })).ShouldBe(HttpStatusCode.OK);
 
         var atB = Assert.Single(Assert.Single((await SyncAsync(deviceB)).Identities).Samples);
         Assert.Equal(FaceSampleStatus.Accepted, atB.Status);
         Assert.False(atB.NeedsEmbeddings);
-        Assert.Equal(512, Assert.Single(atB.Embeddings).Vector.Length);
+        Assert.Equal(EmbeddingValidator.Dimension, Assert.Single(atB.Embeddings).Vector.Length);
 
         var mine = Assert.Single(await member.Client.GetJsonAsync<List<MyFaceSampleDto>>("/api/v1/me/face/samples"));
         Assert.Equal(FaceSampleStatus.Accepted, mine.Status);

@@ -82,13 +82,15 @@ def available_yolo_models() -> dict[str, Path]:
 PRESELECTED_YOLO = ("yolo26m", "yolov8m", "yolo26s", "yolov8n")
 
 # --- Modele twarzy -----------------------------------------------------------------
-# Modele z aplikacji: (próg bazowy, opis) z settings.FACE_MODELS.
-APP_FACE_MODELS: dict[str, float] = {name: thr for name, (thr, _) in app_settings.FACE_MODELS.items()}
+# Model z aplikacji (SFace) z jej progiem.
+APP_FACE_MODELS: dict[str, float] = {app_settings.FACE_MODEL: app_settings.FACE_THRESHOLD}
 
-# Modele dodatkowe (flaga --extra-face-models) — progi kosinusowe rekomendowane przez DeepFace.
+# Modele dodatkowe (flaga --extra-face-models) do porównania. Facenet512/Facenet: progi z poprzednich wersji
+# aplikacji; pozostałe: progi kosinusowe rekomendowane przez DeepFace.
 EXTRA_FACE_MODELS: dict[str, float] = {
+    "Facenet512": 0.30,
+    "Facenet": 0.40,
     "ArcFace": 0.68,
-    "SFace": 0.593,
     "VGG-Face": 0.68,
     "GhostFaceNet": 0.65,
 }
@@ -111,7 +113,7 @@ USE_AUGMENTATION = app_settings.DEFAULT_AUGMENTATION
 MOTION_DIFF_THRESHOLD = app_settings.MOTION_DIFF_THRESHOLD
 AI_HOLD_SECONDS = app_settings.AI_HOLD_SECONDS
 DEFAULT_YOLO = "desktop/" + Path(app_settings.DEFAULT_YOLO_MODEL).stem   # model domyślny aplikacji
-DEFAULT_FACE_MODEL = app_settings.DEFAULT_FACE_MODEL
+DEFAULT_FACE_MODEL = app_settings.FACE_MODEL
 GRACE_SECONDS = app_settings.EVENT_GRACE_SECONDS
 MAX_EVENT_SECONDS = app_settings.MAX_EVENT_SECONDS
 

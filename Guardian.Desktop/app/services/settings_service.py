@@ -53,7 +53,7 @@ def discover_yolo_models() -> list[YoloModelOption]:
 
 
 class SettingsService:
-    """Bieżące ustawienia AI (czułość, modele, augmentacja) zapisywane w data/app_settings.json."""
+    """Bieżące ustawienia AI (czułość, modele YOLO, augmentacja) zapisywane w data/app_settings.json."""
 
     def __init__(self, repository: SettingsRepository, yolo_models: list[YoloModelOption] | None = None,
                  on_change: Callable[[AiSettings], None] | None = None):
@@ -62,19 +62,19 @@ class SettingsService:
         self.yolo_models = yolo_models if yolo_models is not None else discover_yolo_models()
         defaults = AiSettings(
             sensitivity=config.DEFAULT_SENSITIVITY,
-            face_model=config.DEFAULT_FACE_MODEL,
             yolo_model=config.DEFAULT_YOLO_MODEL,
             augmentation=config.DEFAULT_AUGMENTATION,
+            night_yolo_model=config.DEFAULT_NIGHT_YOLO_MODEL,
         )
         self.current = self._sanitize(repository.load(defaults), defaults)
 
     def _sanitize(self, settings: AiSettings, defaults: AiSettings) -> AiSettings:
-        if settings.face_model not in config.FACE_MODELS:
-            logger.warning("Nieznany model twarzy %s — używam %s", settings.face_model, defaults.face_model)
-            settings = replace(settings, face_model=defaults.face_model)
         if self.find_yolo_model(settings.yolo_model) is None:
             logger.warning("Brak modelu YOLO %s — używam %s", settings.yolo_model, defaults.yolo_model)
             settings = replace(settings, yolo_model=defaults.yolo_model)
+        if settings.night_yolo_model and self.find_yolo_model(settings.night_yolo_model) is None:
+            logger.warning("Brak nocnego modelu YOLO %s — w nocy używam modelu dziennego", settings.night_yolo_model)
+            settings = replace(settings, night_yolo_model="")
         return replace(settings, sensitivity=get_profile(settings.sensitivity).level)
 
     @property
@@ -83,8 +83,7 @@ class SettingsService:
 
     def face_threshold(self, settings: AiSettings | None = None) -> float:
         settings = settings or self.current
-        base_threshold, _ = config.FACE_MODELS[settings.face_model]
-        return round(base_threshold * get_profile(settings.sensitivity).threshold_factor, 4)
+        return round(config.FACE_THRESHOLD * get_profile(settings.sensitivity).threshold_factor, 4)
 
     def find_yolo_model(self, model_id: str) -> YoloModelOption | None:
         return next((option for option in self.yolo_models if option.id == model_id), None)
@@ -92,6 +91,14 @@ class SettingsService:
     def yolo_model_path(self, settings: AiSettings | None = None) -> str:
         option = self.find_yolo_model((settings or self.current).yolo_model)
         return option.path if option else config.resolve_model_path()
+
+    def night_yolo_model_path(self, settings: AiSettings | None = None) -> str | None:
+        """Ścieżka modelu nocnego albo None, gdy w nocy ma działać model dzienny."""
+        settings = settings or self.current
+        if not settings.night_yolo_model or settings.night_yolo_model == settings.yolo_model:
+            return None
+        option = self.find_yolo_model(settings.night_yolo_model)
+        return option.path if option else None
 
     def save(self, settings: AiSettings) -> None:
         self.repository.save(settings)

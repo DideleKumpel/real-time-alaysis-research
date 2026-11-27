@@ -342,19 +342,19 @@ class MonitoringService:
     def apply_settings(self, new: AiSettings) -> None:
         """Zapisuje i stosuje ustawienia (blokujące — wołać z wątku w tle).
 
-        Zmiana modelu: zatrzymanie kamer → załadowanie modelu → przeliczenie bazy twarzy → restart.
+        Zmiana modelu YOLO: zatrzymanie kamer → załadowanie modelu → restart kamer.
         Jeśli nowego modelu nie da się załadować, przywracane są poprzednie ustawienia.
         """
         with self._apply_lock:
             old = self.settings_service.current
-            detector, embedder = self.pipeline.detector, self.pipeline.embedder
+            detector = self.pipeline.detector
 
             if not self.pipeline.is_ready:
                 # modele nie są załadowane — wystarczy zapisać, zostaną użyte przy starcie
                 if self.state is MonitoringState.LOADING:
                     raise RuntimeError("Modele AI jeszcze się ładują — spróbuj za chwilę.")
                 detector.model_path = self.settings_service.yolo_model_path(new)
-                embedder.model_name = new.face_model
+                detector.night_model_path = self.settings_service.night_yolo_model_path(new)
                 self.settings_service.save(new)
                 return
 
@@ -365,18 +365,16 @@ class MonitoringService:
                 if new.yolo_model != old.yolo_model:
                     self.status_message = "Ładowanie modelu YOLO…"
                     detector.set_model(self.settings_service.yolo_model_path(new))
-                if new.face_model != old.face_model:
-                    self.status_message = f"Ładowanie modelu {new.face_model}…"
-                    embedder.set_model(new.face_model)
-                    self.status_message = "Przeliczanie bazy twarzy…"
-                    self.face_service.ensure_embeddings()
+                if self.settings_service.night_yolo_model_path(new) != self.settings_service.night_yolo_model_path(old):
+                    self.status_message = "Ładowanie nocnego modelu YOLO…"
+                    detector.set_night_model(self.settings_service.night_yolo_model_path(new))
                 self.settings_service.save(new)
                 applied = new
             except Exception:
                 logger.exception("Nie udało się zastosować ustawień — przywracam poprzednie")
                 try:
                     detector.set_model(self.settings_service.yolo_model_path(old))
-                    embedder.set_model(old.face_model)
+                    detector.set_night_model(self.settings_service.night_yolo_model_path(old))
                 except Exception:
                     logger.exception("Nie udało się przywrócić poprzednich modeli")
             finally:

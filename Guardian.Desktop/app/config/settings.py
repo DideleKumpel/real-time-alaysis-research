@@ -17,7 +17,6 @@ RECORDINGS_DIR = DATA_DIR / "recordings"
 THUMBNAILS_DIR = DATA_DIR / "thumbnails"
 FACES_DIR = DATA_DIR / "faces"
 LOGS_DIR = DATA_DIR / "logs"
-LEGACY_FACE_DB_PATH = DATA_DIR / "face_database.pkl"
 APP_SETTINGS_PATH = DATA_DIR / "app_settings.json"   # ustawienia AI zmieniane z poziomu aplikacji
 STATION_SETTINGS_PATH = DATA_DIR / "station_settings.json"  # ustawienia tej stacji (np. automatyczne wylogowanie)
 DEVICE_CREDENTIALS_PATH = DATA_DIR / "device.json"    # parowanie z API (klucz stacji w Menedżerze poświadczeń)
@@ -46,8 +45,13 @@ ANALYSIS_MAX_FPS = 10.0
 
 # --- Ustawienia domyślne (zmieniane w aplikacji: ekran "Ustawienia") ------------
 DEFAULT_SENSITIVITY = 3             # 1-5, profile w app/config/sensitivity.py
-DEFAULT_FACE_MODEL = "Facenet512"
-DEFAULT_YOLO_MODEL = "best.pt"      # plik w Guardian.Desktop/models
+# YOLO: yolo26m — najlepszy w benchmarku ChokePoint łącznie dla dnia i nocy
+# (scripts/Benchmark_ChokePoint/results/komponenty_2026-11-16_2154): recall głowy w dzień 95,8% (P1) / 82,3% (P2),
+# w symulowanej nocy 18,0% / 27,4% — kilka razy więcej niż pozostałe modele. best.pt = yolo26s (poprzedni domyślny).
+DEFAULT_YOLO_MODEL = "yolo26m.pt"   # plik w Guardian.Desktop/models
+# Model używany dla klatek nocnych (IR / bardzo ciemno). "" = ten sam co w dzień.
+# Po fine-tuningu (scripts/YOLO/YOLO_Night_FineTuning.ipynb) wybierz go w „Ustawieniach” jako model nocny.
+DEFAULT_NIGHT_YOLO_MODEL = ""
 DEFAULT_AUGMENTATION = True
 
 # --- Detekcja ruchu -----------------------------------------------------------
@@ -58,6 +62,10 @@ AI_HOLD_SECONDS = 3.0               # jak długo YOLO działa po ustaniu ruchu /
 # Klasy są odczytywane z nazw w modelu ("person", "head"); te ID to tylko wartości awaryjne.
 YOLO_PERSON_CLASS_ID = 0
 YOLO_HEAD_CLASS_ID = 1
+# Klatka nocna (przełączenie na model nocny): obraz prawie bez koloru (kamera w trybie IR)
+# albo bardzo ciemny. Wartości w skali 0-255, liczone na zmniejszonej klatce.
+NIGHT_MAX_COLOR = 1.5               # średnia różnica między kanałami RGB (IR: ~0; dzień w ChokePoint P1: >= 4)
+NIGHT_MAX_BRIGHTNESS = 60.0         # średnia jasność (luma)
 
 # --- Rozpoznawanie twarzy -----------------------------------------------------
 DEEPFACE_BACKEND = "skip"           # twarz jest już wycięta przez YOLO
@@ -65,17 +73,16 @@ MIN_FACE_SIZE = 60                  # px — mniejsze twarze są nieczytelne
 FACE_CROP_MARGIN = 10
 MAX_FACES_PER_FRAME = 5
 
-# Modele DeepFace: (bazowy próg odległości kosinusowej rekomendowany przez DeepFace, opis).
-# Próg jest dodatkowo skalowany przez poziom czułości.
-# Lista zawiera modele sprawdzone na wycinkach głowy z YOLO (bez wyrównania twarzy) — test 19.10.2026:
-# 6 zdjęć domownika z kamery 1, 12 klatek z kamery 0, 298 obcych z LFW:
-#   Facenet512: rozpoznanie z kamery 0 58% (75% z augmentacją), obcy uznani za domownika 0%
-#   Facenet:    rozpoznanie 25% (42% z augmentacją), obcy uznani za domownika 0% (4% z augmentacją)
-#   ArcFace:    obcy uznani za domownika ~77% — wymaga wyrównanej twarzy, dlatego pominięty.
-FACE_MODELS = {
-    "Facenet512": (0.30, "512 wymiarów, najlepszy w testach (domyślny)"),
-    "Facenet": (0.40, "128 wymiarów, szybszy, mniej dokładny"),
-}
+# Model DeepFace: SFace — jedyny używany (benchmark ChokePoint 16.11.2026,
+# scripts/Benchmark_ChokePoint/results/komponenty_2026-11-16_2154, wycinek z ground truth, 6 modeli):
+#   najlepszy w nocy w obu scenariuszach, najlepszy lub drugi w dzień i najszybszy (~20 ms na twarz).
+#   Facenet512 w symulowanej nocy przyjmował 77–91% obcych jako domowników, VGG-Face w P2 19% już w dzień,
+#   pozostałe (Facenet, ArcFace, GhostFaceNet) były gorsze we wszystkich warunkach.
+# Próg odległości kosinusowej (dla czułości 3, skalowany przez profil czułości) dobrany na zapisanych
+# odległościach: dzień TAR 68% / 39% (P1 / P2) przy FAR 8,6% / 2,4%, noc FAR ≈ 0%.
+# Próg zalecany przez DeepFace (0,593) jest za wysoki dla wycinków bez wyrównania twarzy (FAR 95%).
+FACE_MODEL = "SFace"
+FACE_THRESHOLD = 0.34
 
 # --- Zdarzenia i nagrania -----------------------------------------------------
 PRE_EVENT_SECONDS = 3.0             # bufor nagrania sprzed wykrycia

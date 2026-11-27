@@ -4,6 +4,7 @@ using Guardian.API.Data;
 using Guardian.API.Infrastructure.Auth;
 using Guardian.API.Models.Dtos;
 using Guardian.API.Models.Enums;
+using Guardian.API.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Guardian.API.Tests.Infrastructure;
@@ -97,6 +98,6 @@ public abstract class ApiTestBase(ApiFactory factory) : IAsyncLifetime
         return await action(scope.ServiceProvider.GetRequiredService<GuardianDbContext>());
     }
 
-    protected static float[] Vector(int length = 512, float seed = 0.1f) =>
+    protected static float[] Vector(int length = EmbeddingValidator.Dimension, float seed = 0.1f) =>
         Enumerable.Range(0, length).Select(i => MathF.Sin(seed + i)).ToArray();
 }

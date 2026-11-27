@@ -1,5 +1,6 @@
 import customtkinter as ctk
 
+from app.config import settings as config
 from app.models.incident import IncidentStatus
 from app.services.monitoring_service import CameraStatus, MonitoringState
 from app.services.sync_service import SyncState
@@ -121,7 +122,7 @@ class DashboardView(PageView):
             text = monitoring.status_message
         elif monitoring.state is MonitoringState.RUNNING:
             profile = self.context.settings_service.profile
-            text = f"{text} · czułość {profile.level} ({profile.label}) · {self.context.settings_service.current.face_model}"
+            text = f"{text} · czułość {profile.level} ({profile.label}) · {config.FACE_MODEL}"
         self.monitoring_label.configure(text=f"  {text}", text_color=color, image=icon("shield", 20, color))
 
         cameras = self.context.camera_service.list_cameras()

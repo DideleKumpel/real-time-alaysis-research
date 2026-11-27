@@ -36,11 +36,11 @@ public sealed class FaceIdentityRepository(GuardianDbContext db)
     public Task<List<Guid>> FilterInScopeAsync(Guid familyId, IReadOnlyCollection<Guid> identityIds, CancellationToken ct) =>
         InScope(familyId).Where(i => identityIds.Contains(i.Id)).Select(i => i.Id).ToListAsync(ct);
 
-    /// <summary>Migawka dla stacji: zdjęcia bez odrzuconych, embeddingi tylko wskazanego modelu.</summary>
-    public Task<List<FaceIdentity>> GetSnapshotAsync(Guid familyId, string model, CancellationToken ct) =>
+    /// <summary>Migawka dla stacji: zdjęcia bez odrzuconych, z embeddingami.</summary>
+    public Task<List<FaceIdentity>> GetSnapshotAsync(Guid familyId, CancellationToken ct) =>
         InScope(familyId).AsNoTracking().AsSplitQuery()
             .Include(i => i.Samples.Where(s => s.Status != FaceSampleStatus.Rejected).OrderBy(s => s.CreatedAt))
-                .ThenInclude(s => s.Embeddings.Where(e => e.Model == model))
+                .ThenInclude(s => s.Embeddings)
             .OrderBy(i => i.CreatedAt)
             .ToListAsync(ct);
 
@@ -87,8 +87,8 @@ public sealed class FaceSampleRepository(GuardianDbContext db)
 
 public sealed class FaceEmbeddingRepository(GuardianDbContext db)
 {
-    public Task<List<FaceEmbedding>> ListAsync(Guid sampleId, string model, CancellationToken ct) =>
-        db.FaceEmbeddings.Where(e => e.SampleId == sampleId && e.Model == model).ToListAsync(ct);
+    public Task<List<FaceEmbedding>> ListAsync(Guid sampleId, CancellationToken ct) =>
+        db.FaceEmbeddings.Where(e => e.SampleId == sampleId).ToListAsync(ct);
 
     public void Add(FaceEmbedding embedding) => db.FaceEmbeddings.Add(embedding);
 }

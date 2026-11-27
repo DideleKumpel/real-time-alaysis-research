@@ -9,7 +9,7 @@ inny silnik obliczeń. Mierzymy też zgodność wyników (IoU ramek YOLO, podobi
 
     pip install onnx onnxruntime-gpu               # (nie instaluj jednocześnie onnxruntime i onnxruntime-gpu)
     pip install tf2onnx --no-deps                  # --no-deps: nie cofa wersji protobuf, której używa TensorFlow
-    python onnx_benchmark.py                       # 4 YOLO z preselekcji + Facenet512, Facenet
+    python onnx_benchmark.py                       # 4 YOLO z preselekcji (SFace nie jest modelem Keras — dodaj --face-models)
     python onnx_benchmark.py --face-models Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
     python onnx_benchmark.py --frames 300 --repeats 3
 
@@ -430,7 +430,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR)
     ap.add_argument("--yolo", nargs="+", default=list(cfg.PRESELECTED_YOLO))
-    ap.add_argument("--face-models", nargs="+", default=list(cfg.APP_FACE_MODELS))
+    ap.add_argument("--face-models", nargs="+", default=[m for m in cfg.APP_FACE_MODELS if m in FACE_KERAS])
     ap.add_argument("--frames", type=int, default=200, help="klatek do pomiaru YOLO (twarzy: tyle samo wycinków)")
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--fp16", action="store_true", help="dodatkowo YOLO ONNX FP16 na GPU")

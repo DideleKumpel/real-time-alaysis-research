@@ -7,7 +7,7 @@ Rozwiązanie — trzy poziomy:
                         twarzy dostaje identyczne piksele, więc różnice wynikają tylko z modelu.
   2. SAMO YOLO          precyzja / recall / F1 głowy, recall osoby, fałszywe detekcje na pustych klatkach,
                         jakość ramki (IoU z ramką wzorcową, przesunięcie oczu od środka), czas.
-  3. WPŁYW WYCIĘCIA     jeden stały model twarzy (domyślnie Facenet512) na wycinkach z każdego YOLO
+  3. WPŁYW WYCIĘCIA     jeden stały model twarzy (domyślnie model aplikacji, SFace) na wycinkach z każdego YOLO
                         vs na wycinku wzorcowym. Różnica = strata spowodowana przez wycięcie danego YOLO.
 
 Ramka wzorcowa: środek = środek oczu przesunięty w dół, szerokość/wysokość = stała × rozstaw oczu.
@@ -623,7 +623,7 @@ def main():
     ap.add_argument("--yolo", nargs="+", default=list(cfg.PRESELECTED_YOLO), help="'all' = wszystkie")
     ap.add_argument("--face-models", nargs="+", default=list(cfg.APP_FACE_MODELS))
     ap.add_argument("--extra-face-models", action="store_true")
-    ap.add_argument("--ref-face-model", default="Facenet512", help="model twarzy do poziomu 3 (wpływ wycięcia)")
+    ap.add_argument("--ref-face-model", default=cfg.DEFAULT_FACE_MODEL, help="model twarzy do poziomu 3 (wpływ wycięcia)")
     ap.add_argument("--conditions", nargs="+", default=["day", "night"])
     ap.add_argument("--repeats", type=int, default=cfg.REPEATS)
     ap.add_argument("--frames-per-pass", type=int, default=4, help="ile klatek z każdego przejścia osoby")

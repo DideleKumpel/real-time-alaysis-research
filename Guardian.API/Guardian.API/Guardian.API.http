@@ -91,7 +91,7 @@ PUT {{api}}/devices/me/settings
 X-Device-Key: {{deviceKey}}
 Content-Type: application/json
 
-{ "sensitivity": 3, "faceModel": "Facenet512", "yoloModel": "best.pt", "augmentation": true }
+{ "sensitivity": 3, "yoloModel": "yolo26m.pt", "augmentation": true }
 
 ### 7. Stacja: pełna lista kamer
 PUT {{api}}/devices/me/cameras
@@ -109,7 +109,7 @@ Content-Type: application/json
 { "displayName": "Babcia" }
 
 ### 8b. Stacja: migawka bazy twarzy (powtórz z ?version=<wersja z odpowiedzi> → 304)
-GET {{api}}/devices/me/face-sync?model=Facenet512
+GET {{api}}/devices/me/face-sync
 X-Device-Key: {{deviceKey}}
 
 ### 9. Stacja: zgłoszenie incydentu (id = UUID v7 z desktopu; ponowienie → 200)

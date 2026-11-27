@@ -5,15 +5,15 @@ import numpy as np
 import pytest
 
 from ai.augmentation import AUGMENTATIONS, generate_variants
-from ai.yolo_detector import resolve_class_ids
+from ai.yolo_detector import YoloDetector, is_night_frame, resolve_class_ids
 from app.config.sensitivity import get_profile
-from app.config.settings import DEFAULT_FACE_MODEL, FACE_MODELS
+from app.config.settings import DEFAULT_YOLO_MODEL, FACE_THRESHOLD
 from app.models.app_settings import AiSettings, YoloModelOption
 from app.models.camera import Camera
 from app.models.incident import IncidentReason, IncidentStatus, UploadState
 from app.models.person import SampleStatus
 from app.repositories.camera_repository import JsonCameraRepository
-from app.repositories.database import SCHEMA_V2, Database
+from app.repositories.database import SCHEMA_VERSION, Database
 from app.repositories.face_repository import SqliteFaceRepository
 from app.repositories.incident_repository import SqliteIncidentRepository
 from app.repositories.settings_repository import JsonSettingsRepository
@@ -64,7 +64,7 @@ def test_incident_lifecycle(database, tmp_path):
     assert service.count() == 0 and not video.exists()
 
 
-def test_face_service_stores_variants_per_model(database, tmp_path):
+def test_face_service_stores_variants(database, tmp_path):
     embedder = FakeEmbedder()
     service = FaceService(SqliteFaceRepository(database), FakeDetector(), embedder, tmp_path)
     person = service.create_person("Anna")
@@ -78,85 +78,90 @@ def test_face_service_stores_variants_per_model(database, tmp_path):
     service.use_augmentation = False  # tylko oryginał
     assert service.known_faces()["Anna"].shape == (1, 3)
 
-    embedder.model_name = "ArcFace"  # inny model: baza pusta, dopóki nie przeliczymy
+    # zdjęcie bez embeddingów (np. po migracji do v5) jest przeliczane ze zapisanego pliku
+    sample_id = service.list_samples(person.id)[0].id
+    service.repository.replace_embeddings(sample_id, [])
     service.invalidate_cache()
     assert service.known_faces() == {}
     assert service.ensure_embeddings() == (1, 0)
-    assert service.known_faces()["Anna"].shape == (1, 3)
+    assert len(service.repository.get_embeddings(sample_id)) == len(AUGMENTATIONS) + 1
 
     service.delete_person(person.id)
     assert service.known_faces() == {}
 
 
-def test_database_migrates_v1_face_samples(tmp_path):
-    path = tmp_path / "old.db"
-    conn = sqlite3.connect(path)
-    conn.executescript(
-        "CREATE TABLE persons (id INTEGER PRIMARY KEY, name TEXT, user_id INTEGER, created_at TEXT);"
-        "CREATE TABLE face_samples (id INTEGER PRIMARY KEY, person_id INTEGER, embedding BLOB NOT NULL,"
-        " image_path TEXT, source TEXT, created_at TEXT);"
-    )
-    conn.execute("INSERT INTO persons VALUES (1, 'Dawid', NULL, '2026-10-19T12:00:00')")
-    conn.execute("INSERT INTO face_samples VALUES (7, 1, ?, 'x.jpg', 'camera', '2026-10-19T12:00:00')",
-                 (np.ones(128, np.float32).tobytes(),))
-    conn.commit()
-    conn.close()
-
-    database = Database(path)
-    repo = SqliteFaceRepository(database)
-    assert [s.id for s in repo.list_samples(1)] == [7]
-    assert repo.embeddings_by_person("Facenet")["Dawid"].shape == (1, 128)
-    assert repo.embeddings_by_person("ArcFace") == {}
-    database.close()
+V4_FACE_TABLES = """
+CREATE TABLE persons (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, remote_id TEXT UNIQUE,
+    kind TEXT NOT NULL DEFAULT 'family', remote_user_id TEXT, created_at TEXT NOT NULL);
+CREATE TABLE face_samples (id INTEGER PRIMARY KEY AUTOINCREMENT, person_id INTEGER NOT NULL, image_path TEXT,
+    source TEXT NOT NULL, created_at TEXT NOT NULL, remote_id TEXT, status TEXT NOT NULL DEFAULT 'accepted',
+    rejection_reason TEXT, synced INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE face_embeddings (id INTEGER PRIMARY KEY AUTOINCREMENT, sample_id INTEGER NOT NULL, model TEXT NOT NULL,
+    variant TEXT NOT NULL, embedding BLOB NOT NULL, UNIQUE (sample_id, model, variant));
+CREATE INDEX idx_face_embeddings_model ON face_embeddings(model, variant);
+"""
 
 
-def test_database_migrates_v2_to_v3_keeping_data(tmp_path):
-    """v3: konta lokalne znikają (są w API), osoby/zdjęcia/incydenty zostają, historia czeka jako „local”."""
-    path = tmp_path / "v2.db"
-    conn = sqlite3.connect(path)
-    conn.executescript(SCHEMA_V2)
-    conn.execute("INSERT INTO users (login, email, first_name, last_name, password_hash, role, created_at)"
-                 " VALUES ('dawid', 'd@example.com', 'D', 'M', 'x', 'admin', '2026-10-19T12:00:00')")
-    conn.execute("INSERT INTO persons (id, name, user_id, created_at) VALUES (1, 'Dawid', 1, '2026-10-19T12:00:00')")
-    conn.execute("INSERT INTO face_samples (id, person_id, image_path, source, created_at) VALUES (5, 1, 'a.jpg', 'camera', '2026-10-19T12:00:00')")
-    conn.execute("INSERT INTO face_embeddings (sample_id, model, variant, embedding) VALUES (5, 'Facenet512', 'original', ?)",
-                 (np.ones(512, np.float32).tobytes(),))
-    conn.execute("INSERT INTO incidents (camera_id, camera_name, reason, status, started_at, ended_at)"
-                 " VALUES ('cam-1', 'Wejście', 'no_face', 'new', '2026-10-19T12:00:00', '2026-10-19T12:00:05')")
-    conn.execute("PRAGMA user_version = 2")
-    conn.commit()
-    conn.close()
-
-    database = Database(path)
+def test_new_database_has_current_schema(tmp_path):
+    database = Database(tmp_path / "new.db")
+    assert database.query_one("PRAGMA user_version")[0] == SCHEMA_VERSION
+    columns = {row[1] for row in database.query("PRAGMA table_info(face_embeddings)")}
+    assert columns == {"id", "sample_id", "variant", "embedding"}
     tables = {row[0] for row in database.query("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert "users" not in tables and "outbox" in tables
-    faces = SqliteFaceRepository(database)
-    person = faces.list_persons()[0]
-    assert (person.name, person.remote_id, person.sample_count) == ("Dawid", None, 1)
-    sample = faces.list_samples(1)[0]
-    assert sample.status is SampleStatus.ACCEPTED and not sample.synced
-    incident = SqliteIncidentRepository(database).list()[0]
-    assert incident.upload_state is UploadState.LOCAL and incident.remote_id is None and incident.note is None
-    assert database.query_one("PRAGMA foreign_key_check") is None
-    assert database.query_one("PRAGMA user_version")[0] == 4  # v4: notatki do zdarzeń
-    assert (tmp_path / "v2.db.v2.bak").exists()
+    assert {"persons", "face_samples", "face_embeddings", "incidents", "outbox"} <= tables
     database.close()
+
+
+def test_database_migrates_v4_to_v5_keeping_only_sface(tmp_path):
+    """v5: kolumna `model` znika, embeddingi Facenet/Facenet512 są usuwane, osoby i zdjęcia zostają."""
+    path = tmp_path / "v4.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(V4_FACE_TABLES)
+    conn.execute("INSERT INTO persons (id, name, created_at) VALUES (1, 'Dawid', '2026-10-19T12:00:00')")
+    conn.execute("INSERT INTO face_samples (id, person_id, image_path, source, created_at) VALUES (5, 1, 'a.jpg', 'camera', '2026-10-19')")
+    for model, dim in (("Facenet512", 512), ("Facenet", 128), ("SFace", 128)):
+        conn.execute("INSERT INTO face_embeddings (sample_id, model, variant, embedding) VALUES (5, ?, 'original', ?)",
+                     (model, np.ones(dim, np.float32).tobytes()))
+    conn.execute("PRAGMA user_version = 4")
+    conn.commit()
+    conn.close()
+
+    database = Database(path)
+    assert database.query_one("PRAGMA user_version")[0] == 5
+    faces = SqliteFaceRepository(database)
+    assert faces.list_persons()[0].sample_count == 1
+    assert [(v, e.shape) for v, e in faces.get_embeddings(5)] == [("original", (128,))]   # tylko SFace
+    assert (tmp_path / "v4.db.v4.bak").exists()
+    database.close()
+
+
+def test_database_older_than_v4_is_refused(tmp_path):
+    path = tmp_path / "v3.db"
+    conn = sqlite3.connect(path)
+    conn.executescript("CREATE TABLE persons (id INTEGER PRIMARY KEY); PRAGMA user_version = 3;")
+    conn.close()
+    with pytest.raises(RuntimeError, match="v3"):
+        Database(path)
 
 
 def test_settings_service_profiles_and_persistence(tmp_path):
-    options = [YoloModelOption("best.pt", "best.pt", "best.pt"), YoloModelOption("yolov8m", "yolov8m", "v8m.pt")]
+    options = [YoloModelOption(DEFAULT_YOLO_MODEL, DEFAULT_YOLO_MODEL, "y26m.pt"), YoloModelOption("yolov8m", "yolov8m", "v8m.pt")]
     service = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
     assert service.current.sensitivity == 3
-    assert service.face_threshold() == FACE_MODELS[DEFAULT_FACE_MODEL][0]
+    assert service.face_threshold() == FACE_THRESHOLD
 
-    service.save(AiSettings(sensitivity=1, face_model="Facenet", yolo_model="yolov8m", augmentation=False))
+    service.save(AiSettings(sensitivity=1, yolo_model="yolov8m", augmentation=False))
     reloaded = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
-    assert reloaded.current.face_model == "Facenet" and reloaded.yolo_model_path() == "v8m.pt"
-    assert reloaded.face_threshold() == round(0.40 * 1.2, 4)
+    assert not reloaded.current.augmentation and reloaded.yolo_model_path() == "v8m.pt"
+    assert reloaded.face_threshold() == round(FACE_THRESHOLD * 1.2, 4)
+    assert reloaded.night_yolo_model_path() is None          # domyślnie w nocy ten sam model
 
-    (tmp_path / "s.json").write_text('{"sensitivity": 9, "face_model": "Nieznany", "yolo_model": "brak"}')
+    service.save(AiSettings(sensitivity=3, yolo_model=DEFAULT_YOLO_MODEL, night_yolo_model="yolov8m"))
+    assert SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options).night_yolo_model_path() == "v8m.pt"
+
+    (tmp_path / "s.json").write_text('{"sensitivity": 9, "face_model": "Nieznany", "yolo_model": "brak", "night_yolo_model": "brak"}')
     broken = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
-    assert broken.current == AiSettings(sensitivity=5, face_model=DEFAULT_FACE_MODEL, yolo_model="best.pt", augmentation=True)
+    assert broken.current == AiSettings(sensitivity=5, yolo_model=DEFAULT_YOLO_MODEL, augmentation=True)
 
 
 def test_sensitivity_levels_are_monotonic():
@@ -229,3 +234,38 @@ def test_incident_note_saved_and_queued_with_status(database, tmp_path):
     assert [(p["status"], p["note"]) for p in payloads] == [
         ("FalseAlarm", "kurier"), ("FalseAlarm", "x" * NOTE_MAX_LENGTH), ("FalseAlarm", ""), ("Confirmed", ""),
     ]
+
+
+def test_is_night_frame_detects_ir_and_dark_frames():
+    rng = np.random.default_rng(0)
+    day = rng.integers(0, 255, (120, 160, 3), dtype=np.uint8)
+    gray = np.repeat(rng.integers(60, 200, (120, 160, 1), dtype=np.uint8), 3, axis=2)   # kamera IR
+    dark = (day * 0.15).astype(np.uint8)
+    assert not is_night_frame(day)
+    assert is_night_frame(gray) and is_night_frame(dark)
+
+
+class _FakeYolo:
+    def __init__(self, tag):
+        self.tag, self.calls = tag, 0
+
+    def __call__(self, frame, **kwargs):
+        self.calls += 1
+
+        class _Result:
+            boxes = []
+        return [_Result()]
+
+
+def test_detector_uses_night_model_only_for_night_frames():
+    detector = YoloDetector("day.pt")
+    detector.model, detector.night_model = _FakeYolo("day"), _FakeYolo("night")
+    color = np.random.default_rng(1).integers(0, 255, (64, 64, 3), dtype=np.uint8)
+    ir = np.full((64, 64, 3), 120, dtype=np.uint8)
+    detector.detect(color)
+    assert detector.last_mode == "day" and detector.model.calls == 1
+    detector.detect(ir)
+    assert detector.last_mode == "night" and detector.night_model.calls == 1
+    detector.set_night_model(None)
+    detector.detect(ir)
+    assert detector.last_mode == "day" and detector.model.calls == 2

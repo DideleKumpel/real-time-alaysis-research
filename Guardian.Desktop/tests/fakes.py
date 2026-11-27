@@ -22,7 +22,7 @@ class FakeEmbedder:
 
     is_loaded = True
 
-    def __init__(self, model_name="Facenet"):
+    def __init__(self, model_name="SFace"):
         self.model_name = model_name
 
     def embed(self, image):

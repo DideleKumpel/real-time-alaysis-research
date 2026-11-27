@@ -48,9 +48,6 @@ public sealed record FaceSampleMetadata
     [Required]
     public Guid? IdentityId { get; init; }
 
-    [Required, MaxLength(64)]
-    public string Model { get; init; } = string.Empty;
-
     [Required]
     public List<EmbeddingDto> Embeddings { get; init; } = [];
 }
@@ -66,24 +63,18 @@ public sealed record FaceSampleDto(
 
 public sealed record FaceSampleResultRequest
 {
-    /// <summary><c>Accepted</c> (wymaga model i embeddings) albo <c>Rejected</c> (wymaga rejectionReason).</summary>
+    /// <summary><c>Accepted</c> (wymaga embeddings) albo <c>Rejected</c> (wymaga rejectionReason).</summary>
     [Required, EnumDataType(typeof(FaceSampleStatus))]
     public FaceSampleStatus? Status { get; init; }
 
     [MaxLength(256)]
     public string? RejectionReason { get; init; }
 
-    [MaxLength(64)]
-    public string? Model { get; init; }
-
     public List<EmbeddingDto>? Embeddings { get; init; }
 }
 
 public sealed record PutEmbeddingsRequest
 {
-    [Required, MaxLength(64)]
-    public string Model { get; init; } = string.Empty;
-
     [Required]
     public List<EmbeddingDto> Embeddings { get; init; } = [];
 }
@@ -97,7 +88,7 @@ public sealed record FaceSyncIdentityDto(
     string DisplayName,
     IReadOnlyList<FaceSyncSampleDto> Samples);
 
-/// <summary><c>needsEmbeddings</c>: zdjęcie czeka na przetworzenie albo brak wektorów żądanego modelu.</summary>
+/// <summary><c>needsEmbeddings</c>: zdjęcie czeka na przetworzenie albo nie ma jeszcze wektorów.</summary>
 public sealed record FaceSyncSampleDto(
     Guid Id,
     FaceSampleStatus Status,

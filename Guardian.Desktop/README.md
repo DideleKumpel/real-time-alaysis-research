@@ -1,7 +1,7 @@
 # Guardian Desktop
 
 Moduł desktopowy systemu monitoringu (centrum zarządzania). Lokalnie analizuje obraz z kamer:
-wykrywa ruch, uruchamia YOLO (osoby i głowy), rozpoznaje twarze (DeepFace/Facenet) i zapisuje
+wykrywa ruch, uruchamia YOLO (osoby i głowy), rozpoznaje twarze (DeepFace/SFace) i zapisuje
 incydent z nagraniem, gdy pojawi się obca osoba albo osoba bez widocznej twarzy.
 
 Etap obecny: stacja jest podłączona do **Guardian.API** — konta, rodziny i profile twarzy są na serwerze,
@@ -46,7 +46,7 @@ z aplikacją (modele ładują się w tle ok. 10 s) i działa niezależnie od log
   i powrót do kreatora; dane lokalne zostają.
 - Stan połączenia i liczba elementów w kolejce są widoczne w panelu głównym, a stan wysyłki — przy każdym
   zdarzeniu na ekranie „Zdarzenia”.
-- Migracja lokalnej bazy do schematu v3 zostawia kopię `data/guardian.db.v2.bak`.
+- Migracja lokalnej bazy (v4 → v5) zostawia kopię `data/guardian.db.v4.bak`; nowa baza powstaje od razu jako v5.
 
 ## Struktura katalogów
 
@@ -86,7 +86,8 @@ Guardian.Desktop/
 │   └── views/                  # ekrany customtkinter (main_window.py = okno główne)
 ├── core/logger.py
 ├── data/                       # dane lokalne (baza, nagrania, miniatury, twarze, logi)
-├── models/best.pt              # YOLO Person&Head
+├── models/yolo26m.pt           # YOLO Person&Head — domyślny (najlepszy w benchmarku dzień + noc)
+├── models/best.pt              # YOLO Person&Head — yolo26s (poprzedni domyślny, szybszy)
 └── tests/
 ```
 
@@ -111,10 +112,19 @@ Guardian.Desktop/
   próg ruchu i liczbę klatek potrzebnych do alarmu. Od poziomu ≤ 4 działa reguła większości:
   jeśli wszystkie osoby w zdarzeniu zostały rozpoznane jako domownicy, a klatek „domownik” jest
   odpowiednio więcej niż „obcy”, zdarzenie jest ignorowane (ta sama osoba bywa chwilami uznana za obcą).
-- **Model rozpoznawania twarzy** — Facenet512 (domyślny) lub Facenet. Embeddingi są trzymane osobno
-  per model (`face_embeddings`), po zmianie baza jest przeliczana ze zdjęć w `data/faces`.
+- **Rozpoznawanie twarzy** — zawsze SFace (`FACE_MODEL`, `FACE_THRESHOLD = 0,34` w `app/config/settings.py`),
+  bez wyboru w aplikacji. W benchmarku ChokePoint był najlepszy w nocy, najlepszy lub drugi w dzień i najszybszy;
+  inne modele były wyraźnie gorsze (Facenet512 w nocy przyjmował 77–91% obcych jako domowników).
+  Próg dobrano na zapisanych odległościach (próg z DeepFace, 0,593, przyjmował 95% obcych).
+  Baza (v5) trzyma tylko embeddingi SFace; migracja z v4 usuwa wektory innych modeli (kopia: `guardian.db.v4.bak`),
+  a brakujące embeddingi monitoring liczy przy starcie ze zdjęć w `data/faces`. Bazy starsze niż v4 nie są obsługiwane.
 - **Model YOLO** — `models/*.pt` oraz modele wytrenowane w części badawczej (`../models/YOLO/*/weights/best.pt`),
   z metrykami z tabeli porównawczej. Klasy osoby/głowy są odczytywane z nazw w modelu.
+  Domyślny jest `yolo26m.pt`: w benchmarku ChokePoint ma najwyższy recall głowy w symulowanej nocy
+  (18% / 27% przy 2–11% pozostałych modeli) i najlepszy łącznie w dzień (96% P1, 82% P2).
+- **Model YOLO (noc)** — opcjonalny drugi model, używany automatycznie dla klatek nocnych: obraz bez koloru
+  (kamera w trybie IR) albo bardzo ciemny (`NIGHT_MAX_COLOR`, `NIGHT_MAX_BRIGHTNESS` w `app/config/settings.py`).
+  Domyślnie „ten sam co w dzień”. Model po fine-tuningu na noc: `scripts/YOLO/YOLO_Night_FineTuning.ipynb`.
 - **Augmentacja** — przy rejestracji twarzy zapisywane są warianty: rozmycie, niska rozdzielczość,
   kompresja JPEG, przyciemnienie, szum (`ai/augmentation.py`). Przełącznik decyduje, czy biorą udział w porównaniu.
 

@@ -27,20 +27,17 @@ public static class Guard
     };
 }
 
-/// <summary>Wspólna walidacja wektorów twarzy wysyłanych przez stacje.</summary>
+/// <summary>Walidacja wektorów twarzy wysyłanych przez stacje. System używa jednego modelu (SFace, 128 wymiarów).</summary>
 public static class EmbeddingValidator
 {
+    public const string Model = "SFace";
+    public const int Dimension = 128;
     public const int MaxVariants = 10;
-    public const int MinLength = 64;
-    public const int MaxLength = 4096;
     public const string OriginalVariant = "original";
 
-    public static string Validate(string? model, IReadOnlyList<EmbeddingDto>? embeddings, bool requireOriginal)
+    public static void Validate(IReadOnlyList<EmbeddingDto>? embeddings, bool requireOriginal)
     {
         var errors = new Dictionary<string, string[]>();
-        var trimmedModel = model?.Trim() ?? string.Empty;
-        if (trimmedModel.Length is < 1 or > 64)
-            errors["model"] = ["Model: 1–64 znaki."];
 
         if (embeddings is null || embeddings.Count == 0)
             errors["embeddings"] = ["Wymagany co najmniej jeden embedding."];
@@ -49,7 +46,6 @@ public static class EmbeddingValidator
         else
         {
             var variants = new HashSet<string>(StringComparer.Ordinal);
-            int? length = null;
             for (var i = 0; i < embeddings.Count; i++)
             {
                 var e = embeddings[i];
@@ -60,13 +56,10 @@ public static class EmbeddingValidator
                     errors[$"{field}.variant"] = ["Powtórzony wariant."];
 
                 var vector = e.Vector ?? [];
-                if (vector.Length is < MinLength or > MaxLength)
-                    errors[$"{field}.vector"] = [$"Wektor musi mieć {MinLength}–{MaxLength} elementów."];
+                if (vector.Length != Dimension)
+                    errors[$"{field}.vector"] = [$"Wektor {Model} musi mieć {Dimension} elementów."];
                 else if (!vector.All(float.IsFinite))
                     errors[$"{field}.vector"] = ["Wektor zawiera wartości NaN lub nieskończone."];
-                else if (length is not null && vector.Length != length)
-                    errors[$"{field}.vector"] = ["Wszystkie wektory jednego modelu muszą mieć tę samą długość."];
-                length ??= vector.Length;
             }
             if (requireOriginal && !variants.Contains(OriginalVariant))
                 errors["embeddings"] = [$"Wymagany wariant \"{OriginalVariant}\"."];
@@ -74,6 +67,5 @@ public static class EmbeddingValidator
 
         if (errors.Count > 0)
             throw new ValidationException(errors);
-        return trimmedModel;
     }
 }
