@@ -20,8 +20,13 @@ scripts/YOLO/YOLO_test_to_do
 *.jpeg
 !Guardian.Desktop/assets/**
 !Guardian.APP/**/Resources/**
+# wykresy i przykladowe batche z uczenia modeli (do pracy inzynierskiej)
+!models/YOLO/**
 
 # Cache Pythona
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Lista kamer tej stacji (lokalna konfiguracja, tworzona przez aplikacje)
+Guardian.Desktop/data/camera_registry.json
