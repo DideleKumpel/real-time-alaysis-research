@@ -1,0 +1,400 @@
+"""Generuje scripts/YOLO/YOLO_Night_FineTuning.ipynb (fine-tuning YOLO na obrazach nocnych).
+
+    python scripts/YOLO/notebooks_src/build_night_finetune.py
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import nbformat as nbf
+
+OUT = Path(__file__).resolve().parents[1] / "YOLO_Night_FineTuning.ipynb"
+
+
+def md(text):
+    return nbf.v4.new_markdown_cell(text.strip("\n"))
+
+
+def code(text):
+    return nbf.v4.new_code_cell(text.strip("\n"))
+
+
+CELLS = [
+    md("""
+# Fine-tuning YOLO do pracy w nocy
+
+Punkt wyjścia: **yolo26m** (`models/YOLO/yolo26m_V1_S10000_E150_IMG800`), który w benchmarku ChokePoint miał najlepszy
+recall głowy w symulowanej nocy (18% P1, 27% P2), ale to nadal kilka razy mniej niż w dzień (96% / 82%).
+
+Plan:
+1. z obrazów Person&Head (Open Images) robimy ich **nocne wersje** tą samą fizyką co benchmark (`night.py`:
+   mało światła, tryb IR, szum, AGC, rozmycie, JPEG), ale z **losowanymi parametrami** dla każdego zdjęcia,
+   żeby model nie nauczył się jednego, konkretnego wyglądu nocy,
+2. dotrenowujemy model na mieszance dzień + noc (dzień zostaje, żeby model nie zapomniał dnia),
+3. porównujemy model bazowy i dotrenowany na walidacji dziennej i nocnej oraz na ChokePoint (zbiór, którego
+   model nie widział w treningu),
+4. eksportujemy wynik do `models/YOLO/` — aplikacja pokaże go w „Ustawieniach” jako model nocny.
+
+Ramki (etykiety) się nie zmieniają: symulacja nocy zmienia tylko piksele, nie geometrię.
+"""),
+    md("Imports and hardware test"),
+    code('''
+import os, sys, json, shutil, time, zlib
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+import cv2
+import numpy as np
+import pandas as pd
+import torch
+import matplotlib.pyplot as plt
+from ultralytics import YOLO
+
+PROJECT_ROOT = Path.cwd().parents[1]                       # real-time-alaysis-research/
+BENCH_DIR = PROJECT_ROOT / "scripts" / "Benchmark_ChokePoint"
+sys.path.insert(0, str(BENCH_DIR))                          # night.py (ta sama symulacja co w benchmarku)
+from night import NightParams, DEFAULT_NIGHT, simulate_night
+
+#hardware test
+print(f"GPU is ready: {torch.cuda.is_available()}")
+if torch.cuda.is_available():
+    print(torch.cuda.get_device_name(0))
+'''),
+    md("Data paths"),
+    code('''
+DAY_DATASET = PROJECT_ROOT / "datasets" / "Person&Head_DataSet"          # ten sam zbiór co w YOLO_Training_Blackwell
+NIGHT_DATASET = PROJECT_ROOT / "datasets" / "Person&Head_Night"           # tu trafią nocne wersje zdjęć
+BASE_RUN = PROJECT_ROOT / "models" / "YOLO" / "yolo26m_V1_S10000_E150_IMG800"
+BASE_MODEL = BASE_RUN / "weights" / "best.pt"
+RUNS_DIR = Path.cwd() / "runs" / "detect"
+
+for p in (DAY_DATASET / "images" / "train", DAY_DATASET / "images" / "val", BASE_MODEL):
+    print(("OK   " if p.exists() else "BRAK ") + str(p))
+print("train:", len(list((DAY_DATASET / "images" / "train").glob("*.jpg"))),
+      "val:", len(list((DAY_DATASET / "images" / "val").glob("*.jpg"))))
+'''),
+    md("Global configuration"),
+    code('''
+#night data variables
+NIGHT_COPIES_TRAIN = 1        # ile nocnych wersji każdego zdjęcia treningowego (1 = dzień:noc 1:1)
+NIGHT_SEED = 7                # inne niż w benchmarku (2026+), żeby szum nie był identyczny
+GRAYSCALE_PROB = 0.85         # część kamer w nocy zostaje w kolorze (słabe światło bez IR)
+
+#train variables (fine-tuning: mniej epok i mniejszy learning rate niż trening od zera)
+EPOCHS = 40
+BATCH = 16
+WORKERS = 4
+IMG_SIZE = 800                # tak jak model bazowy yolo26m
+PATIENCE = 10
+LR0 = 0.0005                  # AdamW; za duży LR „rozjedzie” to, czego model nauczył się w dzień
+LRF = 0.1
+FREEZE = 0                    # np. 10 = zamrożony backbone (szybciej, mniejsze ryzyko zapomnienia dnia)
+
+VERSION = 1
+NUMBER_OF_SAMPLES = len(list((DAY_DATASET / "images" / "train").glob("*.jpg"))) + \\
+                    len(list((DAY_DATASET / "images" / "val").glob("*.jpg")))
+# "yolo26m-night" jako pierwszy człon nazwy: benchmark i aplikacja rozpoznają model po nazwie folderu
+MODEL_NAME = f"yolo26m-night_V{VERSION}_S{NUMBER_OF_SAMPLES}_E{EPOCHS}_IMG{IMG_SIZE}_B{BATCH}"
+print(MODEL_NAME)
+'''),
+    md("""
+Losowe parametry nocy
+
+Każde zdjęcie dostaje własne parametry z przedziałów wokół wartości z benchmarku (`DEFAULT_NIGHT`).
+Parametry benchmarku mieszczą się w tych przedziałach, więc model zobaczy też taką noc, jaka jest w teście —
+dlatego ostateczna ocena jest robiona na ChokePoint (inne osoby, inna kamera, inne tło niż w treningu).
+"""),
+    code('''
+def random_night_params(rng: np.random.Generator) -> NightParams:
+    return NightParams(
+        brightness=float(rng.uniform(0.06, 0.40)),
+        gamma=float(rng.uniform(1.0, 1.6)),
+        grayscale=bool(rng.random() < GRAYSCALE_PROB),
+        photon_scale=float(rng.uniform(20.0, 140.0)),
+        read_noise_sigma=float(rng.uniform(0.5, 4.0)),
+        agc_target_mean=float(rng.uniform(0.18, 0.42)),
+        agc_max_gain=float(rng.uniform(2.0, 8.0)),
+        blur_kernel=int(rng.choice([0, 3, 3, 5])),
+        jpeg_quality=int(rng.integers(30, 85)),
+    )
+
+print("benchmark:", DEFAULT_NIGHT)
+rng = np.random.default_rng(0)
+print("przykład: ", random_night_params(rng))
+'''),
+    md("Preview: day vs random nights"),
+    code('''
+samples = sorted((DAY_DATASET / "images" / "val").glob("*.jpg"))[:3]
+rng = np.random.default_rng(NIGHT_SEED)
+fig, axes = plt.subplots(len(samples), 4, figsize=(18, 4 * len(samples)))
+for row, path in zip(axes, samples):
+    img = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
+    views = [("dzień", img), ("noc z benchmarku", simulate_night(img, 0, DEFAULT_NIGHT))]
+    views += [(f"losowa noc {i + 1}", simulate_night(img, i, random_night_params(rng))) for i in range(2)]
+    for ax, (title, im) in zip(row, views):
+        ax.imshow(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)); ax.set_title(title); ax.axis("off")
+plt.tight_layout(); plt.show()
+'''),
+    md("Generate night dataset (images + copied YOLO labels)"),
+    code('''
+def make_night_split(split: str, copies: int) -> int:
+    src_img, src_lbl = DAY_DATASET / "images" / split, DAY_DATASET / "labels" / split
+    dst_img, dst_lbl = NIGHT_DATASET / "images" / split, NIGHT_DATASET / "labels" / split
+    dst_img.mkdir(parents=True, exist_ok=True); dst_lbl.mkdir(parents=True, exist_ok=True)
+    jobs = [(p, c) for p in sorted(src_img.glob("*.jpg")) for c in range(copies)]
+
+    def work(job):
+        path, c = job
+        stem = path.stem if copies == 1 else f"{path.stem}_n{c}"
+        out = dst_img / f"{stem}.jpg"
+        label = src_lbl / f"{path.stem}.txt"
+        if out.exists():
+            return 0
+        # ziarno zależne od pliku i kopii — wynik da się odtworzyć niezależnie od kolejności wątków
+        seed = (NIGHT_SEED * 1_000_003 + zlib.crc32(path.stem.encode()) % 1_000_003) * 10 + c + (0 if split == "train" else 5)
+        rng = np.random.default_rng(abs(seed))
+        img = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            return 0
+        night = simulate_night(img, int(rng.integers(0, 2**31)), random_night_params(rng))
+        ok, enc = cv2.imencode(".jpg", night, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        enc.tofile(str(out))
+        if label.exists():
+            shutil.copyfile(label, dst_lbl / f"{stem}.txt")
+        else:
+            (dst_lbl / f"{stem}.txt").write_text("")
+        return 1
+
+    t = time.time()
+    with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) - 1)) as pool:
+        made = sum(pool.map(work, jobs))
+    print(f"{split}: {made} nowych / {len(jobs)} ({time.time() - t:.0f} s) → {dst_img}")
+    return made
+
+make_night_split("train", NIGHT_COPIES_TRAIN)
+make_night_split("val", 1)
+'''),
+    md("Dataset config files (YAML): train = day + night, val = day + night, plus separate day / night val for evaluation"),
+    code('''
+NAMES = {0: "Person", 1: "Human head"}
+CONFIG_DIR = NIGHT_DATASET
+import yaml
+
+def write_yaml(name, train, val):
+    path = CONFIG_DIR / name
+    path.write_text(yaml.safe_dump({"train": [str(p) for p in train], "val": [str(p) for p in val], "names": NAMES},
+                                   allow_unicode=True), encoding="utf-8")
+    return path
+
+day_train, day_val = DAY_DATASET / "images" / "train", DAY_DATASET / "images" / "val"
+night_train, night_val = NIGHT_DATASET / "images" / "train", NIGHT_DATASET / "images" / "val"
+YAML_MIX = write_yaml("day_night.yaml", [day_train, night_train], [day_val, night_val])
+YAML_DAY = write_yaml("val_day.yaml", [day_train], [day_val])
+YAML_NIGHT = write_yaml("val_night.yaml", [night_train], [night_val])
+print(YAML_MIX.read_text(encoding="utf-8"))
+'''),
+    md("Baseline: base model on day and night validation (before fine-tuning)"),
+    code('''
+HEAD = 1
+
+def evaluate(weights, tag):
+    model = YOLO(str(weights))
+    rows = []
+    for cond, data in (("dzień", YAML_DAY), ("noc", YAML_NIGHT)):
+        m = model.val(data=str(data), imgsz=IMG_SIZE, batch=BATCH, device=0, half=True, plots=False, verbose=False,
+                      project=str(RUNS_DIR), name=f"val_{tag}_{cond}", exist_ok=True)
+        p, r, ap50, ap = m.box.class_result(HEAD)
+        rows.append({"model": tag, "warunki": cond, "mAP50": m.box.map50, "mAP50-95": m.box.map,
+                     "głowa P": p, "głowa R": r, "głowa AP50": ap50})
+    return rows
+
+baseline = evaluate(BASE_MODEL, "yolo26m (bazowy)")
+display(pd.DataFrame(baseline).round(4))
+'''),
+    md("Model fine-tuning"),
+    code('''
+#initialize model from the best day/night model
+model = YOLO(str(BASE_MODEL))
+
+#start fine-tuning process
+results = model.train(
+    data=str(YAML_MIX),
+    epochs=EPOCHS,             # Number of fine-tuning epochs
+    imgsz=IMG_SIZE,            # Input image resolution (same as base model)
+    batch=BATCH,               # Adjust this based on VRAM
+    device=0,                  # Target GPU
+    half=True,                 # FP16 precision
+    workers=WORKERS,           # Number of CPU workers for data loading
+    project=str(RUNS_DIR),
+    name=MODEL_NAME,           # Result folder name inside 'runs/detect/'
+    patience=PATIENCE,         # Early stopping patience
+    exist_ok=True,             # Overwrite existing folder with the same name
+    #FINE-TUNING
+    optimizer="AdamW",
+    lr0=LR0,                   # small initial learning rate
+    lrf=LRF,                   # final LR = lr0 * lrf
+    cos_lr=True,
+    warmup_epochs=1,
+    freeze=FREEZE or None,     # freeze first N layers (None = train everything)
+    close_mosaic=5,
+    #DATA AUGMENTATION (night look comes from the night dataset; colour jitter stays mild)
+    degrees=10.0,              # Random rotation degrees
+    flipud=0.0,                # Probability of vertical flip
+    fliplr=0.5,                # Probability of horizontal flip
+    hsv_h=0.0,                 # no hue shift — IR images have no colour
+    hsv_s=0.3,
+    hsv_v=0.5,                 # brightness jitter on top of the simulated night
+    translate=0.1,             # Random translation
+)
+
+print("Fine-tuning session finished!")
+'''),
+    md("Evaluation and Performance Metrics"),
+    code('''
+results_dir = RUNS_DIR / MODEL_NAME
+results_csv = results_dir / "results.csv"
+results_png = results_dir / "results.png"
+print(f"Looking for results in: {results_dir}")
+
+#display training curves (Loss, mAP, Precision, Recall)
+if results_png.exists():
+    img = cv2.cvtColor(cv2.imread(str(results_png)), cv2.COLOR_BGR2RGB)
+    plt.figure(figsize=(20, 12)); plt.imshow(img); plt.axis("off")
+    plt.title("Fine-tuning Metrics and Performance Curves", fontsize=20); plt.show()
+else:
+    print("Optimization in progress or results.png not found yet.")
+
+#print final summary from the CSV log
+if results_csv.exists():
+    df = pd.read_csv(results_csv)
+    df.columns = df.columns.str.strip()
+    final_stats = df.iloc[-1]
+    print("-" * 30)
+    print("FINAL FINE-TUNING SUMMARY:")
+    print(f"Epochs completed: {len(df)}")
+    print(f"Final Box Loss:  {final_stats.get('train/box_loss', float('nan')):.4f}")
+    print(f"Final Class Loss: {final_stats.get('train/cls_loss', float('nan')):.4f}")
+    print(f"mAP50:           {final_stats.get('metrics/mAP50(B)', float('nan')):.4f}")
+    print(f"mAP50-95:        {final_stats.get('metrics/mAP50-95(B)', float('nan')):.4f}")
+    print("-" * 30)
+'''),
+    md("Base vs fine-tuned: day and night validation (Open Images)"),
+    code('''
+FT_MODEL = results_dir / "weights" / "best.pt"
+tuned = evaluate(FT_MODEL, "yolo26m-night")
+cmp = pd.DataFrame(baseline + tuned)
+display(cmp.round(4))
+
+pivot = cmp.pivot(index="warunki", columns="model", values="głowa R")
+ax = pivot.plot.bar(figsize=(8, 4), rot=0, color=["#2a78d6", "#eb6834"])
+ax.set_ylabel("recall głowy"); ax.set_title("Recall głowy: bazowy vs po fine-tuningu"); ax.set_ylim(0, 1)
+plt.show()
+'''),
+    md("""
+ChokePoint: head detection day / night (benchmark protocol)
+
+To samo kryterium co w benchmarku komponentów: głowa wykryta, gdy ramka „head” zawiera środek oczu z ground truth.
+Noc = `DEFAULT_NIGHT` z benchmarku. ChokePoint nie był używany w treningu.
+Pełne porównanie: dopisz `"yolo26m-night"` do `YOLO` w `Benchmark_ChokePoint/NB03_Statystyki_komponentow.ipynb`.
+"""),
+    code('''
+import bench_config as cfg
+import component_benchmark as cb
+from chokepoint import discover
+from ai.yolo_detector import YoloDetector
+
+CHOKEPOINT_SCENARIOS = ["p1", "p2"]
+sequences, _ = discover(cfg.DATASET_DIR)
+rows = []
+for key in CHOKEPOINT_SCENARIOS:
+    data = cb.collect_items(sequences, cfg.SCENARIOS[key], 4, cfg.BASE_SEED)
+    if not data:
+        print(f"{key}: brak danych ChokePoint — pomijam")
+        continue
+    for tag, weights in (("yolo26m (bazowy)", BASE_MODEL), ("yolo26m-night", FT_MODEL)):
+        det = YoloDetector(str(weights), confidence=cfg.YOLO_CONFIDENCE)
+        det.load()
+        for cond in ("day", "night"):
+            hits = readable = 0
+            for p in data["probes"]:
+                img = cb.load(sequences, p["sequence"], p["frame"], cond)
+                _, heads = det.detect(img)
+                h = cb.head_for(heads, p["gt"].eye_center)
+                if h is not None:
+                    hits += 1
+                    x1, y1, x2, y2 = h.box
+                    readable += int(min(x2 - x1, y2 - y1) >= cfg.MIN_FACE_SIZE)
+            rows.append({"scenariusz": key, "model": tag, "warunki": cond, "recall głowy": hits / len(data["probes"]),
+                         "czytelne (≥ min px)": readable / len(data["probes"]), "próbek": len(data["probes"])})
+        del det
+chokepoint_cmp = pd.DataFrame(rows)
+display(chokepoint_cmp.round(3))
+'''),
+    md("Benchmark"),
+    code('''
+# load the model
+model = YOLO(str(FT_MODEL))
+
+# Warm-up (Important for GPU)
+dummy_input = np.zeros((IMG_SIZE, IMG_SIZE, 3), dtype=np.uint8)
+for _ in range(10):
+    _ = model.predict(dummy_input, verbose=False)
+
+# benchmark loop
+num_frames = 100
+start_time = time.time()
+for _ in range(num_frames):
+    results = model.predict(dummy_input, verbose=False, device=0)
+total_time = time.time() - start_time
+
+print("-" * 30)
+print(f"PERFORMANCE REPORT ({MODEL_NAME})")
+print(f"Average Inference Time: {total_time / num_frames * 1000:.2f} ms")
+print(f"Throughput:             {num_frames / total_time:.2f} FPS")
+print(f"Device:                {torch.cuda.get_device_name(0)}")
+print("-" * 30)
+'''),
+    md("""
+Export to models/YOLO (visible in Guardian.Desktop → Ustawienia → „Model nocny”)
+
+Folder ma ten sam układ co pozostałe modele (`args.yaml`, `results.csv`, `weights/best.pt`).
+`SET_AS_NIGHT_MODEL = True` dodatkowo ustawia go jako model nocny stacji (`Guardian.Desktop/data/app_settings.json`);
+aplikację trzeba wtedy uruchomić ponownie. Ustaw to dopiero, gdy wyniki ChokePoint powyżej są lepsze w nocy,
+a w dzień nie gorsze.
+"""),
+    code('''
+SET_AS_NIGHT_MODEL = False
+
+target = PROJECT_ROOT / "models" / "YOLO" / MODEL_NAME
+(target / "weights").mkdir(parents=True, exist_ok=True)
+for name in ("args.yaml", "results.csv"):
+    if (results_dir / name).exists():
+        shutil.copyfile(results_dir / name, target / name)
+for name in ("best.pt", "last.pt"):
+    if (results_dir / "weights" / name).exists():
+        shutil.copyfile(results_dir / "weights" / name, target / "weights" / name)
+print("Skopiowano do:", target)
+
+if SET_AS_NIGHT_MODEL:
+    settings_path = PROJECT_ROOT / "Guardian.Desktop" / "data" / "app_settings.json"
+    current = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
+    current["night_yolo_model"] = MODEL_NAME
+    settings_path.parent.mkdir(parents=True, exist_ok=True)
+    settings_path.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("Model nocny stacji:", MODEL_NAME, "→", settings_path)
+'''),
+]
+
+
+def main():
+    nb = nbf.v4.new_notebook(cells=CELLS, metadata={
+        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+        "language_info": {"name": "python", "version": "3.11.9"}})
+    nbf.validate(nb)
+    nbf.write(nb, OUT)
+    print("zapisano", OUT)
+
+
+if __name__ == "__main__":
+    main()
