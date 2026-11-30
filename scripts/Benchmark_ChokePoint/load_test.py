@@ -12,7 +12,7 @@ Obsługa kamery odwzorowuje `CameraWorker` z aplikacji (app/services/monitoring_
 Pominięte względem aplikacji: zapis nagrań (ClipRecorder), UI i synchronizacja z API.
 
 Przykłady:
-    python load_test.py                                  # model domyślny aplikacji, 1/2/4/8 kamer, dzień + noc, 3 przebiegi
+    python load_test.py                                  # model domyślny aplikacji + jego wersja nocna, 1/2/4/8 kamer, dzień + noc, 3 przebiegi
     python load_test.py --yolo yolov8n yolo26s --face-models Facenet512
     python load_test.py --all-models                     # wszystkie kombinacje (bardzo długo)
     python load_test.py --resume results\\load_2026-11-14_2200
@@ -328,6 +328,9 @@ def main():
     ap.add_argument("--scenario", choices=list(cfg.SCENARIOS), default=cfg.DEFAULT_SCENARIO,
                     help="z którego scenariusza brać nagrania kamer (domyślnie p1)")
     ap.add_argument("--yolo", nargs="+", default=None, help=f"modele YOLO (domyślnie model aplikacji: {cfg.DEFAULT_YOLO})")
+    ap.add_argument("--night-yolo", default="auto",
+                    help="model dla klatek nocnych, przełączany jak w aplikacji: auto = wersja -night modelu dziennego, "
+                         "brak = w nocy ten sam model, albo nazwa, np. yolov8m-night")
     ap.add_argument("--face-models", nargs="+", default=None, help=f"modele twarzy (domyślnie {cfg.DEFAULT_FACE_MODEL})")
     ap.add_argument("--all-models", action="store_true", help="wszystkie YOLO × modele twarzy z aplikacji")
     ap.add_argument("--extra-face-models", action="store_true")
@@ -360,6 +363,7 @@ def main():
         args.scenario = meta.get("scenario", cfg.DEFAULT_SCENARIO)
         cfg.apply_device(meta.get("device", "auto"))
         yolo_names, face_models = meta["yolo_models"], meta["face_models"]
+        night_yolo = meta.get("night_yolo", {})          # starsze wyniki: bez modelu nocnego
     else:
         if args.all_models:
             yolo_names = list(yolo_all)
@@ -369,16 +373,18 @@ def main():
             face_models = args.face_models or [cfg.DEFAULT_FACE_MODEL]
         if args.extra_face_models:
             face_models += [m for m in cfg.EXTRA_FACE_MODELS if m not in face_models]
+        night_yolo = {y: cfg.resolve_night_yolo(y, args.night_yolo, yolo_all) for y in yolo_names}
         out_dir = cfg.RESULTS_DIR / (args.out or "load_" + datetime.now().strftime("%Y-%m-%d_%H%M")
                                      + ("_cpu" if args.device == "cpu" else ""))
         out_dir.mkdir(parents=True, exist_ok=True)
         meta = {"started": datetime.now().isoformat(timespec="seconds"), "cameras": args.cameras,
                 "conditions": args.conditions, "repeats": args.repeats, "max_fps": args.max_fps,
                 "duration": args.duration, "household": args.household, "yolo_models": yolo_names,
+                "night_yolo": night_yolo,
                 "face_models": face_models, "sensitivity": cfg.SENSITIVITY_LEVEL, "scenario": args.scenario, "device": args.device,
                 "seeds": [cfg.BASE_SEED + r for r in range(1, args.repeats + 1)]}
         (out_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-    bad = [y for y in yolo_names if y not in yolo_all]
+    bad = [y for y in [*yolo_names, *filter(None, night_yolo.values())] if y not in yolo_all]
     if bad:
         sys.exit(f"Nieznane modele YOLO: {bad}. Dostępne: {list(yolo_all)}")
 
@@ -401,7 +407,8 @@ def main():
     from runner import embed_gallery, enroll_crops, make_plan
 
     print(f"Wyniki: {out_dir}")
-    print(f"Kamery: {args.cameras} · YOLO: {yolo_names} · twarze: {face_models} · warunki: {args.conditions} · "
+    pairs = ", ".join(f"{y} (noc: {night_yolo.get(y) or y})" for y in yolo_names)
+    print(f"Kamery: {args.cameras} · YOLO: {pairs} · twarze: {face_models} · warunki: {args.conditions} · "
           f"przebiegi: {args.repeats} · limit {args.max_fps:g} kl./s na kamerę")
     t0 = time.perf_counter()
     prog = Progress("  scenariusze testu obciążenia", len(yolo_names) * len(face_models) * args.repeats
@@ -410,7 +417,9 @@ def main():
         for fm in face_models:
             say(f"YOLO {yolo_name} + {fm}: ładowanie modeli ...")
             lock = threading.Lock()   # wspólna blokada YOLO + DeepFace, jak w bootstrap.py
-            detector = YoloDetector(str(yolo_all[yolo_name]), confidence=cfg.YOLO_CONFIDENCE, lock=lock)
+            night = night_yolo.get(yolo_name)
+            detector = YoloDetector(str(yolo_all[yolo_name]), lock=lock,
+                                    **cfg.detector_kwargs(yolo_all[night] if night else None))
             detector.load()
             embedder = FaceEmbedder(fm, cfg.DEEPFACE_BACKEND, lock=lock)
             embedder.load()

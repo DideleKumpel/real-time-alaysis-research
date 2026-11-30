@@ -15,7 +15,7 @@ Stałe są kalibrowane (mediana) na ramkach „head” domyślnego YOLO aplikacj
 taką geometrię, jaką YOLO daje średnio — ale bez jego błędów na pojedynczych klatkach. Potem ten sam
 `crop_box` z marginesem co w aplikacji.
 
-    python component_benchmark.py                               # p1 i p2, modele z aplikacji, 4 YOLO
+    python component_benchmark.py                               # p1 i p2, model aplikacji, 8 YOLO (4 bazowe + 4 nocne)
     python component_benchmark.py --extra-face-models           # + ArcFace, SFace, VGG-Face, GhostFaceNet
     python component_benchmark.py --levels face                 # tylko poziom 1 (bez YOLO, najszybszy)
     python component_benchmark.py --report-only results\\komponenty_<data>
@@ -469,7 +469,7 @@ def _table(df, first, cols):
 
 
 def build_component_report(out: Path) -> Path:
-    from report import COND_COLOR, COND_LABEL, INK2, SERIES, _save, plt
+    from report import COND_COLOR, COND_LABEL, INK2, SERIES, _save, night_finetune_table, plt
 
     t, charts = out / "tables", out / "charts"
     charts.mkdir(exist_ok=True)
@@ -513,6 +513,7 @@ def build_component_report(out: Path) -> Path:
         lines += ["## 2. Samo YOLO (bez modelu twarzy)", ""]
         for cond in ya.condition.unique():
             lines += [f"**{COND_LABEL.get(cond, cond)}**", "", *_table(ya[ya.condition == cond], ["yolo"], YOLO_COLS), ""]
+        lines += night_finetune_table(ya, t / "night_finetune.csv")
         if meta.get("training_metrics"):
             tm = pd.DataFrame(meta["training_metrics"])
             lines += ["Metryki z treningu (tabela_zbiorcza.csv, zbiór walidacyjny treningu):", "",
@@ -532,7 +533,7 @@ def build_component_report(out: Path) -> Path:
             ax.set_yticks(range(len(models)), models)
             ax.set_title(lbl)
             ax.set_xlim(0, 100)
-        axes[0].legend(fontsize=8, loc="lower left")
+        axes[0].legend(fontsize=8, loc="upper left", bbox_to_anchor=(0, -0.1), ncol=2)
         fig.suptitle("Samo YOLO, %")
         _save(fig, charts / "K2_yolo.png")
         lines += ["![YOLO](charts/K2_yolo.png)", ""]
@@ -641,7 +642,10 @@ def main():
 
     face_models = list(dict.fromkeys(args.face_models + (list(cfg.EXTRA_FACE_MODELS) if args.extra_face_models else [])))
     yolo_all = cfg.available_yolo_models()
-    yolo = yolo_all if args.yolo == ["all"] else {k: yolo_all[k] for k in args.yolo if k in yolo_all}
+    unknown = [] if args.yolo == ["all"] else [k for k in args.yolo if k not in yolo_all]
+    if unknown:
+        raise SystemExit(f"Nieznane modele YOLO: {unknown}. Dostępne: {list(yolo_all)}")
+    yolo = yolo_all if args.yolo == ["all"] else {k: yolo_all[k] for k in args.yolo}
     root = args.out or cfg.RESULTS_DIR / ("komponenty_" + datetime.now().strftime("%Y-%m-%d_%H%M"))
     sequences, _ = discover(args.dataset)
     t0 = time.perf_counter()

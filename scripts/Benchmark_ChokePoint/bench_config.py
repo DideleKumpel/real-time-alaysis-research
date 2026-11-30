@@ -79,7 +79,45 @@ def available_yolo_models() -> dict[str, Path]:
 
 # Preselekcja na podstawie wyników treningu (models/YOLO/comperason/tabela_zbiorcza.csv):
 # odrzucone modele zdominowane (gorsze i wolniejsze od innego); desktop/<model> = 4 modele aplikacji (te same pliki co models/YOLO).
-PRESELECTED_YOLO = ("yolo26m", "yolov8m", "yolo26s", "yolov8n")
+BASE_YOLO = ("yolo26m", "yolov8m", "yolo26s", "yolov8n")
+
+# Wersje po fine-tuningu na noc (models/YOLO/<model>-night_*, scripts/YOLO/YOLO_Night_FineTuning*.ipynb).
+NIGHT_SUFFIX = "-night"
+NIGHT_YOLO = tuple(name + NIGHT_SUFFIX for name in BASE_YOLO)
+
+# Domyślny zestaw benchmarków: modele bazowe i nocne, wszystkie w dzień i w nocy (porównanie przed / po fine-tuningu).
+PRESELECTED_YOLO = BASE_YOLO + NIGHT_YOLO
+QUICK_YOLO = ("yolo26s", "yolo26s-night")            # test działania (--quick)
+
+
+def night_counterpart(yolo: str) -> str | None:
+    """Nazwa wersji nocnej modelu: 'desktop/yolo26m' i 'yolo26m' -> 'yolo26m-night'; None dla pozostałych."""
+    name = yolo.removeprefix("desktop/") + NIGHT_SUFFIX
+    return name if name in NIGHT_YOLO else None
+
+
+def resolve_night_yolo(yolo: str, choice: str, available: dict[str, Path]) -> str | None:
+    """Model dla klatek nocnych w parze z modelem dziennym (YoloDetector.night_model_path, jak w aplikacji).
+
+    choice: 'auto' = wersja -night danego modelu, 'brak' = w nocy ten sam model co w dzień, inaczej nazwa modelu.
+    """
+    if choice == "brak":
+        return None
+    if choice == "auto":
+        night = night_counterpart(yolo)
+        if night is not None and night not in available:
+            raise SystemExit(f"Brak modelu nocnego {night} w models/YOLO (wybierz model nocny 'brak', żeby go pominąć).")
+        return night
+    if choice not in available:
+        raise SystemExit(f"Nieznany model nocny: {choice}. Dostępne: {list(available)}")
+    return None if choice == yolo else choice
+
+
+def detector_kwargs(night_path: Path | None) -> dict:
+    """Parametry YoloDetector jak w bootstrap.py: pewność, model nocny i progi rozpoznania klatki nocnej."""
+    return {"confidence": YOLO_CONFIDENCE, "night_model_path": str(night_path) if night_path else None,
+            "night_max_brightness": app_settings.NIGHT_MAX_BRIGHTNESS, "night_max_color": app_settings.NIGHT_MAX_COLOR}
+
 
 # --- Modele twarzy -----------------------------------------------------------------
 # Model z aplikacji (SFace) z jej progiem.

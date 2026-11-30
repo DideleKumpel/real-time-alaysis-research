@@ -142,6 +142,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR)
     ap.add_argument("--yolo", default=cfg.DEFAULT_YOLO)
+    ap.add_argument("--night-yolo", default="auto",
+                    help="model dla klatek nocnych: auto = wersja -night modelu dziennego, brak = ten sam co w dzień, albo nazwa")
     ap.add_argument("--face-model", default=cfg.DEFAULT_FACE_MODEL)
     ap.add_argument("--examples", type=int, default=4, help="liczba przykładów (połowa domownicy, połowa obcy)")
     ap.add_argument("--scenario", choices=list(cfg.SCENARIOS), default=cfg.DEFAULT_SCENARIO)
@@ -155,7 +157,8 @@ def main():
     scenario = cfg.SCENARIOS[args.scenario]
 
     yolo_all = cfg.available_yolo_models()
-    detector = YoloDetector(str(yolo_all[args.yolo]), confidence=cfg.YOLO_CONFIDENCE)
+    night_yolo = cfg.resolve_night_yolo(args.yolo, args.night_yolo, yolo_all)
+    detector = YoloDetector(str(yolo_all[args.yolo]), **cfg.detector_kwargs(yolo_all[night_yolo] if night_yolo else None))
     detector.load()
     embedder = FaceEmbedder(args.face_model, cfg.DEEPFACE_BACKEND)
     embedder.load()
@@ -191,7 +194,8 @@ def main():
         picks = [hh[i] for i in rng.choice(len(hh), min(k, len(hh)), replace=False)] + \
                 [st[i] for i in rng.choice(len(st), min(k, len(st)), replace=False)]
 
-    out = args.out / f"{args.scenario}_{args.yolo.replace('/', '-')}_{args.face_model}"
+    pair = args.yolo.replace("/", "-") + (f"+{night_yolo.replace('/', '-')}" if night_yolo else "")
+    out = args.out / f"{args.scenario}_{pair}_{args.face_model}"
     out.mkdir(parents=True, exist_ok=True)
     for seq_name, n in picks:
         seq = sequences[seq_name]
@@ -203,6 +207,7 @@ def main():
             if cond == "night":
                 frame = simulate_night(frame, frame_seed(cfg.BASE_SEED + 1, seq.name, n), DEFAULT_NIGHT)
             persons, heads = detector.detect(frame)
+            used_yolo = night_yolo if detector.last_mode == "night" else args.yolo
             results = pipeline._recognize_faces(frame, heads)
             subjects = group_subjects(persons, results)
             verdict = compute_verdict(True, subjects)
@@ -226,7 +231,7 @@ def main():
                 distances = sorted(((pid, single.match(vec, {pid: g})[1]) for pid, g in gallery.items()), key=lambda x: x[1])
             ref = crops.get(distances[0][0], [None])[0] if distances else None
             caption = (f"{seq_name}, klatka {n}, {'noc (symulacja)' if cond == 'night' else 'dzień'} · prawdziwa osoba: "
-                       f"{gt.person_id if gt else '?'} ({role}) · YOLO {args.yolo} + {args.face_model}")
+                       f"{gt.person_id if gt else '?'} ({role}) · YOLO {used_yolo} + {args.face_model}")
             fig = embedding_figure(crop, vec, distances, threshold, results[idx], args.face_model, ref, caption=caption)
             fig.savefig(out / f"{stem}_3_embedding.png", dpi=170)
             plt.close(fig)

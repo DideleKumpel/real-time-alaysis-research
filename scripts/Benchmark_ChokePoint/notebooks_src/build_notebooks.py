@@ -286,7 +286,7 @@ z plikiem `.done`. Komórki można przerwać i uruchomić później — policzon
         md("## 1. Konfiguracja"),
         code('''
 SCENARIOS = ["p1", "p2"]                   # p1 = portal 1 (wnętrze), p2 = portal 2 (zmienne światło)
-YOLO = list(cfg.PRESELECTED_YOLO)          # ["all"] = wszystkie; np. ["desktop/yolo26m", "yolov8n", "yolo26m-night"]
+YOLO = list(cfg.PRESELECTED_YOLO)          # ["all"] = wszystkie; domyślnie 4 bazowe + 4 nocne (-night)
 FACE_MODELS = list(cfg.APP_FACE_MODELS)    # model aplikacji (SFace)
 EXTRA_FACE_MODELS = False                  # True = + Facenet512, Facenet, ArcFace, VGG-Face, GhostFaceNet
 CONDITIONS = ["day", "night"]
@@ -326,7 +326,7 @@ if RESUME_DIR is not None:
 else:
     if QUICK:
         REPEATS, MAX_PASSES = 1, MAX_PASSES or 4
-        YOLO = [m for m in ("desktop/yolo26s", "yolov8n") if m in yolo_all]
+        YOLO = [m for m in cfg.QUICK_YOLO if m in yolo_all]
     scenario_keys = [k for k in SCENARIOS
                      if scenario_sequences(sequences, cfg.SCENARIOS[k], "enroll") and scenario_sequences(sequences, cfg.SCENARIOS[k], "probe")]
     name = OUT_NAME or datetime.now().strftime("%Y-%m-%d_%H%M") + ("_quick" if QUICK else "") + ("_cpu" if DEVICE == "cpu" else "")
@@ -484,7 +484,7 @@ Poziomy 2 i 3 liczą się razem (te same detekcje), poziom 1 jest niezależny.
         md("## 1. Konfiguracja"),
         code('''
 SCENARIOS = ["p1", "p2"]
-YOLO = list(cfg.PRESELECTED_YOLO)          # ["all"] = wszystkie; dopisz "yolo26m-night" po fine-tuningu
+YOLO = list(cfg.PRESELECTED_YOLO)          # ["all"] = wszystkie; domyślnie 4 bazowe + 4 nocne (-night)
 FACE_MODELS = list(cfg.APP_FACE_MODELS)
 EXTRA_FACE_MODELS = True                   # + ArcFace, SFace, VGG-Face, GhostFaceNet
 REF_FACE_MODEL = cfg.DEFAULT_FACE_MODEL     # model twarzy do poziomu 3
@@ -500,7 +500,9 @@ import component_benchmark as cb
 
 face_models = list(dict.fromkeys(FACE_MODELS + (list(cfg.EXTRA_FACE_MODELS) if EXTRA_FACE_MODELS else [])))
 yolo_all = cfg.available_yolo_models()
-yolo = yolo_all if YOLO == ["all"] else {k: yolo_all[k] for k in YOLO if k in yolo_all}
+missing = [k for k in YOLO if k != "all" and k not in yolo_all]
+assert not missing, f"Nieznane modele YOLO: {missing}"
+yolo = yolo_all if YOLO == ["all"] else {k: yolo_all[k] for k in YOLO}
 root = Path(OUT_DIR) if OUT_DIR else cfg.RESULTS_DIR / ("komponenty_" + datetime.now().strftime("%Y-%m-%d_%H%M"))
 sequences, _ = discover(cfg.DATASET_DIR)
 print("Wyniki:", root, "· YOLO:", list(yolo), "· twarze:", face_models)
@@ -591,6 +593,7 @@ przerwać i uruchomić ponownie. Klatki nocne są generowane raz do `cache/night
 CAMERAS = [1, 2, 4, 8]
 SCENARIO = cfg.DEFAULT_SCENARIO                 # z którego scenariusza brać nagrania kamer
 YOLO = [cfg.DEFAULT_YOLO]                       # model aplikacji; np. ["desktop/yolo26m", "yolov8n"]
+NIGHT_YOLO = "auto"                             # klatki nocne: "auto" = wersja -night, "brak" = jak w dzień, albo nazwa
 FACE_MODELS = [cfg.DEFAULT_FACE_MODEL]
 CONDITIONS = ["day", "night"]
 REPEATS = cfg.REPEATS
@@ -618,19 +621,21 @@ if RESUME_DIR:
     CAMERAS, CONDITIONS, REPEATS = meta["cameras"], meta["conditions"], meta["repeats"]
     MAX_FPS, DURATION, HOUSEHOLD = meta["max_fps"], meta["duration"], meta["household"]
     SCENARIO, YOLO, FACE_MODELS = meta.get("scenario", SCENARIO), meta["yolo_models"], meta["face_models"]
+    night_yolo = meta.get("night_yolo", {})      # starsze wyniki: bez modelu nocnego
 else:
+    night_yolo = {y: cfg.resolve_night_yolo(y, NIGHT_YOLO, yolo_all) for y in YOLO}
     out_dir = cfg.RESULTS_DIR / ("load_" + datetime.now().strftime("%Y-%m-%d_%H%M") + ("_cpu" if DEVICE == "cpu" else ""))
     out_dir.mkdir(parents=True, exist_ok=True)
     meta = {"started": datetime.now().isoformat(timespec="seconds"), "cameras": CAMERAS, "conditions": CONDITIONS,
             "repeats": REPEATS, "max_fps": MAX_FPS, "duration": DURATION, "household": HOUSEHOLD, "yolo_models": YOLO,
-            "face_models": FACE_MODELS, "sensitivity": cfg.SENSITIVITY_LEVEL, "scenario": SCENARIO, "device": DEVICE,
+            "night_yolo": night_yolo, "face_models": FACE_MODELS, "sensitivity": cfg.SENSITIVITY_LEVEL, "scenario": SCENARIO, "device": DEVICE,
             "seeds": [cfg.BASE_SEED + r for r in range(1, REPEATS + 1)]}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-bad = [y for y in YOLO if y not in yolo_all]
+bad = [y for y in [*YOLO, *filter(None, night_yolo.values())] if y not in yolo_all]
 assert not bad, f"Nieznane modele YOLO: {bad}. Dostępne: {list(yolo_all)}"
 raw = out_dir / "raw"
 raw.mkdir(exist_ok=True)
-print("Wyniki:", out_dir)
+print("Wyniki:", out_dir, "· YOLO (dzień → noc):", {y: night_yolo.get(y) or y for y in YOLO})
 '''),
         md("## 2. Nagrania kamer"),
         code('''
@@ -661,7 +666,8 @@ _models = {}
 def _load_models(yolo_name, fm):
     if (yolo_name, fm) not in _models:
         lock = threading.Lock()          # wspólna blokada YOLO + DeepFace, jak w bootstrap.py
-        det = YoloDetector(str(yolo_all[yolo_name]), confidence=cfg.YOLO_CONFIDENCE, lock=lock)
+        night = night_yolo.get(yolo_name)
+        det = YoloDetector(str(yolo_all[yolo_name]), lock=lock, **cfg.detector_kwargs(yolo_all[night] if night else None))
         det.load()
         emb = FaceEmbedder(fm, cfg.DEEPFACE_BACKEND, lock=lock)
         emb.load()
@@ -852,6 +858,7 @@ do DeepFace, embedding z odległościami do domowników. Panele są zapisywane w
         code('''
 SCENARIO = cfg.DEFAULT_SCENARIO
 YOLO_NAME = cfg.DEFAULT_YOLO
+NIGHT_YOLO = "auto"                  # klatki nocne: "auto" = wersja -night, "brak" = jak w dzień, albo nazwa modelu
 FACE_MODEL = cfg.DEFAULT_FACE_MODEL
 EXAMPLES = 4                         # połowa domownicy, połowa obcy
 CONDITIONS = ["day", "night"]
@@ -875,7 +882,8 @@ from report import plt
         code('''
 scenario = cfg.SCENARIOS[SCENARIO]
 yolo_all = cfg.available_yolo_models()
-detector = YoloDetector(str(yolo_all[YOLO_NAME]), confidence=cfg.YOLO_CONFIDENCE)
+night_yolo = cfg.resolve_night_yolo(YOLO_NAME, NIGHT_YOLO, yolo_all)
+detector = YoloDetector(str(yolo_all[YOLO_NAME]), **cfg.detector_kwargs(yolo_all[night_yolo] if night_yolo else None))
 detector.load()
 embedder = FaceEmbedder(FACE_MODEL, cfg.DEEPFACE_BACKEND)
 embedder.load()
@@ -911,7 +919,8 @@ print(picks)
 '''),
         md("## 4. Ilustracje"),
         code('''
-out = OUT / f"{SCENARIO}_{YOLO_NAME.replace('/', '-')}_{FACE_MODEL}"
+pair = YOLO_NAME.replace("/", "-") + (f"+{night_yolo.replace('/', '-')}" if night_yolo else "")
+out = OUT / f"{SCENARIO}_{pair}_{FACE_MODEL}"
 out.mkdir(parents=True, exist_ok=True)
 for seq_name, n in picks:
     seq = sequences[seq_name]
@@ -923,6 +932,7 @@ for seq_name, n in picks:
         if cond == "night":
             frame = simulate_night(frame, frame_seed(cfg.BASE_SEED + 1, seq.name, n), DEFAULT_NIGHT)
         persons, heads = detector.detect(frame)
+        used_yolo = night_yolo if detector.last_mode == "night" else YOLO_NAME
         results = pipeline._recognize_faces(frame, heads)
         verdict = compute_verdict(True, group_subjects(persons, results))
         point = gt.eye_center if gt else None
@@ -943,7 +953,7 @@ for seq_name, n in picks:
         distances = sorted(((pid, single.match(vec, {pid: g})[1]) for pid, g in gallery.items()), key=lambda x: x[1]) if vec is not None else []
         ref = crops.get(distances[0][0], [None])[0] if distances else None
         caption = (f"{seq_name}, klatka {n}, {'noc (symulacja)' if cond == 'night' else 'dzień'} · prawdziwa osoba: "
-                   f"{gt.person_id if gt else '?'} ({role}) · YOLO {YOLO_NAME} + {FACE_MODEL}")
+                   f"{gt.person_id if gt else '?'} ({role}) · YOLO {used_yolo} + {FACE_MODEL}")
         fig = vz.embedding_figure(crop, vec, distances, threshold, results[idx], FACE_MODEL, ref, caption=caption)
         fig.savefig(out / f"{stem}_3_embedding.png", dpi=170); plt.close(fig)
         fig = vz.embedding_figure(crop, vec, distances, threshold, results[idx], FACE_MODEL, ref, frame_img=det_img, caption=caption)

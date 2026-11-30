@@ -76,14 +76,15 @@ Mierzy każdy model na 30 klatkach i wypisuje tabelę czasów dla scenariuszy p1
 
 | Komenda | Co robi |
 |---|---|
-| `python run_benchmark.py --quick` | test działania (2 YOLO, 1 przebieg, kilka przejść) |
-| `python run_benchmark.py --scenarios p1` | jeden scenariusz: 4 YOLO z preselekcji × SFace (model aplikacji) |
-| `python run_benchmark.py --yolo all` | wszystkie 9 modeli YOLO zamiast preselekcji |
+| `python run_benchmark.py --quick` | test działania (`yolo26s` i `yolo26s-night`, 1 przebieg, kilka przejść) |
+| `python run_benchmark.py --scenarios p1` | jeden scenariusz: 8 YOLO (4 bazowe + 4 nocne) × SFace (model aplikacji) |
+| `python run_benchmark.py --yolo all` | wszystkie modele YOLO (`--list-models` pokazuje listę) zamiast domyślnych 8 |
 | `python run_benchmark.py --scenarios p1 p2 --extra-face-models` | oba scenariusze, z Facenet512, Facenet, ArcFace, VGG-Face i GhostFaceNet |
 | `python run_benchmark.py --yolo desktop/yolo26s yolov8n yolo26s` | tylko wybrane modele YOLO (krócej) |
 | `python run_benchmark.py --resume results\<folder>` | dokończenie przerwanego benchmarku |
 | `python run_benchmark.py --report-only results\<folder>` | ponowne przeliczenie raportów i wykresów |
-| `python load_test.py` | obciążenie: 1/2/4/8 kamer, model domyślny aplikacji |
+| `python load_test.py` | obciążenie: 1/2/4/8 kamer, model domyślny aplikacji, a dla klatek nocnych jego wersja `-night` |
+| `python load_test.py --night-yolo yolov8m-night` | inny model nocny (`brak` = w nocy ten sam model co w dzień) |
 | `python load_test.py --yolo yolov8n --face-models Facenet` | obciążenie dla innej kombinacji |
 | `python visualize.py --scenario p2` | screenshoty do prezentacji |
 | `python onnx_benchmark.py` | czas: wersje bazowe vs ONNX (ok. 10–20 min) |
@@ -104,6 +105,19 @@ python load_test.py --device cpu --yolo yolo26s yolov8m          # ile kamer obs
 > Pozostałe (yolo11m, yolov10m, yolo11s, yolov10s) są zdominowane w `models/YOLO/comperason/tabela_zbiorcza.csv`:
 > mają gorszą jakość przy tej samej lub mniejszej szybkości.
 
+### Modele po fine-tuningu nocnym
+
+Wersje `yolo26m-night`, `yolov8m-night`, `yolo26s-night` i `yolov8n-night` (`models/YOLO/<model>-night_*`) są w domyślnym
+zestawie (`BASE_YOLO`, `NIGHT_YOLO` i `PRESELECTED_YOLO` w `bench_config.py`).
+
+- **Benchmark jakości, komponenty, szacowanie, ONNX:** 8 modeli, każdy osobno. Jakość i komponenty liczą dzień i noc,
+  a raport ma tabelę „Efekt fine-tuningu nocnego” (bazowy → `-night`). W tych dwóch testach galeria powstaje
+  z wycinków ocenianego modelu, więc wiersz `-night` nie jest parą modeli z aplikacji.
+  YOLO liczy się dwa razy dłużej niż przy 4 modelach; tylko bazowe: `--yolo yolo26m yolov8m yolo26s yolov8n`.
+- **Test obciążenia i ilustracje:** para jak w aplikacji. Galeria i klatki dzienne idą przez model dzienny, a klatki uznane
+  za nocne (`is_night_frame`) przez model nocny. `--night-yolo auto | brak | <nazwa>`; w notatnikach NB04 i NB06 `NIGHT_YOLO`.
+  W aplikacji model nocny trzeba wybrać w „Ustawieniach” (domyślnie w nocy działa model dzienny, czyli `--night-yolo brak`).
+
 ## 3a. Notatniki Jupyter (uruchamianie kawałkami)
 
 Te same kroki co skrypty z tabeli wyżej, podzielone na komórki. Logika jest w modułach `.py` (notatnik je importuje),
@@ -120,9 +134,9 @@ więc notatnik i CLI liczą dokładnie to samo. Otwórz notatnik z folderu `scri
 
 Każda część zapisuje wyniki od razu (pliki `.done` jak w CLI), więc po przerwaniu wystarczy uruchomić komórkę ponownie;
 po restarcie kernela ustaw `RESUME_DIR` / `OUT_DIR` w komórce konfiguracji. Notatniki są generowane przez
-`notebooks_src/build_notebooks.py` — zmiany wprowadzaj tam i uruchom `python notebooks_srcuild_notebooks.py`.
+`notebooks_src/build_notebooks.py` — zmiany wprowadzaj tam i uruchom `python notebooks_src\build_notebooks.py`.
 
-Model z fine-tuningu nocnego (`scripts/YOLO/YOLO_Night_FineTuning.ipynb`) jest widoczny jako `yolo26m-night` — dopisz go do `YOLO`.
+Modele po fine-tuningu nocnym są już w domyślnej liście `YOLO` (NB01–NB03, NB05) i w `NIGHT_YOLO` (NB04, NB06).
 
 ## 4. Protokół
 
@@ -202,7 +216,7 @@ Eksportuje modele do ONNX (do `cache\onnx\`, folder `models\` się nie zmienia) 
 
 | Komponent | Wersja bazowa (jak w aplikacji) | Wersje ONNX |
 |---|---|---|
-| YOLO (4 z preselekcji) | PyTorch `.pt` na GPU, oraz `.pt` na CPU | ONNX Runtime na GPU (CUDA) i CPU; `--fp16` dodaje ONNX FP16 na GPU |
+| YOLO (4 bazowe + 4 nocne) | PyTorch `.pt` na GPU, oraz `.pt` na CPU | ONNX Runtime na GPU (CUDA) i CPU; `--fp16` dodaje ONNX FP16 na GPU |
 | DeepFace (modele z aplikacji) | TensorFlow/Keras na CPU (TensorFlow na Windows nie używa GPU) | ONNX Runtime na CPU i GPU |
 
 Instalacja (jednorazowo):
@@ -214,7 +228,7 @@ Nie instaluj jednocześnie `onnxruntime` i `onnxruntime-gpu`. Bez `onnxruntime-g
 
 Komendy:
 ```powershell
-python onnx_benchmark.py                                   # 4 YOLO, 200 klatek × 3 powtórzenia (SFace to model OpenCV — bez wersji Keras)
+python onnx_benchmark.py                                   # 8 YOLO, 200 klatek × 3 powtórzenia (SFace to model OpenCV — bez wersji Keras)
 python onnx_benchmark.py --face-models Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
 python onnx_benchmark.py --report-only results\onnx_<data>
 ```
