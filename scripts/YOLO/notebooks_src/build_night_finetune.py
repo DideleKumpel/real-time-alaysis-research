@@ -1,6 +1,7 @@
 """Generuje notatniki fine-tuningu YOLO na obrazach nocnych — jeden na model z preselekcji benchmarku.
 
     python scripts/YOLO/notebooks_src/build_night_finetune.py yolov8m      # YOLO_Night_FineTuning_yolov8m.ipynb
+    python scripts/YOLO/notebooks_src/build_night_finetune.py yolo26s+yolov8n   # dwa modele w jednym notatniku
     python scripts/YOLO/notebooks_src/build_night_finetune.py              # wszystkie profile
 
 Profile (PROFILES) różnią się modelem bazowym, rozdzielczością i opisem wyników z benchmarku ChokePoint;
@@ -22,7 +23,7 @@ PROFILES = {
                     notebook="YOLO_Night_FineTuning.ipynb",
                     why="najlepszy recall głowy w nocy i łącznie w dzień — domyślny model aplikacji"),
     "yolov8m": dict(run="yolov8m_V1_S10000_E150_IMG800", img=800, batch=16, recall=(94.8, 71.4, 9.6, 3.4),
-                    notebook="YOLO_Night_FineTuning_yolov8m.ipynb",
+                    notebook="YOLO_Night_FineTuning_yolov8m.ipynb", set_night=True,
                     why="najlepsze mAP@0.5 w treningu (0,778) i najlepsza precyzja głowy w dzień (P1 98,6%, F1 96,7%), "
                         "ale w nocy wykrywa głowę rzadko"),
     "yolov8n": dict(run="yolov8n_V1_S10000_E100_IMG640", img=640, batch=16, recall=(73.4, 57.5, 6.1, 11.0),
@@ -387,12 +388,13 @@ print("-" * 30)
 Export to models/YOLO (visible in Guardian.Desktop → Ustawienia → „Model nocny”)
 
 Folder ma ten sam układ co pozostałe modele (`args.yaml`, `results.csv`, `weights/best.pt`).
-`SET_AS_NIGHT_MODEL = True` dodatkowo ustawia go jako model nocny stacji (`Guardian.Desktop/data/app_settings.json`);
-aplikację trzeba wtedy uruchomić ponownie. Ustaw to dopiero, gdy wyniki ChokePoint powyżej są lepsze w nocy,
-a w dzień nie gorsze.
+`SET_AS_NIGHT_MODEL = True` dodatkowo ustawia go jako model nocny stacji (`Guardian.Desktop/data/app_settings.json`,
+pole `night_yolo_model`); aplikację trzeba wtedy uruchomić ponownie. Model nocny działa tylko na klatkach IR / bardzo
+ciemnych, więc gorszy wynik w dzień nie ma znaczenia — liczy się tabela ChokePoint dla nocy powyżej.
+Poprzedni model nocny można przywrócić w Ustawieniach (pole „Model nocny”).
 """),
     code('''
-SET_AS_NIGHT_MODEL = False
+SET_AS_NIGHT_MODEL = @@SET_NIGHT@@
 
 target = PROJECT_ROOT / "models" / "YOLO" / MODEL_NAME
 (target / "weights").mkdir(parents=True, exist_ok=True)
@@ -419,7 +421,7 @@ def render(name: str) -> list:
     p = PROFILES[name]
     r = p["recall"]
     tokens = {"@@NAME@@": name, "@@RUN@@": p["run"], "@@WHY@@": p["why"], "@@IMG@@": str(p["img"]),
-              "@@BATCH@@": str(p["batch"]), "@@R_DAY@@": f"{r[0]:g}% (P1) / {r[1]:g}% (P2)",
+              "@@BATCH@@": str(p["batch"]), "@@SET_NIGHT@@": str(p.get("set_night", False)), "@@R_DAY@@": f"{r[0]:g}% (P1) / {r[1]:g}% (P2)",
               "@@R_NIGHT@@": f"{r[2]:g}% / {r[3]:g}%"}
     cells = []
     for cell in CELLS:
@@ -431,9 +433,31 @@ def render(name: str) -> list:
     return cells
 
 
+def render_many(names: list[str]) -> list:
+    """Kilka modeli w jednym notatniku, jeden po drugim (np. trening na noc). Każda część definiuje swoje zmienne."""
+    cells = [md(f"# Fine-tuning YOLO na noc: {', '.join(names)} (jeden po drugim)\n\n"
+                "Każda część poniżej to pełny notatnik dla jednego modelu. Nocne dane są wspólne "
+                "(`datasets/Person&Head_Night`, tworzone raz). Uruchom wszystko (Run All) — modele trenują się po kolei.")]
+    for i, name in enumerate(names, 1):
+        cells.append(md(f"---\n# Część {i}: {name}"))
+        cells += render(name)
+    return cells
+
+
 def main():
     import sys
-    for name in sys.argv[1:] or list(PROFILES):
+    for arg in sys.argv[1:] or list(PROFILES):
+        names = arg.split("+")
+        if len(names) > 1:
+            nb = nbf.v4.new_notebook(cells=render_many(names), metadata={
+                "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                "language_info": {"name": "python", "version": "3.11.9"}})
+            nbf.validate(nb)
+            out = YOLO_DIR / f"YOLO_Night_FineTuning_{'_'.join(names)}.ipynb"
+            nbf.write(nb, out)
+            print("zapisano", out)
+            continue
+        name = names[0]
         nb = nbf.v4.new_notebook(cells=render(name), metadata={
             "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
             "language_info": {"name": "python", "version": "3.11.9"}})

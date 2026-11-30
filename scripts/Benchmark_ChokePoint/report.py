@@ -121,10 +121,12 @@ def scatter_quality_speed(combo: pd.DataFrame, path: Path):
     _save(fig, path)
 
 
-def roc_curves(faces: pd.DataFrame, yolo: str, path: Path):
+def roc_curves(faces: pd.DataFrame, yolo_by_cond: dict[str, str], path: Path):
+    """yolo_by_cond: model YOLO osobno dla dnia i nocy (w nocy najlepszy jest zwykle model po fine-tuningu)."""
     fms = sorted(faces.face_model.unique())
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), sharey=True)
     for ax, cond in zip(axes, ["day", "night"]):
+        yolo = yolo_by_cond.get(cond)
         for i, fm in enumerate(fms):
             g = faces[(faces.condition == cond) & (faces.yolo == yolo) & (faces.face_model == fm)]
             if g.empty:
@@ -138,20 +140,21 @@ def roc_curves(faces: pd.DataFrame, yolo: str, path: Path):
         ax.set_xscale("symlog", linthresh=1)
         ax.set_xlim(0, 100)
         ax.set_xlabel("Obcy uznani za domownika — FAR [%] (skala log.)")
-        ax.set_title(f"ROC zbioru otwartego — {COND_LABEL[cond]}")
+        ax.set_title(f"ROC zbioru otwartego — {COND_LABEL[cond]}" + (f" (YOLO: {yolo})" if yolo else ""))
     axes[0].set_ylabel("Domownik poprawnie rozpoznany — DIR [%]")
     axes[0].legend(loc="lower right")
-    fig.suptitle(f"YOLO: {yolo} · kropka = próg używany w aplikacji", color=INK2, fontsize=9)
+    fig.suptitle("Najlepszy YOLO w danych warunkach · kropka = próg używany w aplikacji", color=INK2, fontsize=9)
     _save(fig, path)
 
 
-def distance_hist(faces: pd.DataFrame, yolo: str, path: Path):
+def distance_hist(faces: pd.DataFrame, yolo_by_cond: dict[str, str], path: Path):
     fms = sorted(faces.face_model.unique())
     fig, axes = plt.subplots(len(fms), 2, figsize=(12, 2.8 * len(fms)), squeeze=False)
     bins = np.linspace(0, 1.4, 57)
     for r, fm in enumerate(fms):
         for c, cond in enumerate(["day", "night"]):
             ax = axes[r, c]
+            yolo = yolo_by_cond.get(cond)
             g = faces[(faces.condition == cond) & (faces.yolo == yolo) & (faces.face_model == fm)]
             g = g[g.raw_distance.notna()]
             if g.empty:
@@ -161,11 +164,11 @@ def distance_hist(faces: pd.DataFrame, yolo: str, path: Path):
             ax.hist(hh.raw_distance.astype(float), bins=bins, alpha=0.75, color=SERIES[0], label="domownik (właściwa osoba)")
             ax.hist(st.raw_distance.astype(float), bins=bins, alpha=0.75, color=SERIES[1], label="obcy (najbliższy domownik)")
             ax.axvline(g["threshold"].iloc[0], color=INK, lw=1.5, ls="--", label="próg aplikacji")
-            ax.set_title(f"{fm} — {COND_LABEL[cond]}")
+            ax.set_title(f"{fm} — {COND_LABEL[cond]} (YOLO: {yolo})")
             ax.set_xlabel("odległość kosinusowa")
             if r == 0 and c == 0:
                 ax.legend(fontsize=8)
-    fig.suptitle(f"Rozkład odległości (YOLO: {yolo})", color=INK2, fontsize=9)
+    fig.suptitle("Rozkład odległości (najlepszy YOLO w danych warunkach)", color=INK2, fontsize=9)
     _save(fig, path)
 
 
@@ -192,6 +195,54 @@ def _fmt(m, s, pct=True, nd=1):
         return "–"
     s = 0 if pd.isna(s) else s
     return f"{m*100:.{nd}f} ± {s*100:.{nd}f}" if pct else f"{m:.{nd}f} ± {s:.{nd}f}"
+
+
+NIGHT_TABLE_METRICS = [   # (kolumna, etykieta, czy procent)
+    ("head_recall", "Recall głowy", True), ("readable_rate", "Głowa czytelna", True),
+    ("false_heads_per_frame", "Fałszywe głowy / kl.", False),
+    ("event_f1", "F1 alarmów", True), ("tar_end_to_end", "TAR klatek", True),
+]
+
+
+def night_finetune_table(df: pd.DataFrame, csv_path: Path, extra: tuple[str, ...] = ()) -> list[str]:
+    """Tabela „model bazowy → wersja -night” (dzień i noc) dla par obecnych w wynikach; zapisuje też CSV.
+
+    `df`: zestawienie z kolumnami yolo, condition (+ `extra`, np. face_model) i <metryka>_mean.
+    """
+    import bench_config as cfg
+
+    metrics = [m for m in NIGHT_TABLE_METRICS if f"{m[0]}_mean" in df]
+    keys = ["yolo", "condition", *extra]
+    by_key = {tuple(r[k] for k in keys): r for r in df.to_dict("records")}
+    rows = []
+    for key, base in by_key.items():
+        night = cfg.night_counterpart(key[0])
+        tuned = by_key.get((night, *key[1:]))
+        if night is None or tuned is None:
+            continue
+        row = {**dict(zip(keys, key)), "yolo_night": night}
+        for m, _, _ in metrics:
+            a, b = base[f"{m}_mean"], tuned[f"{m}_mean"]
+            row.update({f"{m}_base": a, f"{m}_tuned": b, f"{m}_delta": b - a})
+        rows.append(row)
+    if not rows:
+        return []
+    table = pd.DataFrame(rows).sort_values(["condition", *extra, "yolo"])
+    table.to_csv(csv_path, index=False, encoding="utf-8")
+
+    def cell(r, m, pct):
+        a, b, d = r[f"{m}_base"], r[f"{m}_tuned"], r[f"{m}_delta"]
+        if pd.isna(a) or pd.isna(b):
+            return "–"
+        return f"{a * 100:.1f} → {b * 100:.1f}% ({d * 100:+.1f} pp)" if pct else f"{a:.3f} → {b:.3f} ({d:+.3f})"
+
+    head = ["Warunki", "Model bazowy → nocny", *(["Model twarzy"] if extra else []), *[lbl for _, lbl, _ in metrics]]
+    lines = [f"**Efekt fine-tuningu nocnego — {'cały pipeline' if extra else 'samo YOLO'}** (model bazowy → wersja `-night`, te same klatki):", "",
+             "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for _, r in table.iterrows():
+        lines.append("| " + " | ".join([COND_LABEL.get(r.condition, r.condition), f"{r.yolo} → {r.yolo_night}",
+                                        *[str(r[k]) for k in extra], *[cell(r, m, pct) for m, _, pct in metrics]]) + " |")
+    return [*lines, ""]
 
 
 def markdown_report(res: dict, out_dir: Path, meta: dict) -> str:
@@ -239,7 +290,10 @@ def markdown_report(res: dict, out_dir: Path, meta: dict) -> str:
                      f"{_fmt(r.false_heads_per_frame_mean, r.false_heads_per_frame_std, pct=False, nd=3)} | "
                      f"{_fmt(r.bg_false_detections_per_frame_mean, r.bg_false_detections_per_frame_std, pct=False, nd=3)} | "
                      f"{_fmt(r.yolo_ms_mean, r.yolo_ms_std, pct=False)} |")
-    lines += ["", "## Wykresy", ""]
+    lines.append("")
+    lines += night_finetune_table(det, out_dir / "tables" / "night_finetune_detection.csv")
+    lines += night_finetune_table(combo, out_dir / "tables" / "night_finetune_pipeline.csv", ("face_model",))
+    lines += ["## Wykresy", ""]
     for png in sorted((out_dir / "charts").glob("*.png")):
         lines.append(f"![{png.stem}](charts/{png.name})")
     lines += ["", "## Słownik metryk", "",
@@ -282,8 +336,8 @@ def build_report(out_dir: Path, meta: dict | None = None) -> Path:
     scatter_quality_speed(combo, charts / "08_quality_vs_speed.png")
     degradation(combo, charts / "09_night_degradation.png")
     if not faces.empty:
-        day_rank = combo[combo.condition == "day"].sort_values("event_f1_mean", ascending=False)
-        ref_yolo = day_rank.iloc[0].yolo if not day_rank.empty else faces.yolo.iloc[0]
+        best = combo.sort_values(["event_f1_mean", "pipeline_fps_mean"], ascending=False).groupby("condition").head(1)
+        ref_yolo = dict(zip(best.condition, best.yolo))
         roc_curves(faces, ref_yolo, charts / "10_roc.png")
         distance_hist(faces, ref_yolo, charts / "11_distance_hist.png")
 
@@ -296,6 +350,10 @@ def build_scenario_comparison(out_dir: Path) -> Path:
     """Zestawienie scenariuszy (p1 / p2 / tłum): najlepsza kombinacja i kombinacja domyślna aplikacji."""
     import bench_config as cfg
 
+    # Domyślny YOLO aplikacji ma w wynikach nazwę desktop/<model> albo <model> (te same wagi). W nocy bierzemy jego
+    # wersję -night, jeśli była mierzona (starsze wyniki jej nie mają).
+    day_default = cfg.DEFAULT_YOLO.removeprefix("desktop/")
+    night_default = cfg.night_counterpart(cfg.DEFAULT_YOLO)
     rows = []
     for sc_dir in sorted(d for d in out_dir.iterdir() if (d / "tables" / "combo_summary.csv").exists()):
         meta = json.loads((sc_dir / "meta.json").read_text(encoding="utf-8"))
@@ -306,7 +364,9 @@ def build_scenario_comparison(out_dir: Path) -> Path:
             if d.empty:
                 continue
             best = d.iloc[0]
-            default = d[(d.yolo == cfg.DEFAULT_YOLO) & (d.face_model == cfg.DEFAULT_FACE_MODEL)]
+            preferred = ([night_default] if cond == "night" else []) + [cfg.DEFAULT_YOLO, day_default]
+            default_yolo = next((y for y in preferred if y in set(d.yolo)), "")
+            default = d[(d.yolo == default_yolo) & (d.face_model == cfg.DEFAULT_FACE_MODEL)]
             dd = det[(det.condition == cond) & (det.yolo == best.yolo)]
             rows.append({
                 "scenario": meta.get("scenario", sc_dir.name), "label": meta.get("scenario_label", sc_dir.name),
@@ -316,6 +376,7 @@ def build_scenario_comparison(out_dir: Path) -> Path:
                 "best_tar_mean": best.tar_end_to_end_mean, "best_tar_std": best.tar_end_to_end_std,
                 "head_recall_mean": dd.head_recall_mean.iloc[0] if len(dd) else np.nan,
                 "head_recall_std": dd.head_recall_std.iloc[0] if len(dd) else np.nan,
+                "default_yolo": default_yolo,
                 "default_f1_mean": default.event_f1_mean.iloc[0] if len(default) else np.nan,
                 "default_f1_std": default.event_f1_std.iloc[0] if len(default) else np.nan,
             })
@@ -326,7 +387,7 @@ def build_scenario_comparison(out_dir: Path) -> Path:
         scen = list(dict.fromkeys(table.scenario))
         fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), sharey=True)
         for ax, (col, title) in zip(axes, (("best_f1", "Najlepsza kombinacja w scenariuszu"),
-                                           ("default_f1", f"Ustawienia domyślne aplikacji ({cfg.DEFAULT_YOLO} + {cfg.DEFAULT_FACE_MODEL})"))):
+                                           ("default_f1", f"Domyślny YOLO ({day_default}, w nocy -night, jeśli zmierzony) + {cfg.DEFAULT_FACE_MODEL}"))):
             x = np.arange(len(scen))
             for k, cond in enumerate(("day", "night")):
                 d = table[table.condition == cond].set_index("scenario").reindex(scen)
@@ -340,12 +401,12 @@ def build_scenario_comparison(out_dir: Path) -> Path:
         _save(fig, out_dir / "porownanie_scenariuszy.png")
 
     lines = ["# Porównanie scenariuszy", "",
-             "| Scenariusz | Warunki | Najlepsza kombinacja | F1 alarmów [%] | TAR klatek [%] | FAR klatek [%] | Recall głowy [%] | F1 ustawień domyślnych [%] |",
-             "|---|---|---|---|---|---|---|---|"]
+             "| Scenariusz | Warunki | Najlepsza kombinacja | F1 alarmów [%] | TAR klatek [%] | FAR klatek [%] | Recall głowy [%] | Domyślny YOLO | F1 domyślnego YOLO [%] |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for _, r in table.iterrows():
         lines.append(f"| {r.label} | {COND_LABEL[r.condition]} | {r.best} | {_fmt(r.best_f1_mean, r.best_f1_std)} | "
                      f"{_fmt(r.best_tar_mean, r.best_tar_std)} | {_fmt(r.best_far_mean, r.best_far_std)} | "
-                     f"{_fmt(r.head_recall_mean, r.head_recall_std)} | {_fmt(r.default_f1_mean, r.default_f1_std)} |")
+                     f"{_fmt(r.head_recall_mean, r.head_recall_std)} | {r.default_yolo or '–'} | {_fmt(r.default_f1_mean, r.default_f1_std)} |")
     lines += ["", "![porównanie](porownanie_scenariuszy.png)", "",
               "Szczegóły każdego scenariusza: `<scenariusz>/RAPORT.md`."]
     path = out_dir / "PORÓWNANIE_SCENARIUSZY.md"

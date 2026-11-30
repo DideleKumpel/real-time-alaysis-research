@@ -44,7 +44,7 @@ def main():
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR)
     ap.add_argument("--sample", type=int, default=30, help="liczba klatek do pomiaru")
     ap.add_argument("--repeats", type=int, default=cfg.REPEATS)
-    ap.add_argument("--yolo", nargs="+", default=None, help="modele YOLO (domyślnie preselekcja 4; 'all' = wszystkie)")
+    ap.add_argument("--yolo", nargs="+", default=None, help="modele YOLO (domyślnie 4 bazowe + 4 nocne; 'all' = wszystkie)")
     ap.add_argument("--cameras", nargs="+", type=int, default=[1, 2, 4, 8])
     ap.add_argument("--device", choices=["auto", "cpu"], default="auto",
                     help="cpu = wymuś procesor (pomiar szybkości bez karty graficznej)")
@@ -163,7 +163,7 @@ def main():
                                     "seconds_preselected_all_faces": s_pre, **info}
         print(f"{sc.label:<62} {info['frames']:>7} {fmt_h(s_app):>19} {fmt_h(s_all):>14} {fmt_h(s_pre):>17}")
     print(f"{'RAZEM':<62} {'':>7} {fmt_h(tot_app):>19} {fmt_h(tot_all):>14} {fmt_h(tot_pre):>17}")
-    print(f"(4 YOLO = preselekcja: {', '.join(pre)})")
+    print(f"({len(pre)} YOLO = preselekcja: {', '.join(pre)})")
 
     # --- test obciążenia: czas odtwarzania jest stały (czas rzeczywisty) ---
     sc = cfg.SCENARIOS[cfg.DEFAULT_SCENARIO]

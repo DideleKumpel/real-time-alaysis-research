@@ -9,7 +9,7 @@ inny silnik obliczeń. Mierzymy też zgodność wyników (IoU ramek YOLO, podobi
 
     pip install onnx onnxruntime-gpu               # (nie instaluj jednocześnie onnxruntime i onnxruntime-gpu)
     pip install tf2onnx --no-deps                  # --no-deps: nie cofa wersji protobuf, której używa TensorFlow
-    python onnx_benchmark.py                       # 4 YOLO z preselekcji (SFace nie jest modelem Keras — dodaj --face-models)
+    python onnx_benchmark.py                       # 8 YOLO: 4 bazowe + 4 nocne (SFace nie jest modelem Keras — dodaj --face-models)
     python onnx_benchmark.py --face-models Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
     python onnx_benchmark.py --frames 300 --repeats 3
 

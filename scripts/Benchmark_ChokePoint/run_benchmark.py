@@ -3,7 +3,7 @@
 Przykłady (uruchamiać z folderu scripts/Benchmark_ChokePoint):
     python run_benchmark.py --list-models                 # pokaż dostępne modele
     python run_benchmark.py --quick                       # test działania (2 modele YOLO, 1 przebieg, kilka przejść na sekwencję)
-    python run_benchmark.py                               # pełny benchmark: 4 YOLO × model twarzy aplikacji (SFace), 3 przebiegi
+    python run_benchmark.py                               # pełny benchmark: 8 YOLO (4 bazowe + 4 nocne) × model twarzy aplikacji (SFace), 3 przebiegi
     python run_benchmark.py --extra-face-models           # + Facenet512, Facenet, ArcFace, VGG-Face, GhostFaceNet
     python run_benchmark.py --scenarios p2                # tylko wybrane scenariusze
     python run_benchmark.py --resume results/2026-11-14_2100   # dokończ przerwany benchmark
@@ -27,13 +27,11 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import bench_config as cfg  # noqa: E402  (dodaje Guardian.Desktop do sys.path)
 from chokepoint import discover  # noqa: E402
 
-QUICK_YOLO = ("desktop/yolo26s", "yolov8n")
-
 
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR, help="folder ChokePoint")
-    ap.add_argument("--yolo", nargs="+", help="nazwy modeli YOLO (domyślnie 4 z preselekcji: "
+    ap.add_argument("--yolo", nargs="+", help="nazwy modeli YOLO (domyślnie 4 bazowe i 4 nocne: "
                     + ", ".join(cfg.PRESELECTED_YOLO) + "; --yolo all = wszystkie)")
     ap.add_argument("--face-models", nargs="+", help="modele DeepFace (domyślnie modele z aplikacji)")
     ap.add_argument("--extra-face-models", action="store_true", help="dodaj Facenet512, Facenet, ArcFace, VGG-Face, GhostFaceNet")
@@ -122,7 +120,7 @@ def main():
         if args.quick:
             args.repeats = 1 if args.repeats == cfg.REPEATS else args.repeats
             args.max_passes = args.max_passes or 4
-            args.yolo = args.yolo or [m for m in QUICK_YOLO if m in yolo_all]
+            args.yolo = args.yolo or [m for m in cfg.QUICK_YOLO if m in yolo_all]
         requested = args.scenarios or list(cfg.SCENARIOS)
         scenario_keys = [k for k in requested if _scenario_available(sequences, cfg.SCENARIOS[k])]
         for k in requested:
@@ -154,7 +152,7 @@ def main():
             if args.yolo == ["all"]:
                 yolo_names = list(yolo_all)
             else:
-                yolo_names = args.yolo or [y for y in cfg.PRESELECTED_YOLO if y in yolo_all]
+                yolo_names = args.yolo or list(cfg.PRESELECTED_YOLO)   # brak któregoś = błąd niżej, nie ciche pominięcie
             unknown = [y for y in yolo_names if y not in yolo_all]
             if unknown:
                 sys.exit(f"Nieznane modele YOLO: {unknown}. Dostępne: {list(yolo_all)}")

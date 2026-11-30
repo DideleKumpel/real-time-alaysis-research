@@ -119,7 +119,9 @@ def build_load_report(out_dir: Path) -> Path:
              f"kamera nadaje {cfg.FPS_DATASET:g} kl./s",
              f"- Przebiegi: {meta['repeats']} · czułość {meta.get('sensitivity')}", ""]
     for (y, f), d in summary.groupby(["yolo", "face_model"]):
-        lines += [f"## {y} + {f}", ""]
+        night = meta.get("night_yolo", {}).get(y)
+        lines += [f"## {y} + {f}", "", f"Model YOLO dla klatek nocnych: `{night or y}`"
+                  + ("." if night else " (ten sam co w dzień)."), ""]
         for cond in ("day", "night"):
             dc = d[d.condition == cond].sort_values("cameras")
             if dc.empty:

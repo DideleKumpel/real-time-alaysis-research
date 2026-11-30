@@ -1,0 +1,36 @@
+{
+  "scenario": "p2",
+  "scenario_label": "Portal 2 — wnętrze ze światłem z zewnątrz (zmienne oświetlenie)",
+  "geometry": {
+    "w": 3.0480367834314572,
+    "h": 4.194759823286947,
+    "dy": -0.21428571428571427,
+    "source": "kalibracja na desktop/yolo26m",
+    "n": 259
+  },
+  "n_probes": 1038,
+  "n_candidates": 29,
+  "repeats": 3,
+  "ref_face_model": "SFace",
+  "face_models": [
+    "SFace"
+  ],
+  "yolo": [
+    "yolo26m",
+    "yolov8m",
+    "yolo26s",
+    "yolov8n",
+    "yolo26m-night",
+    "yolov8m-night",
+    "yolo26s-night",
+    "yolov8n-night"
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "frames_per_pass": 4,
+  "training_metrics": null,
+  "hardware": "Windows-10-10.0.26200-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "device": "gpu"
+}
