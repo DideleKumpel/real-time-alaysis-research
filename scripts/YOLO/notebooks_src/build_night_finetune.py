@@ -48,7 +48,7 @@ CELLS = [
 # Fine-tuning YOLO do pracy w nocy
 
 Punkt wyjścia: **@@NAME@@** (`models/YOLO/@@RUN@@`) — @@WHY@@.
-Recall głowy w benchmarku ChokePoint: dzień @@R_DAY@@, symulowana noc @@R_NIGHT@@.
+Recall głowy w benchmarku ChokePoint: dzień @@R_DAY@@, symulowana noc @@R_NIGHT@@@@R_NOTE@@.
 
 Plan:
 1. z obrazów Person&Head (Open Images) robimy ich **nocne wersje** tą samą fizyką co benchmark (`night.py`:
@@ -86,8 +86,8 @@ if torch.cuda.is_available():
 '''),
     md("Data paths"),
     code('''
-DAY_DATASET = PROJECT_ROOT / "datasets" / "Person&Head_DataSet"          # ten sam zbiór co w YOLO_Training_Blackwell
-NIGHT_DATASET = PROJECT_ROOT / "datasets" / "Person&Head_Night"           # tu trafią nocne wersje zdjęć
+DAY_DATASET = PROJECT_ROOT / "datasets" / "@@DAY_DS@@"          # ten sam zbiór co w @@DAY_NB@@
+NIGHT_DATASET = PROJECT_ROOT / "datasets" / "@@NIGHT_DS@@"           # tu trafią nocne wersje zdjęć
 BASE_RUN = PROJECT_ROOT / "models" / "YOLO" / "@@RUN@@"
 BASE_MODEL = BASE_RUN / "weights" / "best.pt"
 RUNS_DIR = Path.cwd() / "runs" / "detect"
@@ -114,7 +114,7 @@ LR0 = 0.0005                  # AdamW; za duży LR „rozjedzie” to, czego mod
 LRF = 0.1
 FREEZE = 0                    # np. 10 = zamrożony backbone (szybciej, mniejsze ryzyko zapomnienia dnia)
 
-VERSION = 1
+VERSION = @@VERSION@@
 NUMBER_OF_SAMPLES = len(list((DAY_DATASET / "images" / "train").glob("*.jpg"))) + \\
                     len(list((DAY_DATASET / "images" / "val").glob("*.jpg")))
 # "@@NAME@@-night" jako pierwszy człon nazwy: benchmark i aplikacja rozpoznają model po nazwie folderu
@@ -237,39 +237,51 @@ display(pd.DataFrame(baseline).round(4))
 '''),
     md("Model fine-tuning"),
     code('''
-#initialize model from the best day/night model
-model = YOLO(str(BASE_MODEL))
+#skip / resume: model already exported -> skip; interrupted run (last.pt) -> resume; otherwise train from BASE_MODEL
+EXPORTED = PROJECT_ROOT / "models" / "YOLO" / MODEL_NAME / "weights" / "best.pt"
+LAST = RUNS_DIR / MODEL_NAME / "weights" / "last.pt"
+if EXPORTED.exists():
+    print("Model już dotrenowany, pomijam trening:", EXPORTED)
+elif LAST.exists():
+    print("Wznawiam przerwany trening od", LAST)
+    try:
+        YOLO(str(LAST)).train(resume=True)
+    except AssertionError as e:          # trening był już skończony (np. early stopping), brak czego wznawiać
+        print("Nie ma czego wznawiać:", e)
+else:
+    #initialize model from the best day/night model
+    model = YOLO(str(BASE_MODEL))
 
-#start fine-tuning process
-results = model.train(
-    data=str(YAML_MIX),
-    epochs=EPOCHS,             # Number of fine-tuning epochs
-    imgsz=IMG_SIZE,            # Input image resolution (same as base model)
-    batch=BATCH,               # Adjust this based on VRAM
-    device=0,                  # Target GPU
-    half=True,                 # FP16 precision
-    workers=WORKERS,           # Number of CPU workers for data loading
-    project=str(RUNS_DIR),
-    name=MODEL_NAME,           # Result folder name inside 'runs/detect/'
-    patience=PATIENCE,         # Early stopping patience
-    exist_ok=True,             # Overwrite existing folder with the same name
-    #FINE-TUNING
-    optimizer="AdamW",
-    lr0=LR0,                   # small initial learning rate
-    lrf=LRF,                   # final LR = lr0 * lrf
-    cos_lr=True,
-    warmup_epochs=1,
-    freeze=FREEZE or None,     # freeze first N layers (None = train everything)
-    close_mosaic=5,
-    #DATA AUGMENTATION (night look comes from the night dataset; colour jitter stays mild)
-    degrees=10.0,              # Random rotation degrees
-    flipud=0.0,                # Probability of vertical flip
-    fliplr=0.5,                # Probability of horizontal flip
-    hsv_h=0.0,                 # no hue shift — IR images have no colour
-    hsv_s=0.3,
-    hsv_v=0.5,                 # brightness jitter on top of the simulated night
-    translate=0.1,             # Random translation
-)
+    #start fine-tuning process
+    results = model.train(
+        data=str(YAML_MIX),
+        epochs=EPOCHS,             # Number of fine-tuning epochs
+        imgsz=IMG_SIZE,            # Input image resolution (same as base model)
+        batch=BATCH,               # Adjust this based on VRAM
+        device=0,                  # Target GPU
+        half=True,                 # FP16 precision
+        workers=WORKERS,           # Number of CPU workers for data loading
+        project=str(RUNS_DIR),
+        name=MODEL_NAME,           # Result folder name inside 'runs/detect/'
+        patience=PATIENCE,         # Early stopping patience
+        exist_ok=True,             # Overwrite existing folder with the same name
+        #FINE-TUNING
+        optimizer="AdamW",
+        lr0=LR0,                   # small initial learning rate
+        lrf=LRF,                   # final LR = lr0 * lrf
+        cos_lr=True,
+        warmup_epochs=1,
+        freeze=FREEZE or None,     # freeze first N layers (None = train everything)
+        close_mosaic=5,
+        #DATA AUGMENTATION (night look comes from the night dataset; colour jitter stays mild)
+        degrees=10.0,              # Random rotation degrees
+        flipud=0.0,                # Probability of vertical flip
+        fliplr=0.5,                # Probability of horizontal flip
+        hsv_h=0.0,                 # no hue shift — IR images have no colour
+        hsv_s=0.3,
+        hsv_v=0.5,                 # brightness jitter on top of the simulated night
+        translate=0.1,             # Random translation
+    )
 
 print("Fine-tuning session finished!")
 '''),
@@ -414,14 +426,35 @@ if SET_AS_NIGHT_MODEL:
     settings_path.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Model nocny stacji:", MODEL_NAME, "→", settings_path)
 '''),
+    code('''
+#zwolnienie pamięci karty przed kolejną częścią (cała pamięć wraca dopiero po zamknięciu kernela)
+import gc
+for _name in ("model", "results", "det"):
+    globals().pop(_name, None)
+gc.collect()
+torch.cuda.empty_cache()
+'''),
 ]
 
 
-def render(name: str) -> list:
-    p = PROFILES[name]
+# Wersja 2: modele bazowe z YOLO_Training_V2.ipynb (zbiór bez zdjęć wspólnych train/val).
+# Nazwy folderów jak w run_name() w YOLO_Training_V2 (S10000, E150). Wyniki ChokePoint (recall) są jeszcze z V1.
+V2 = dict(version=2, day_ds="Person&Head_DataSet_V2_train12k", night_ds="Person&Head_Night_V2_train12k", day_nb="YOLO_Training_V2",
+          runs={"yolo26m": "yolo26m_V2_S12000_E150_IMG800", "yolov8m": "yolov8m_V2_S12000_E150_IMG800",
+                "yolo26s": "yolo26s_V2_S12000_E150_IMG640", "yolov8n": "yolov8n_V2_S12000_E100_IMG640"},
+          batch={}, set_night=False, r_note=" (modele V1; po treningu V2 trzeba powtórzyć benchmark)")
+V1 = dict(version=1, day_ds="Person&Head_DataSet", night_ds="Person&Head_Night", day_nb="YOLO_Training_Blackwell",
+          runs={}, batch={}, set_night=None, r_note="")
+
+
+def render(name: str, ver: dict = V1) -> list:
+    p = dict(PROFILES[name])
+    p["run"] = ver["runs"].get(name, p["run"])
+    p["batch"] = ver["batch"].get(name, p["batch"])
     r = p["recall"]
-    tokens = {"@@NAME@@": name, "@@RUN@@": p["run"], "@@WHY@@": p["why"], "@@IMG@@": str(p["img"]),
-              "@@BATCH@@": str(p["batch"]), "@@SET_NIGHT@@": str(p.get("set_night", False)), "@@R_DAY@@": f"{r[0]:g}% (P1) / {r[1]:g}% (P2)",
+    tokens = {"@@DAY_DS@@": ver["day_ds"], "@@NIGHT_DS@@": ver["night_ds"], "@@DAY_NB@@": ver["day_nb"],
+              "@@VERSION@@": str(ver["version"]), "@@R_NOTE@@": ver["r_note"], "@@NAME@@": name, "@@RUN@@": p["run"], "@@WHY@@": p["why"], "@@IMG@@": str(p["img"]),
+              "@@BATCH@@": str(p["batch"]), "@@SET_NIGHT@@": str(p.get("set_night", False) if ver["set_night"] is None else ver["set_night"]), "@@R_DAY@@": f"{r[0]:g}% (P1) / {r[1]:g}% (P2)",
               "@@R_NIGHT@@": f"{r[2]:g}% / {r[3]:g}%"}
     cells = []
     for cell in CELLS:
@@ -433,20 +466,32 @@ def render(name: str) -> list:
     return cells
 
 
-def render_many(names: list[str]) -> list:
+def render_many(names: list[str], ver: dict = V1) -> list:
     """Kilka modeli w jednym notatniku, jeden po drugim (np. trening na noc). Każda część definiuje swoje zmienne."""
     cells = [md(f"# Fine-tuning YOLO na noc: {', '.join(names)} (jeden po drugim)\n\n"
                 "Każda część poniżej to pełny notatnik dla jednego modelu. Nocne dane są wspólne "
-                "(`datasets/Person&Head_Night`, tworzone raz). Uruchom wszystko (Run All) — modele trenują się po kolei.")]
+                f"(`datasets/{ver['night_ds']}`, tworzone raz). Uruchom wszystko (Run All) — modele trenują się po kolei.")]
     for i, name in enumerate(names, 1):
         cells.append(md(f"---\n# Część {i}: {name}"))
-        cells += render(name)
+        cells += render(name, ver)
     return cells
 
 
 def main():
     import sys
-    for arg in sys.argv[1:] or list(PROFILES):
+    args = sys.argv[1:]
+    if args and args[0] == "--v2":
+        # python build_night_finetune.py --v2  → YOLO_Night_FineTuning_V2.ipynb (4 modele po kolei)
+        names = args[1].split("+") if len(args) > 1 else list(PROFILES)
+        nb = nbf.v4.new_notebook(cells=render_many(names, V2), metadata={
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python", "version": "3.11.9"}})
+        nbf.validate(nb)
+        out = YOLO_DIR / "YOLO_Night_FineTuning_V2.ipynb"
+        nbf.write(nb, out)
+        print("zapisano", out)
+        return
+    for arg in args or list(PROFILES):
         names = arg.split("+")
         if len(names) > 1:
             nb = nbf.v4.new_notebook(cells=render_many(names), metadata={

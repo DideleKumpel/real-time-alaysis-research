@@ -1,0 +1,6 @@
+path: C:/Users/Dawid/Desktop/studia/praca inzynierska/real-time-alaysis-research/datasets/Person&Head_DataSet_V2_train12k
+train: C:/Users/Dawid/Desktop/studia/praca inzynierska/real-time-alaysis-research/scripts/YOLO/output/porownanie_V1_V2_2026-12-09/pelne_447.txt
+val: C:/Users/Dawid/Desktop/studia/praca inzynierska/real-time-alaysis-research/scripts/YOLO/output/porownanie_V1_V2_2026-12-09/pelne_447.txt
+names:
+  0: Person
+  1: Human head

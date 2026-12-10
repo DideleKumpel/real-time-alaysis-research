@@ -1,0 +1,934 @@
+﻿python : C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarn
+ing: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, ple
+ase report this to the maintainers of the package that installed pynvml for you.
+At line:1 char:414
++ ... NG="utf-8"; python scripts/YOLO/output/porownanie_V1_V2_2026-12-09/po ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Dawid\...pynvml for you.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  import pynvml  # type: ignore[import]
+=== V1_rozlaczna_1381 ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.10.0 ms, read: 601.8153.9 MB/s, size: 451.8 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val.cache... 1381 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 1381/1381  0.0s
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 1% ──────────── 1/87 2.5s/it 0.8s<3:38
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 2% ──────────── 2/87 1.2s/it 1.3s<1:40
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 3/87 1.5it/s 1.6s<55.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 4/87 2.1it/s 1.9s<38.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 5/87 1.6it/s 5.9s<52.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 6/87 2.9it/s 6.1s<27.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ╸─────────── 7/87 3.9it/s 6.2s<20.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 9% ━─────────── 8/87 2.8it/s 10.5s<28.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 9/87 3.4it/s 10.7s<22.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 10/87 2.5it/s 16.4s<31.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 11/87 3.2it/s 16.6s<23.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 12/87 3.7it/s 16.8s<20.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 13/87 4.1it/s 17.0s<17.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 16% ━╸────────── 14/87 4.6it/s 17.2s<15.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 15/87 3.3it/s 22.3s<21.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 16/87 4.0it/s 22.5s<17.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 17/87 4.5it/s 22.7s<15.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━────────── 18/87 5.2it/s 22.8s<13.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 22% ━━╸───────── 19/87 6.0it/s 23.0s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 20/87 6.5it/s 23.1s<10.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 21/87 6.7it/s 23.2s<9.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 22/87 6.8it/s 23.4s<9.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 23/87 4.8it/s 28.3s<13.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 24/87 5.6it/s 28.4s<11.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━───────── 25/87 6.2it/s 28.6s<10.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 26/87 6.2it/s 28.7s<9.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 31% ━━━╸──────── 27/87 6.6it/s 28.9s<9.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 32% ━━━╸──────── 28/87 6.8it/s 29.0s<8.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 29/87 6.9it/s 29.1s<8.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 34% ━━━━──────── 30/87 7.0it/s 29.3s<8.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 31/87 5.0it/s 34.3s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 32/87 5.1it/s 34.5s<10.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 33/87 3.6it/s 42.7s<15.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 34/87 3.7it/s 43.0s<14.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 35/87 4.0it/s 43.2s<12.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 36/87 2.9it/s 51.9s<17.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 37/87 2.0it/s 1:02<24.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 38/87 2.8it/s 1:03<17.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 39/87 3.4it/s 1:03<14.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 40/87 3.7it/s 1:03<12.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 47% ━━━━━╸────── 41/87 2.6it/s 1:13<17.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 42/87 3.0it/s 1:13<14.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 49% ━━━━━╸────── 43/87 4.0it/s 1:13<11.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 44/87 3.9it/s 1:13<11.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 45/87 4.8it/s 1:13<8.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 46/87 5.3it/s 1:14<7.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 54% ━━━━━━────── 47/87 3.7it/s 1:23<10.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 48/87 4.5it/s 1:24<8.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 49/87 5.1it/s 1:24<7.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 57% ━━━━━━╸───── 50/87 5.2it/s 1:24<7.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 51/87 5.6it/s 1:24<6.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 52/87 5.8it/s 1:24<6.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 53/87 4.1it/s 1:35<8.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 54/87 4.1it/s 1:35<8.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 63% ━━━━━━━╸──── 55/87 4.1it/s 1:35<7.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 56/87 3.9it/s 1:35<8.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━╸──── 57/87 2.8it/s 1:45<10.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 67% ━━━━━━━━──── 58/87 3.0it/s 1:46<9.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 59/87 2.2it/s 1:57<13.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 60/87 1.5it/s 2:29<17.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 61/87 1.1it/s 6:37<24.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 62/87 1.3s/it 9:20<33.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 63/87 1.9s/it 9:52<45.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 74% ━━━━━━━━╸─── 64/87 2.6s/it 10:09<59.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━╸─── 65/87 3.5s/it 10:27<1:16
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 66/87 4.6s/it 10:44<1:36
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 67/87 5.9s/it 11:02<1:57
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 78% ━━━━━━━━━─── 68/87 7.3s/it 11:19<2:19
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━╸── 69/87 8.8s/it 11:36<2:39
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 70/87 1.3it/s 11:36<13.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 71/87 2.1it/s 11:37<7.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 83% ━━━━━━━━━╸── 72/87 2.7it/s 11:37<5.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 73/87 3.2it/s 11:37<4.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 74/87 3.8it/s 11:37<3.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 75/87 3.9it/s 11:37<3.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 76/87 4.1it/s 11:38<2.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 77/87 4.5it/s 11:38<2.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 90% ━━━━━━━━━━╸─ 78/87 4.6it/s 11:38<1.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 91% ━━━━━━━━━━╸─ 79/87 4.8it/s 11:38<1.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 80/87 4.7it/s 11:39<1.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 81/87 4.7it/s 11:39<1.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 82/87 4.8it/s 11:39<1.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 95% ━━━━━━━━━━━─ 83/87 5.1it/s 11:39<0.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 84/87 4.9it/s 11:39<0.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 98% ━━━━━━━━━━━╸ 85/87 5.1it/s 11:40<0.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 99% ━━━━━━━━━━━╸ 86/87 5.3it/s 11:40<0.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 87/87 8.0s/it 11:40
+                   all       1381       3869      0.514      0.416      0.415      0.275
+Speed: 29.3ms preprocess, 475.3ms inference, 0.0ms loss, 0.2ms postprocess per image
+{'model': 'V1', 'zbior': 'rozlaczna_1381', 'n_zdjec': '', 'mAP50': 0.4146, 'mAP50_95': 0.2746, 'P': 0.5137, 'R': 0.4156, 'AP50_Person': 0.363, 'AP50_Head': 0.4662, 'batch': 16}
+=== V1_obie_klasy ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.10.0 ms, read: 785.2237.0 MB/s, size: 317.6 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 209 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 209/209 2.2Kit/s 0.1s
+[34m[1mval: [0mNew cache created: C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val.cache
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/14 1.1s/it 0.3s<14.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 2/14 1.8it/s 0.6s<6.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 3/14 2.5it/s 0.8s<4.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━───────── 4/14 3.3it/s 1.0s<3.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 5/14 3.8it/s 1.2s<2.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 6/14 4.0it/s 1.5s<2.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 50% ━━━━━━────── 7/14 3.8it/s 1.8s<1.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 57% ━━━━━━╸───── 8/14 3.8it/s 2.0s<1.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 9/14 2.7it/s 19.6s<1.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 10/14 1.9it/s 37.3s<2.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 11/14 1.3it/s 54.5s<2.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 12/14 2.2it/s 54.8s<0.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 13/14 3.1it/s 54.9s<0.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 14/14 3.9s/it 55.0s
+                   all        209       1002      0.617       0.36      0.438      0.299
+Speed: 2.5ms preprocess, 259.1ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V1', 'zbior': 'obie_klasy', 'n_zdjec': '', 'mAP50': 0.4383, 'mAP50_95': 0.2985, 'P': 0.6174, 'R': 0.3599, 'AP50_Person': 0.3812, 'AP50_Head': 0.4955, 'batch': 16}
+=== V1_nowa_walidacja ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.30.1 ms, read: 361.0233.3 MB/s, size: 256.7 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2_train12k\labels\val.cache... 1128 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 1128/1128  0.0s
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 1% ──────────── 1/71 1.1s/it 0.3s<1:18
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 2/71 2.2it/s 0.5s<31.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 4% ╸─────────── 3/71 2.7it/s 0.8s<24.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 4/71 3.2it/s 1.0s<20.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 5/71 3.4it/s 1.3s<19.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ━─────────── 6/71 3.5it/s 1.5s<18.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 7/71 3.7it/s 1.8s<17.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 8/71 4.0it/s 2.0s<15.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 9/71 4.3it/s 2.2s<14.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 10/71 4.0it/s 2.5s<15.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 11/71 4.4it/s 2.7s<13.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 12/71 4.4it/s 2.9s<13.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 13/71 4.8it/s 3.1s<12.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 14/71 4.7it/s 3.3s<12.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 15/71 4.6it/s 3.5s<12.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 16/71 4.1it/s 3.9s<13.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 17/71 4.2it/s 4.1s<12.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 18/71 4.2it/s 4.3s<12.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 27% ━━━───────── 19/71 4.3it/s 4.6s<12.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 20/71 4.4it/s 4.8s<11.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 21/71 4.0it/s 5.1s<12.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 31% ━━━╸──────── 22/71 3.4it/s 5.6s<14.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 32% ━━━╸──────── 23/71 3.6it/s 5.8s<13.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 34% ━━━━──────── 24/71 3.6it/s 6.1s<12.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 35% ━━━━──────── 25/71 3.9it/s 6.3s<11.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 26/71 3.8it/s 6.6s<11.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 27/71 4.0it/s 6.8s<10.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 28/71 3.7it/s 7.2s<11.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 29/71 3.7it/s 7.4s<11.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 42% ━━━━━─────── 30/71 3.8it/s 7.7s<10.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 31/71 4.3it/s 7.9s<9.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 32/71 4.4it/s 8.1s<8.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 33/71 4.3it/s 8.3s<8.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 34/71 4.0it/s 8.6s<9.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 49% ━━━━━╸────── 35/71 4.2it/s 8.8s<8.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 36/71 4.2it/s 9.1s<8.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 37/71 4.3it/s 9.3s<7.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 54% ━━━━━━────── 38/71 4.2it/s 9.5s<7.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 39/71 4.6it/s 9.7s<6.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 40/71 4.4it/s 10.0s<7.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━╸───── 41/71 4.3it/s 10.2s<7.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 42/71 3.9it/s 10.6s<7.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 43/71 4.0it/s 10.8s<7.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 44/71 3.9it/s 11.1s<7.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 63% ━━━━━━━╸──── 45/71 3.9it/s 11.3s<6.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 65% ━━━━━━━╸──── 46/71 2.8it/s 28.8s<9.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━╸──── 47/71 1.9it/s 2:08<12.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 48/71 1.4it/s 3:30<16.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 49/71 1.0s/it 4:39<23.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 50/71 1.5s/it 6:03<31.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 51/71 2.1s/it 7:30<42.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 52/71 3.0s/it 8:53<56.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━╸─── 53/71 4.2s/it 10:13<1:15
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 54/71 4.9s/it 10:21<1:23
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 55/71 1.0it/s 10:22<15.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 56/71 1.6it/s 10:22<9.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 57/71 1.2it/s 10:31<11.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 58/71 2.1it/s 10:31<6.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 83% ━━━━━━━━━╸── 59/71 2.7it/s 10:31<4.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 60/71 3.3it/s 10:31<3.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 61/71 2.4it/s 10:38<4.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 62/71 3.1it/s 10:38<2.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 63/71 4.3it/s 10:38<1.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 90% ━━━━━━━━━━╸─ 64/71 5.1it/s 10:38<1.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━╸─ 65/71 5.7it/s 10:38<1.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 66/71 6.0it/s 10:39<0.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 67/71 4.3it/s 10:45<0.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 96% ━━━━━━━━━━━─ 68/71 4.6it/s 10:45<0.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 69/71 5.5it/s 10:45<0.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 99% ━━━━━━━━━━━╸ 70/71 6.3it/s 10:45<0.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 71/71 9.1s/it 10:45
+                   all       1128       4466      0.961      0.871      0.929      0.804
+Speed: 27.9ms preprocess, 537.2ms inference, 0.0ms loss, 0.2ms postprocess per image
+{'model': 'V1', 'zbior': 'nowa_walidacja', 'n_zdjec': '', 'mAP50': 0.9287, 'mAP50_95': 0.8035, 'P': 0.9609, 'R': 0.8711, 'AP50_Person': 0.9303, 'AP50_Head': 0.9271, 'batch': 16}
+=== V2a_rozlaczna_1381 ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.30.0 ms, read: 270.5105.8 MB/s, size: 213.9 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 140 images, 0 backgrounds, 0 corrupt: 10% ━─────────── 140/1381 412.3it/s 0.1s<3.0s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 353 images, 0 backgrounds, 0 corrupt: 26% ━━━───────── 353/1381 926.7it/s 0.2s<1.1s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 564 images, 0 backgrounds, 0 corrupt: 41% ━━━━╸─────── 564/1381 1.3Kit/s 0.3s<0.6s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 780 images, 0 backgrounds, 0 corrupt: 56% ━━━━━━╸───── 780/1381 1.5Kit/s 0.4s<0.4s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 984 images, 0 backgrounds, 0 corrupt: 71% ━━━━━━━━╸─── 984/1381 1.7Kit/s 0.5s<0.2s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 1194 images, 0 backgrounds, 0 corrupt: 86% ━━━━━━━━━━── 1194/1381 1.8Kit/s 0.6s<0.1s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 1314 images, 0 backgrounds, 0 corrupt: 95% ━━━━━━━━━━━─ 1314/1381 1.6Kit/s 0.7s<0.0s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 1381 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 1381/1381 1.9Kit/s 0.7s
+[34m[1mval: [0mNew cache created: C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val.cache
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 1% ──────────── 1/87 1.2it/s 0.2s<1:11
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 2% ──────────── 2/87 3.4it/s 0.4s<25.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 3/87 4.6it/s 0.5s<18.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 4/87 5.7it/s 0.6s<14.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 5/87 6.5it/s 0.7s<12.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 6/87 6.9it/s 0.9s<11.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ╸─────────── 7/87 4.9it/s 10.0s<16.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 9% ━─────────── 8/87 5.0it/s 10.2s<15.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 9/87 5.1it/s 10.3s<15.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 10/87 5.5it/s 10.5s<13.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 11/87 5.5it/s 10.7s<13.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 12/87 5.6it/s 10.8s<13.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 13/87 4.0it/s 16.4s<18.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 16% ━╸────────── 14/87 4.7it/s 16.6s<15.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 15/87 4.8it/s 16.8s<15.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 16/87 5.2it/s 16.9s<13.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 17/87 5.3it/s 17.1s<13.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━────────── 18/87 5.5it/s 17.3s<12.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 22% ━━╸───────── 19/87 5.5it/s 17.4s<12.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 20/87 5.8it/s 17.6s<11.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 21/87 5.9it/s 17.8s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 22/87 5.7it/s 18.0s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 23/87 5.8it/s 18.1s<11.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 24/87 5.4it/s 18.3s<11.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━───────── 25/87 5.7it/s 18.5s<10.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 26/87 5.5it/s 18.7s<11.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 31% ━━━╸──────── 27/87 5.6it/s 18.9s<10.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 32% ━━━╸──────── 28/87 5.6it/s 19.0s<10.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 29/87 5.6it/s 19.2s<10.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 34% ━━━━──────── 30/87 5.5it/s 19.4s<10.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 31/87 5.5it/s 19.6s<10.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 32/87 5.8it/s 19.7s<9.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 33/87 5.7it/s 19.9s<9.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 34/87 5.7it/s 20.1s<9.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 35/87 5.7it/s 20.3s<9.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 36/87 5.6it/s 20.5s<9.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 37/87 5.6it/s 20.6s<8.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 38/87 5.6it/s 20.8s<8.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 39/87 5.7it/s 21.0s<8.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 40/87 5.5it/s 21.2s<8.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 47% ━━━━━╸────── 41/87 5.3it/s 21.4s<8.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 42/87 5.4it/s 21.6s<8.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 49% ━━━━━╸────── 43/87 5.4it/s 21.8s<8.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 44/87 5.2it/s 22.0s<8.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 45/87 5.2it/s 22.2s<8.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 46/87 4.8it/s 22.4s<8.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 54% ━━━━━━────── 47/87 5.1it/s 22.6s<7.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 48/87 5.0it/s 22.8s<7.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 49/87 4.9it/s 23.0s<7.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 57% ━━━━━━╸───── 50/87 4.9it/s 23.2s<7.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 51/87 5.2it/s 23.4s<6.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 52/87 5.3it/s 23.6s<6.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 53/87 5.3it/s 23.7s<6.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 54/87 5.4it/s 23.9s<6.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 63% ━━━━━━━╸──── 55/87 5.4it/s 24.1s<5.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 56/87 5.0it/s 24.4s<6.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━╸──── 57/87 5.2it/s 24.5s<5.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 67% ━━━━━━━━──── 58/87 5.1it/s 24.7s<5.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 59/87 4.9it/s 25.0s<5.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 60/87 4.8it/s 25.2s<5.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 61/87 3.4it/s 40.5s<7.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 62/87 2.4it/s 57.3s<10.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 63/87 1.7it/s 1:14<14.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 74% ━━━━━━━━╸─── 64/87 1.2it/s 1:33<19.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━╸─── 65/87 1.2s/it 1:50<25.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 66/87 1.6s/it 2:08<34.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 67/87 2.2s/it 2:25<44.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 78% ━━━━━━━━━─── 68/87 3.1s/it 2:45<58.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━╸── 69/87 4.1s/it 3:06<1:14
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 70/87 1.2s/it 3:06<19.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 71/87 1.3it/s 3:06<11.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 83% ━━━━━━━━━╸── 72/87 1.8it/s 3:07<8.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 73/87 2.2it/s 3:07<6.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 74/87 2.4it/s 3:07<5.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 75/87 2.6it/s 3:08<4.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 76/87 2.6it/s 3:08<4.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 77/87 2.6it/s 3:09<3.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 90% ━━━━━━━━━━╸─ 78/87 2.5it/s 3:09<3.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 91% ━━━━━━━━━━╸─ 79/87 2.6it/s 3:09<3.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 80/87 2.9it/s 3:10<2.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 81/87 2.9it/s 3:10<2.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 82/87 3.2it/s 3:10<1.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 95% ━━━━━━━━━━━─ 83/87 3.1it/s 3:11<1.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 84/87 3.3it/s 3:11<0.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 98% ━━━━━━━━━━━╸ 85/87 3.3it/s 3:11<0.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 99% ━━━━━━━━━━━╸ 86/87 3.5it/s 3:11<0.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 87/87 2.2s/it 3:11
+                   all       1381       3869      0.509      0.482      0.464      0.299
+Speed: 1.3ms preprocess, 135.9ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V2a', 'zbior': 'rozlaczna_1381', 'n_zdjec': '', 'mAP50': 0.464, 'mAP50_95': 0.299, 'P': 0.5088, 'R': 0.4819, 'AP50_Person': 0.4095, 'AP50_Head': 0.5185, 'batch': 16}
+=== V2a_obie_klasy ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.20.2 ms, read: 1609.3987.9 MB/s, size: 357.7 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 209 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 209/209 2.5Kit/s 0.1s
+[34m[1mval: [0mNew cache created: C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val.cache
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/14 1.2s/it 0.4s<15.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 2/14 1.6it/s 0.7s<7.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 3/14 1.9it/s 1.0s<5.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━───────── 4/14 2.2it/s 1.4s<4.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 5/14 2.5it/s 1.7s<3.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 6/14 2.7it/s 2.0s<3.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 50% ━━━━━━────── 7/14 2.8it/s 2.3s<2.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 57% ━━━━━━╸───── 8/14 2.9it/s 2.7s<2.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 9/14 2.0it/s 22.7s<2.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 10/14 1.4it/s 41.8s<2.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 11/14 1.0it/s 1:02<2.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 12/14 1.4it/s 1:03<1.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 13/14 2.2it/s 1:03<0.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 14/14 4.5s/it 1:03
+                   all        209       1002      0.552        0.5      0.505      0.318
+Speed: 1.6ms preprocess, 298.0ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V2a', 'zbior': 'obie_klasy', 'n_zdjec': '', 'mAP50': 0.5046, 'mAP50_95': 0.3181, 'P': 0.5519, 'R': 0.4995, 'AP50_Person': 0.456, 'AP50_Head': 0.5533, 'batch': 16}
+=== V2a_nowa_walidacja ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.20.1 ms, read: 584.5355.7 MB/s, size: 331.0 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2_train12k\labels\val.cache... 1128 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 1128/1128  0.0s
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 1% ──────────── 1/71 1.0s/it 0.3s<1:10
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 2/71 1.6it/s 0.6s<43.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 4% ╸─────────── 3/71 2.3it/s 0.9s<30.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 4/71 2.6it/s 1.2s<26.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 5/71 2.7it/s 1.5s<24.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ━─────────── 6/71 2.9it/s 1.8s<22.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 7/71 3.1it/s 2.1s<20.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 8/71 3.0it/s 2.5s<21.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 9/71 3.0it/s 2.8s<20.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 10/71 3.0it/s 3.1s<20.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 11/71 3.1it/s 3.4s<19.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 12/71 3.0it/s 3.8s<19.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 13/71 3.1it/s 4.1s<18.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 14/71 3.4it/s 4.3s<17.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 15/71 3.4it/s 4.6s<16.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 16/71 3.5it/s 4.9s<15.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 17/71 3.5it/s 5.2s<15.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 18/71 3.3it/s 5.5s<16.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 27% ━━━───────── 19/71 3.3it/s 5.8s<15.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 20/71 3.4it/s 6.1s<15.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 21/71 3.5it/s 6.4s<14.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 31% ━━━╸──────── 22/71 3.6it/s 6.6s<13.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 32% ━━━╸──────── 23/71 3.7it/s 6.9s<13.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 34% ━━━━──────── 24/71 3.6it/s 7.2s<13.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 35% ━━━━──────── 25/71 3.3it/s 7.6s<14.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 26/71 3.3it/s 7.9s<13.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 27/71 3.3it/s 8.2s<13.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 28/71 3.1it/s 8.6s<14.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 29/71 3.3it/s 8.8s<12.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 42% ━━━━━─────── 30/71 3.2it/s 9.2s<12.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 31/71 3.2it/s 9.5s<12.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 32/71 3.1it/s 9.8s<12.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 33/71 2.9it/s 10.2s<12.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 34/71 2.9it/s 10.6s<12.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 49% ━━━━━╸────── 35/71 2.8it/s 11.0s<13.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 36/71 2.9it/s 11.3s<12.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 37/71 2.9it/s 11.6s<11.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 54% ━━━━━━────── 38/71 2.7it/s 12.1s<12.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 39/71 2.7it/s 12.5s<12.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 40/71 2.7it/s 12.8s<11.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━╸───── 41/71 2.7it/s 13.2s<11.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 42/71 2.8it/s 13.6s<10.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 43/71 2.7it/s 14.0s<10.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 44/71 2.7it/s 14.3s<9.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 63% ━━━━━━━╸──── 45/71 2.7it/s 14.7s<9.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 65% ━━━━━━━╸──── 46/71 1.9it/s 34.2s<13.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━╸──── 47/71 1.4it/s 54.4s<17.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 48/71 1.0s/it 1:15<23.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 49/71 1.4s/it 1:35<31.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 50/71 2.0s/it 1:55<42.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 51/71 2.8s/it 2:15<55.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 52/71 3.7s/it 2:35<1:11
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━╸─── 53/71 4.9s/it 2:55<1:28
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 54/71 1.1s/it 2:55<18.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 55/71 1.6it/s 2:55<10.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 56/71 2.0it/s 2:56<7.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 57/71 2.3it/s 2:56<6.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 58/71 2.6it/s 2:56<4.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 83% ━━━━━━━━━╸── 59/71 2.9it/s 2:57<4.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 60/71 3.1it/s 2:57<3.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 61/71 3.2it/s 2:57<3.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 62/71 3.2it/s 2:58<2.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 63/71 3.3it/s 2:58<2.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 90% ━━━━━━━━━━╸─ 64/71 3.4it/s 2:58<2.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━╸─ 65/71 3.4it/s 2:58<1.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 66/71 3.6it/s 2:59<1.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 67/71 3.5it/s 2:59<1.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 96% ━━━━━━━━━━━─ 68/71 3.4it/s 2:59<0.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 69/71 3.4it/s 2:60<0.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 99% ━━━━━━━━━━━╸ 70/71 3.4it/s 2:60<0.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 71/71 2.5s/it 3:00
+                   all       1128       4466      0.819      0.735      0.832      0.605
+Speed: 1.5ms preprocess, 156.7ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V2a', 'zbior': 'nowa_walidacja', 'n_zdjec': '', 'mAP50': 0.8321, 'mAP50_95': 0.6045, 'P': 0.8187, 'R': 0.7347, 'AP50_Person': 0.8027, 'AP50_Head': 0.8615, 'batch': 16}
+=== V2b_rozlaczna_1381 ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.10.0 ms, read: 1209.6745.8 MB/s, size: 145.8 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 302 images, 0 backgrounds, 0 corrupt: 22% ━━╸───────── 302/1381 900.5it/s 0.1s<1.2s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 601 images, 0 backgrounds, 0 corrupt: 44% ━━━━━─────── 601/1381 1.5Kit/s 0.2s<0.5s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 937 images, 0 backgrounds, 0 corrupt: 68% ━━━━━━━━──── 937/1381 2.1Kit/s 0.3s<0.2s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 1232 images, 0 backgrounds, 0 corrupt: 89% ━━━━━━━━━━╸─ 1232/1381 2.3Kit/s 0.4s<0.1s
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 1381 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 1381/1381 3.1Kit/s 0.4s
+[34m[1mval: [0mNew cache created: C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val.cache
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 1% ──────────── 1/87 1.1it/s 0.3s<1:22
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 2% ──────────── 2/87 1.8it/s 0.6s<48.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 3/87 2.5it/s 0.8s<34.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 5% ╸─────────── 4/87 2.9it/s 1.1s<28.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 5/87 2.9it/s 1.4s<28.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 6/87 3.1it/s 1.7s<26.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ╸─────────── 7/87 3.1it/s 2.0s<25.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 9% ━─────────── 8/87 3.1it/s 2.3s<25.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 9/87 3.1it/s 2.7s<24.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 10/87 3.2it/s 3.0s<24.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 11/87 3.4it/s 3.2s<22.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 12/87 3.0it/s 3.7s<24.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 13/87 3.0it/s 4.0s<24.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 16% ━╸────────── 14/87 3.1it/s 4.3s<23.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 15/87 3.1it/s 4.6s<23.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 16/87 3.3it/s 4.9s<21.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 17/87 3.3it/s 5.2s<21.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━────────── 18/87 3.4it/s 5.5s<20.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 22% ━━╸───────── 19/87 3.4it/s 5.8s<19.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 20/87 3.6it/s 6.0s<18.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 21/87 3.7it/s 6.3s<18.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 22/87 3.6it/s 6.6s<18.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 26% ━━━───────── 23/87 3.5it/s 6.9s<18.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 24/87 3.6it/s 7.1s<17.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━───────── 25/87 3.5it/s 7.5s<17.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 26/87 3.5it/s 7.7s<17.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 31% ━━━╸──────── 27/87 3.4it/s 8.1s<17.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 32% ━━━╸──────── 28/87 3.4it/s 8.3s<17.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 29/87 3.6it/s 8.6s<16.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 34% ━━━━──────── 30/87 3.5it/s 8.9s<16.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 31/87 3.5it/s 9.2s<16.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 32/87 3.4it/s 9.5s<16.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 33/87 3.4it/s 9.8s<15.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 34/87 3.3it/s 10.1s<16.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 40% ━━━━╸─────── 35/87 3.2it/s 10.4s<16.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 36/87 3.2it/s 10.8s<16.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 37/87 3.1it/s 11.1s<16.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 38/87 3.1it/s 11.4s<15.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 39/87 3.1it/s 11.8s<15.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 40/87 3.1it/s 12.1s<15.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 47% ━━━━━╸────── 41/87 3.1it/s 12.4s<14.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 42/87 3.2it/s 12.7s<13.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 49% ━━━━━╸────── 43/87 3.3it/s 13.0s<13.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 44/87 3.3it/s 13.3s<13.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 45/87 3.1it/s 13.6s<13.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 53% ━━━━━━────── 46/87 3.1it/s 14.0s<13.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 54% ━━━━━━────── 47/87 3.0it/s 14.3s<13.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 48/87 3.0it/s 14.7s<13.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 49/87 3.0it/s 15.0s<12.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 57% ━━━━━━╸───── 50/87 3.1it/s 15.3s<11.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 51/87 3.3it/s 15.6s<11.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 60% ━━━━━━━───── 52/87 3.2it/s 15.9s<10.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 53/87 3.2it/s 16.2s<10.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 54/87 3.2it/s 16.5s<10.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 63% ━━━━━━━╸──── 55/87 3.2it/s 16.8s<10.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 56/87 3.1it/s 17.2s<10.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━╸──── 57/87 3.1it/s 17.5s<9.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 67% ━━━━━━━━──── 58/87 2.9it/s 17.9s<9.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 59/87 2.9it/s 18.3s<9.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 60/87 2.9it/s 18.6s<9.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 61/87 2.1it/s 36.8s<12.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 62/87 1.5it/s 56.5s<17.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 63/87 1.0it/s 1:16<23.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 74% ━━━━━━━━╸─── 64/87 1.3s/it 1:35<30.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━╸─── 65/87 1.9s/it 1:54<41.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 66/87 2.6s/it 2:13<53.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 67/87 3.5s/it 2:33<1:09
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 78% ━━━━━━━━━─── 68/87 4.6s/it 2:52<1:27
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━╸── 69/87 6.0s/it 3:11<1:47
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 70/87 1.0s/it 3:12<17.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 71/87 1.8it/s 3:12<8.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 83% ━━━━━━━━━╸── 72/87 2.3it/s 3:12<6.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 84% ━━━━━━━━━━── 73/87 2.6it/s 3:13<5.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 74/87 2.8it/s 3:13<4.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 75/87 3.0it/s 3:13<4.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 76/87 3.0it/s 3:14<3.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 77/87 3.2it/s 3:14<3.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 90% ━━━━━━━━━━╸─ 78/87 3.4it/s 3:14<2.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 91% ━━━━━━━━━━╸─ 79/87 3.5it/s 3:14<2.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━━─ 80/87 3.7it/s 3:15<1.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 81/87 3.9it/s 3:15<1.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 82/87 4.0it/s 3:15<1.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 95% ━━━━━━━━━━━─ 83/87 3.9it/s 3:15<1.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 84/87 3.9it/s 3:16<0.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 98% ━━━━━━━━━━━╸ 85/87 4.0it/s 3:16<0.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 99% ━━━━━━━━━━━╸ 86/87 4.0it/s 3:16<0.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 87/87 2.3s/it 3:16
+                   all       1381       3869      0.297      0.475      0.277       0.18
+Speed: 1.1ms preprocess, 139.7ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V2b', 'zbior': 'rozlaczna_1381', 'n_zdjec': '', 'mAP50': 0.2771, 'mAP50_95': 0.1796, 'P': 0.2968, 'R': 0.4746, 'AP50_Person': 0.2011, 'AP50_Head': 0.3531, 'batch': 16}
+=== V2b_obie_klasy ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.10.0 ms, read: 2422.3496.7 MB/s, size: 425.0 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val... 209 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 209/209 3.4Kit/s 0.1s
+[34m[1mval: [0mNew cache created: C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2\labels\val.cache
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 1/14 1.2s/it 0.4s<15.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 2/14 1.8it/s 0.6s<6.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 3/14 2.5it/s 0.9s<4.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 29% ━━━───────── 4/14 2.8it/s 1.2s<3.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 5/14 3.0it/s 1.4s<3.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 43% ━━━━━─────── 6/14 3.1it/s 1.7s<2.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 50% ━━━━━━────── 7/14 3.0it/s 2.1s<2.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 57% ━━━━━━╸───── 8/14 3.0it/s 2.4s<2.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 9/14 2.1it/s 22.1s<2.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 71% ━━━━━━━━╸─── 10/14 1.5it/s 41.8s<2.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 11/14 1.1it/s 1:02<2.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 12/14 1.9it/s 1:02<1.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 13/14 2.5it/s 1:02<0.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 14/14 4.4s/it 1:02
+                   all        209       1002      0.522      0.584      0.482      0.309
+Speed: 0.8ms preprocess, 295.7ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V2b', 'zbior': 'obie_klasy', 'n_zdjec': '', 'mAP50': 0.4824, 'mAP50_95': 0.309, 'P': 0.5222, 'R': 0.5838, 'AP50_Person': 0.2733, 'AP50_Head': 0.6914, 'batch': 16}
+=== V2b_nowa_walidacja ===
+Ultralytics 8.4.21  Python-3.11.9 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5070 Ti, 16303MiB)
+YOLO26m summary (fused): 132 layers, 20,350,994 parameters, 0 gradients, 67.9 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.10.0 ms, read: 1426.7953.0 MB/s, size: 180.3 KB)
+
+[K[34m[1mval: [0mScanning C:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2_train12k\labels\val.cache... 1128 images, 0 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 1128/1128  0.0s
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+C:\Users\Dawid\AppData\Local\Programs\Python\Python311\Lib\site-packages\torch\cuda\__init__.py:68: FutureWarning: The 
+pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please repor
+t this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 1% ──────────── 1/71 1.0s/it 0.3s<1:10
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 2/71 2.1it/s 0.5s<32.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 4% ╸─────────── 3/71 2.7it/s 0.8s<24.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 4/71 3.2it/s 1.0s<20.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 7% ╸─────────── 5/71 3.2it/s 1.3s<20.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 8% ━─────────── 6/71 3.4it/s 1.5s<18.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 10% ━─────────── 7/71 3.4it/s 1.8s<18.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 11% ━─────────── 8/71 3.3it/s 2.2s<19.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 13% ━╸────────── 9/71 3.5it/s 2.4s<17.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 14% ━╸────────── 10/71 3.4it/s 2.7s<18.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 11/71 3.4it/s 3.0s<17.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 17% ━━────────── 12/71 3.6it/s 3.3s<16.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 13/71 3.5it/s 3.6s<16.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 20% ━━────────── 14/71 3.5it/s 3.9s<16.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 15/71 3.4it/s 4.2s<16.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 23% ━━╸───────── 16/71 3.4it/s 4.5s<16.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 17/71 3.4it/s 4.8s<16.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 25% ━━━───────── 18/71 3.4it/s 5.1s<15.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 27% ━━━───────── 19/71 3.5it/s 5.3s<15.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 28% ━━━───────── 20/71 3.4it/s 5.6s<14.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 21/71 3.4it/s 5.9s<14.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 31% ━━━╸──────── 22/71 3.5it/s 6.2s<14.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 32% ━━━╸──────── 23/71 3.1it/s 6.7s<15.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 34% ━━━━──────── 24/71 3.5it/s 6.9s<13.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 35% ━━━━──────── 25/71 3.7it/s 7.1s<12.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 37% ━━━━──────── 26/71 3.7it/s 7.4s<12.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 38% ━━━━╸─────── 27/71 3.7it/s 7.7s<12.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 28/71 3.7it/s 8.0s<11.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 41% ━━━━╸─────── 29/71 3.7it/s 8.2s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 42% ━━━━━─────── 30/71 3.6it/s 8.5s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 44% ━━━━━─────── 31/71 3.5it/s 8.8s<11.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 32/71 3.5it/s 9.1s<11.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 46% ━━━━━╸────── 33/71 3.5it/s 9.4s<10.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 34/71 3.7it/s 9.6s<9.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 49% ━━━━━╸────── 35/71 3.6it/s 9.9s<10.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 51% ━━━━━━────── 36/71 3.5it/s 10.2s<10.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 37/71 3.4it/s 10.5s<10.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 54% ━━━━━━────── 38/71 3.6it/s 10.8s<9.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 39/71 3.6it/s 11.1s<9.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 56% ━━━━━━╸───── 40/71 3.5it/s 11.4s<8.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━╸───── 41/71 3.4it/s 11.7s<8.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 59% ━━━━━━━───── 42/71 3.4it/s 12.0s<8.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 43/71 3.3it/s 12.3s<8.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 62% ━━━━━━━───── 44/71 3.2it/s 12.7s<8.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 63% ━━━━━━━╸──── 45/71 3.1it/s 13.0s<8.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 65% ━━━━━━━╸──── 46/71 2.2it/s 32.4s<11.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 66% ━━━━━━━╸──── 47/71 1.5it/s 51.9s<15.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 68% ━━━━━━━━──── 48/71 1.1it/s 1:11<21.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 69% ━━━━━━━━──── 49/71 1.3s/it 1:31<28.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 50/71 1.8s/it 1:50<37.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 72% ━━━━━━━━╸─── 51/71 2.4s/it 2:10<48.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 52/71 3.3s/it 2:30<1:03
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 75% ━━━━━━━━╸─── 53/71 4.4s/it 2:46<1:18
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 54/71 1.7it/s 2:46<9.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 77% ━━━━━━━━━─── 55/71 2.8it/s 2:46<5.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 56/71 3.2it/s 2:47<4.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 80% ━━━━━━━━━╸── 57/71 3.8it/s 2:47<3.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 58/71 4.2it/s 2:47<3.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 83% ━━━━━━━━━╸── 59/71 4.4it/s 2:47<2.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 60/71 4.5it/s 2:47<2.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 86% ━━━━━━━━━━── 61/71 4.7it/s 2:48<2.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 87% ━━━━━━━━━━── 62/71 4.9it/s 2:48<1.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 89% ━━━━━━━━━━╸─ 63/71 5.0it/s 2:48<1.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 90% ━━━━━━━━━━╸─ 64/71 5.0it/s 2:48<1.4s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 92% ━━━━━━━━━━╸─ 65/71 5.5it/s 2:48<1.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 93% ━━━━━━━━━━━─ 66/71 5.5it/s 2:48<0.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 67/71 5.5it/s 2:49<0.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 96% ━━━━━━━━━━━─ 68/71 5.8it/s 2:49<0.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 69/71 6.0it/s 2:49<0.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 99% ━━━━━━━━━━━╸ 70/71 6.0it/s 2:49<0.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 71/71 2.4s/it 2:49
+                   all       1128       4466      0.658      0.715      0.622      0.391
+Speed: 0.8ms preprocess, 147.9ms inference, 0.0ms loss, 0.1ms postprocess per image
+{'model': 'V2b', 'zbior': 'nowa_walidacja', 'n_zdjec': '', 'mAP50': 0.6215, 'mAP50_95': 0.3908, 'P': 0.6576, 'R': 0.7153, 'AP50_Person': 0.4927, 'AP50_Head': 0.7504, 'batch': 16}
+
+| model | zbior | n | mAP50 | mAP50-95 | P | R | AP50 Person | AP50 Head |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| V1 | rozlaczna_1381 |  | 0.415 | 0.275 | 0.514 | 0.416 | 0.363 | 0.466 |
+| V1 | obie_klasy |  | 0.438 | 0.298 | 0.617 | 0.360 | 0.381 | 0.495 |
+| V1 | nowa_walidacja |  | 0.929 | 0.803 | 0.961 | 0.871 | 0.930 | 0.927 |
+| V2a | rozlaczna_1381 |  | 0.464 | 0.299 | 0.509 | 0.482 | 0.409 | 0.518 |
+| V2a | obie_klasy |  | 0.505 | 0.318 | 0.552 | 0.499 | 0.456 | 0.553 |
+| V2a | nowa_walidacja |  | 0.832 | 0.605 | 0.819 | 0.735 | 0.803 | 0.862 |
+| V2b | rozlaczna_1381 |  | 0.277 | 0.180 | 0.297 | 0.475 | 0.201 | 0.353 |
+| V2b | obie_klasy |  | 0.482 | 0.309 | 0.522 | 0.584 | 0.273 | 0.691 |
+| V2b | nowa_walidacja |  | 0.622 | 0.391 | 0.658 | 0.715 | 0.493 | 0.750 |
+
+Przeciek do train12k: nazwa=0 stem=0 md5=0
