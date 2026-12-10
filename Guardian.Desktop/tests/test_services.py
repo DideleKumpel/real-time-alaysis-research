@@ -23,7 +23,7 @@ from app.services.clip_recorder import ClipRecorder
 from app.services.event_tracker import EventSummary
 from app.services.face_service import FaceService
 from app.services.incident_service import IncidentService
-from app.services.settings_service import SettingsService, discover_yolo_models, legacy_model_id
+from app.services.settings_service import SettingsService, base_model_id, discover_yolo_models, legacy_model_id
 from fakes import FakeDetector, FakeEmbedder
 
 
@@ -146,24 +146,25 @@ def test_database_older_than_v4_is_refused(tmp_path):
 
 
 def test_settings_service_profiles_and_persistence(tmp_path):
-    options = [YoloModelOption(DEFAULT_YOLO_MODEL, DEFAULT_YOLO_MODEL, "y26m.pt"), YoloModelOption("yolov8m", "yolov8m", "v8m.pt"),
-               YoloModelOption("yolo26m-night_V1", "yolo26m-night", "night.pt", night_only=True)]
+    options = [YoloModelOption("yolo26m-night_V1", "yolo26m", "night.pt"), YoloModelOption("yolov8m", "yolov8m", "v8m.pt")]
     service = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
     assert service.current.sensitivity == 3
+    assert service.current.yolo_model == "yolo26m-night_V1"   # domyślny yolo26m -> jego wersja po fine-tuningu
     assert service.face_threshold() == FACE_THRESHOLD
 
     service.save(AiSettings(sensitivity=1, yolo_model="yolov8m", augmentation=False))
     reloaded = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
     assert not reloaded.current.augmentation and reloaded.yolo_model_path() == "v8m.pt"
     assert reloaded.face_threshold() == round(FACE_THRESHOLD * 1.2, 4)
-    assert reloaded.night_yolo_model_path() is None          # domyślnie w nocy ten sam model
+    assert reloaded.night_yolo_model_path() is None          # jeden model na całą dobę
 
-    service.save(AiSettings(sensitivity=3, yolo_model=DEFAULT_YOLO_MODEL, night_yolo_model="yolov8m"))
-    assert SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options).night_yolo_model_path() == "v8m.pt"
+    service.save(AiSettings(sensitivity=3, yolo_model="yolov8m", night_yolo_model="yolo26m-night_V1"))
+    again = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
+    assert again.night_yolo_model_path() is None and again.current.night_yolo_model == ""   # stary model nocny ignorowany
 
     (tmp_path / "s.json").write_text('{"sensitivity": 9, "face_model": "Nieznany", "yolo_model": "brak", "night_yolo_model": "brak"}')
     broken = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
-    assert broken.current == AiSettings(sensitivity=5, yolo_model=DEFAULT_YOLO_MODEL, augmentation=True)
+    assert broken.current == AiSettings(sensitivity=5, yolo_model="yolo26m-night_V1", augmentation=True)
 
 
 def test_sensitivity_levels_are_monotonic():
@@ -273,13 +274,26 @@ def test_detector_uses_night_model_only_for_night_frames():
     assert detector.last_mode == "day" and detector.model.calls == 2
 
 
-def test_app_offers_the_four_benchmark_models():
+def test_app_offers_one_model_per_benchmark_model():
     from app.config.settings import YOLO_MODELS
     options = discover_yolo_models()
-    day = [o.id for o in options if not o.night_only]
-    assert day == list(YOLO_MODELS) == ["yolo26m", "yolov8m", "yolo26s", "yolov8n"]
+    assert [base_model_id(o.id) for o in options] == [m for m in YOLO_MODELS if m in {base_model_id(o.id) for o in options}]
+    assert len({base_model_id(o.id) for o in options}) == len(options)   # bez osobnych modeli nocnych
     assert all(Path(o.path).exists() for o in options)
-    assert all(o.id.split("-night_")[0] in YOLO_MODELS for o in options if o.night_only)
+
+
+def test_fine_tuned_model_replaces_base_model(tmp_path, monkeypatch):
+    from app.config import settings as config
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "yolo26m.pt").write_bytes(b"")
+    (tmp_path / "models" / "yolov8n.pt").write_bytes(b"")
+    for run in ("yolo26m-night_V1_S10842_E40_IMG800_B16", "yolo26m-night_V2_S24000_E40_IMG800_B16"):
+        (tmp_path / "trained" / run / "weights").mkdir(parents=True)
+        (tmp_path / "trained" / run / "weights" / "best.pt").write_bytes(b"")
+    monkeypatch.setattr(config, "MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr(config, "TRAINED_YOLO_DIR", tmp_path / "trained")
+    ids = [o.id for o in discover_yolo_models()]
+    assert ids == ["yolo26m-night_V2_S24000_E40_IMG800_B16", "yolov8n"]   # najnowsza wersja nocna zamiast bazowej
 
 
 def test_old_yolo_model_ids_are_mapped(tmp_path):
@@ -291,6 +305,9 @@ def test_old_yolo_model_ids_are_mapped(tmp_path):
                YoloModelOption("yolo26m-night_V1", "", "n.pt", night_only=True)]
     (tmp_path / "s.json").write_text('{"yolo_model": "best.pt", "night_yolo_model": "yolo26m-night_V1"}')
     service = SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options)
-    assert (service.current.yolo_model, service.night_yolo_model_path()) == ("yolo26s", "n.pt")
-    (tmp_path / "s.json").write_text('{"yolo_model": "yolo26m-night_V1"}')   # model nocny nie może być dzienny
-    assert SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options).current.yolo_model == "yolo26m"
+    assert (service.current.yolo_model, service.night_yolo_model_path()) == ("yolo26s", None)
+    (tmp_path / "s.json").write_text('{"yolo_model": "yolo26m-night_V1"}')   # model po fine-tuningu działa całą dobę
+    assert SettingsService(JsonSettingsRepository(tmp_path / "s.json"), options).current.yolo_model == "yolo26m-night_V1"
+    (tmp_path / "s.json").write_text('{"yolo_model": "yolo26m_V1_S10000_E150_IMG800"}')   # stary model bazowy -> wersja nocna
+    only_tuned = [YoloModelOption("yolo26m-night_V1", "", "n.pt"), YoloModelOption("yolo26s", "", "b.pt")]
+    assert SettingsService(JsonSettingsRepository(tmp_path / "s.json"), only_tuned).current.yolo_model == "yolo26m-night_V1"

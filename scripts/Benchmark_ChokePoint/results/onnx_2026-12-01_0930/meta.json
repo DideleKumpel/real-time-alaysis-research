@@ -1,0 +1,13 @@
+{
+  "finished": "2026-12-01T09:49:02",
+  "frames": 200,
+  "crops": 197,
+  "faces_per_frame": 1.08,
+  "repeats": 3,
+  "hardware": "Windows-10-10.0.26200-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD · 12 wątków CPU · GPU: NVIDIA GeForce RTX 5070 Ti",
+  "onnxruntime_providers": [
+    "TensorrtExecutionProvider",
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ]
+}

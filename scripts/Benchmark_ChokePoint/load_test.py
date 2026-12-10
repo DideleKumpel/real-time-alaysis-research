@@ -14,6 +14,7 @@ Pominięte względem aplikacji: zapis nagrań (ClipRecorder), UI i synchronizacj
 Przykłady:
     python load_test.py                                  # model domyślny aplikacji + jego wersja nocna, 1/2/4/8 kamer, dzień + noc, 3 przebiegi
     python load_test.py --yolo yolov8n yolo26s --face-models Facenet512
+    python load_test.py --engine onnx-gpu                # część 2: ten sam test, YOLO i SFace w ONNX Runtime na GPU
     python load_test.py --all-models                     # wszystkie kombinacje (bardzo długo)
     python load_test.py --resume results\\load_2026-11-14_2200
 """
@@ -64,10 +65,31 @@ def night_path(seq: Sequence, n: int) -> Path:
     return NIGHT_CACHE / seq.name / f"{n:08d}.jpg"
 
 
+def is_complete_jpeg(path: Path) -> bool:
+    """Czy plik istnieje i jest pełnym JPEG-iem (znaczniki początku i końca). Szybkie: bez dekodowania obrazu.
+
+    Przerwany zapis (restart, zanik prądu) zostawia plik pusty albo ucięty.
+    """
+    try:
+        with path.open("rb") as fh:
+            if fh.read(2) != b"\xff\xd8":
+                return False
+            fh.seek(-2, os.SEEK_END)
+            return fh.read(2) == b"\xff\xd9"
+    except OSError:
+        return False
+
+
 def prepare_night_cache(seqs: list[Sequence]) -> None:
-    jobs = [(s, n) for s in seqs for n in s.frame_files if not night_path(s, n).exists()]
+    frames = [(s, n) for s in seqs for n in s.frame_files]
+    with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) - 1)) as pool:
+        complete = list(pool.map(lambda job: is_complete_jpeg(night_path(*job)), frames))
+    jobs = [job for job, ok in zip(frames, complete) if not ok]
     if not jobs:
         return
+    damaged = sum(night_path(*job).exists() for job in jobs)
+    if damaged:
+        print(f"Uszkodzone klatki nocne w cache: {damaged} — zostaną utworzone ponownie")
     print(f"Przygotowanie klatek nocnych: {len(jobs)} (jednorazowo, folder {NIGHT_CACHE})")
 
     def work(job):
@@ -76,7 +98,11 @@ def prepare_night_cache(seqs: list[Sequence]) -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         img = simulate_night(read_image(s.frame_files[n]), frame_seed(cfg.BASE_SEED, s.name, n), DEFAULT_NIGHT)
         ok, enc = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 98])
-        enc.tofile(str(out))
+        if not ok:
+            raise IOError(f"Nie można zakodować klatki nocnej: {out}")
+        tmp = out.with_suffix(".tmp")        # najpierw plik tymczasowy: przerwany zapis nie zostawi niepełnej klatki
+        enc.tofile(str(tmp))
+        os.replace(tmp, out)
 
     with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) - 1)) as pool:
         for i, _ in enumerate(pool.map(work, jobs), 1):
@@ -105,9 +131,10 @@ class SimCamera:
         self._frame = None
         self._seq = 0
         self._done = False
+        self.error: Exception | None = None   # błąd wątku kamery — przerywa cały scenariusz (patrz run_scenario)
         self.t_start = 0.0
-        self.capture_thread = threading.Thread(target=self._capture_loop, name=f"capture-{cam_id}", daemon=True)
-        self.analysis_thread = threading.Thread(target=self._analysis_loop, name=f"analysis-{cam_id}", daemon=True)
+        self.capture_thread = threading.Thread(target=self._guard, args=(self._capture_loop,), name=f"capture-{cam_id}", daemon=True)
+        self.analysis_thread = threading.Thread(target=self._guard, args=(self._analysis_loop,), name=f"analysis-{cam_id}", daemon=True)
 
     def _load(self, n: int) -> np.ndarray:
         if self.condition == "night":
@@ -123,6 +150,17 @@ class SimCamera:
         self.capture_thread.join()
         self.analysis_thread.join()
 
+    def _guard(self, loop):
+        """Błąd w wątku zatrzymuje wszystkie kamery. Bez tego analiza czekałaby bez końca na kolejną klatkę."""
+        try:
+            loop()
+        except Exception as exc:  # noqa: BLE001 — zgłaszany w run_scenario
+            if self.error is None:
+                self.error = exc
+            self.stop.set()
+            with self._cond:
+                self._cond.notify_all()
+
     def _capture_loop(self):
         period = 1.0 / CAMERA_FPS
         for idx, n in enumerate(self.frames):
@@ -135,7 +173,10 @@ class SimCamera:
             elif now - target > period:
                 self.capture_late += 1       # opóźnienie odczytu z dysku — klatka przepada (jak zgubiona przez kamerę)
                 continue
-            image = self._load(n)
+            try:
+                image = self._load(n)
+            except Exception as exc:
+                raise RuntimeError(f"nie można wczytać klatki {n} ({self.condition})") from exc
             with self._cond:
                 self._frame = (image, n, time.perf_counter())
                 self._seq += 1
@@ -301,6 +342,10 @@ def run_scenario(n_cams, condition, pipeline_factory, probe_seqs, run, household
     finally:
         monitor.stop()
 
+    failed = next((c for c in cams if c.error is not None), None)
+    if failed is not None:      # niepełnych wyników nie zapisujemy (brak pliku .done = scenariusz do powtórzenia)
+        raise RuntimeError(f"Test przerwany: {failed.cam_id} ({failed.seq.name}): {failed.error}") from failed.error
+
     frames, captures, events = [], [], []
     for c in cams:
         frames += [{**base, **r} for r in c.records]
@@ -313,6 +358,43 @@ def run_scenario(n_cams, condition, pipeline_factory, probe_seqs, run, household
     return frames, captures, events, system
 
 
+ENGINES = {"pytorch": "PyTorch (YOLO na GPU) + OpenCV (SFace na CPU) — jak w aplikacji",
+           "onnx-gpu": "ONNX Runtime CUDA (YOLO i SFace w całości na GPU)"}
+
+
+def load_models(engine: str, yolo_path: Path, night_path: Path | None, face_model: str):
+    """Detektor i model twarzy dla wybranego silnika; wspólna blokada YOLO + DeepFace, jak w bootstrap.py."""
+    lock = threading.Lock()
+    if engine == "onnx-gpu":
+        from onnx_gpu import OnnxGpuFaceEmbedder as Embedder, OnnxGpuYoloDetector as Detector
+    else:
+        Embedder, Detector = FaceEmbedder, YoloDetector
+    detector = Detector(str(yolo_path), lock=lock, **cfg.detector_kwargs(night_path))
+    detector.load()
+    embedder = Embedder(face_model, cfg.DEEPFACE_BACKEND, lock=lock)
+    embedder.load()
+    return detector, embedder
+
+
+def _check_engine(engine: str, face_models: list[str]) -> None:
+    if engine != "onnx-gpu":
+        return
+    import onnx_gpu
+    if face_models != [onnx_gpu.FACE_MODEL]:
+        sys.exit(f"Silnik onnx-gpu obsługuje tylko model twarzy {onnx_gpu.FACE_MODEL}, a wybrano: {face_models}")
+    onnx_gpu.check_environment()
+
+
+def latest_base_run() -> Path | None:
+    """Najnowszy ukończony test obciążenia w wersji PyTorch (część 1) na GPU."""
+    for path in sorted(cfg.RESULTS_DIR.glob("load_*/meta.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        meta = json.loads(path.read_text(encoding="utf-8"))
+        if (meta.get("finished") and meta.get("engine", "pytorch") == "pytorch" and meta.get("device") != "cpu"
+                and meta["face_models"] == [cfg.DEFAULT_FACE_MODEL]):
+            return path.parent
+    return None
+
+
 def _gpu_name() -> str:
     try:
         import torch
@@ -321,7 +403,8 @@ def _gpu_name() -> str:
         return ""
 
 
-def main():
+def main(argv: list[str] | None = None) -> Path | None:
+    """Zwraca folder wyników (None przy --report-only)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR)
     ap.add_argument("--cameras", nargs="+", type=int, default=[1, 2, 4, 8])
@@ -342,17 +425,27 @@ def main():
     ap.add_argument("--household", type=int, default=cfg.HOUSEHOLD_SIZE)
     ap.add_argument("--device", choices=["auto", "cpu"], default="auto",
                     help="cpu = wymuś procesor (pomiar szybkości bez karty graficznej)")
+    ap.add_argument("--engine", choices=list(ENGINES), default="pytorch",
+                    help="onnx-gpu = część 2: ustawienia i porównanie z ukończonym testem PyTorch (patrz --like)")
+    ap.add_argument("--like", type=Path, default=None,
+                    help="tylko onnx-gpu: folder testu PyTorch, z którego wziąć ustawienia (domyślnie najnowszy ukończony "
+                         "na GPU z modelem twarzy aplikacji)")
     ap.add_argument("--out", type=str, default=None)
     ap.add_argument("--resume", type=Path, default=None)
     ap.add_argument("--report-only", type=Path, default=None)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     cfg.apply_device(args.device)
 
-    from load_report import build_load_report
+    from load_report import build_engine_comparison, build_load_report
+
+    def reports(folder: Path, meta: dict) -> None:
+        print(f"\nRaport: {build_load_report(folder)}")
+        if meta.get("like"):
+            print(f"Porównanie z wersją PyTorch: {build_engine_comparison(cfg.RESULTS_DIR / meta['like'], folder)}")
 
     if args.report_only:
-        print(f"Raport: {build_load_report(args.report_only)}")
-        return
+        reports(args.report_only, json.loads((args.report_only / "meta.json").read_text(encoding="utf-8")))
+        return None
 
     yolo_all = cfg.available_yolo_models()
     if args.resume:
@@ -364,26 +457,52 @@ def main():
         cfg.apply_device(meta.get("device", "auto"))
         yolo_names, face_models = meta["yolo_models"], meta["face_models"]
         night_yolo = meta.get("night_yolo", {})          # starsze wyniki: bez modelu nocnego
+        engine = meta.get("engine", "pytorch")
     else:
-        if args.all_models:
+        engine = args.engine
+        if args.like and engine == "pytorch":
+            sys.exit("--like działa tylko z --engine onnx-gpu.")
+        base_meta = None
+        if engine == "onnx-gpu":
+            if args.device == "cpu":
+                sys.exit("--engine onnx-gpu wymaga karty graficznej (usuń --device cpu).")
+            args.like = args.like or latest_base_run()
+            if args.like is None or not (args.like / "meta.json").exists():
+                sys.exit("Brak ukończonego testu PyTorch do porównania. Najpierw uruchom część 1 (python load_test.py).")
+            args.like = args.like.resolve()
+            base_meta = json.loads((args.like / "meta.json").read_text(encoding="utf-8"))
+            if (not base_meta.get("finished") or base_meta.get("engine", "pytorch") != "pytorch"
+                    or base_meta.get("device") == "cpu" or args.like.parent != cfg.RESULTS_DIR.resolve()):
+                sys.exit(f"{args.like}: to nie jest ukończony test PyTorch na GPU z folderu results.")
+            # te same ustawienia co w części 1 — różni się tylko silnik obliczeń
+            args.cameras, args.conditions, args.repeats = base_meta["cameras"], base_meta["conditions"], base_meta["repeats"]
+            args.max_fps, args.duration, args.household = base_meta["max_fps"], base_meta["duration"], base_meta["household"]
+            args.scenario = base_meta.get("scenario", cfg.DEFAULT_SCENARIO)
+        if base_meta is not None:
+            yolo_names, face_models = base_meta["yolo_models"], base_meta["face_models"]
+        elif args.all_models:
             yolo_names = list(yolo_all)
             face_models = list(cfg.APP_FACE_MODELS)
         else:
             yolo_names = args.yolo or [cfg.DEFAULT_YOLO if cfg.DEFAULT_YOLO in yolo_all else next(iter(yolo_all))]
             face_models = args.face_models or [cfg.DEFAULT_FACE_MODEL]
-        if args.extra_face_models:
+        if args.extra_face_models and base_meta is None:
             face_models += [m for m in cfg.EXTRA_FACE_MODELS if m not in face_models]
-        night_yolo = {y: cfg.resolve_night_yolo(y, args.night_yolo, yolo_all) for y in yolo_names}
+        night_yolo = (base_meta.get("night_yolo", {}) if base_meta is not None else
+                      {y: cfg.resolve_night_yolo(y, args.night_yolo, yolo_all) for y in yolo_names})
+        _check_engine(engine, face_models)
         out_dir = cfg.RESULTS_DIR / (args.out or "load_" + datetime.now().strftime("%Y-%m-%d_%H%M")
-                                     + ("_cpu" if args.device == "cpu" else ""))
+                                     + ("_cpu" if args.device == "cpu" else "") + ("_onnx_gpu" if engine == "onnx-gpu" else ""))
         out_dir.mkdir(parents=True, exist_ok=True)
         meta = {"started": datetime.now().isoformat(timespec="seconds"), "cameras": args.cameras,
                 "conditions": args.conditions, "repeats": args.repeats, "max_fps": args.max_fps,
                 "duration": args.duration, "household": args.household, "yolo_models": yolo_names,
-                "night_yolo": night_yolo,
+                "night_yolo": night_yolo, "engine": engine, "like": args.like.name if base_meta is not None else None,
                 "face_models": face_models, "sensitivity": cfg.SENSITIVITY_LEVEL, "scenario": args.scenario, "device": args.device,
                 "seeds": [cfg.BASE_SEED + r for r in range(1, args.repeats + 1)]}
         (out_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    if args.resume:
+        _check_engine(engine, face_models)
     bad = [y for y in [*yolo_names, *filter(None, night_yolo.values())] if y not in yolo_all]
     if bad:
         sys.exit(f"Nieznane modele YOLO: {bad}. Dostępne: {list(yolo_all)}")
@@ -407,6 +526,7 @@ def main():
     from runner import embed_gallery, enroll_crops, make_plan
 
     print(f"Wyniki: {out_dir}")
+    print(f"Silnik: {ENGINES[engine]}" + (f" · ustawienia z: {meta['like']}" if meta.get("like") else ""))
     pairs = ", ".join(f"{y} (noc: {night_yolo.get(y) or y})" for y in yolo_names)
     print(f"Kamery: {args.cameras} · YOLO: {pairs} · twarze: {face_models} · warunki: {args.conditions} · "
           f"przebiegi: {args.repeats} · limit {args.max_fps:g} kl./s na kamerę")
@@ -416,13 +536,8 @@ def main():
     for yolo_name in yolo_names:
         for fm in face_models:
             say(f"YOLO {yolo_name} + {fm}: ładowanie modeli ...")
-            lock = threading.Lock()   # wspólna blokada YOLO + DeepFace, jak w bootstrap.py
             night = night_yolo.get(yolo_name)
-            detector = YoloDetector(str(yolo_all[yolo_name]), lock=lock,
-                                    **cfg.detector_kwargs(yolo_all[night] if night else None))
-            detector.load()
-            embedder = FaceEmbedder(fm, cfg.DEEPFACE_BACKEND, lock=lock)
-            embedder.load()
+            detector, embedder = load_models(engine, yolo_all[yolo_name], yolo_all[night] if night else None, fm)
             for run in range(1, args.repeats + 1):
                 seed = cfg.BASE_SEED + run
                 plan = make_plan(sequences, run, seed, cfg.FRAME_STEP, args.household, None, scenario)
@@ -468,7 +583,8 @@ def main():
     meta["hardware"] = " · ".join([platform.platform(), platform.processor() or platform.machine(),
                                    f"{os.cpu_count()} wątków CPU", _gpu_name()])
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nRaport: {build_load_report(out_dir)}")
+    reports(out_dir, meta)
+    return out_dir
 
 
 if __name__ == "__main__":

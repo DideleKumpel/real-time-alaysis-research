@@ -7,8 +7,13 @@ mierzył dokładnie to, co działa w aplikacji.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
+
+# Ultralytics przy modelu ONNX na CPU samo doinstalowuje pakiet onnxruntime, który nadpisuje pliki onnxruntime-gpu.
+# Ustawiane tutaj, bo ten moduł jest importowany przed ultralytics.
+os.environ.setdefault("YOLO_AUTOINSTALL", "false")
 
 BENCH_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BENCH_DIR.parents[1]                 # real-time-alaysis-research/

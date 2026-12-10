@@ -737,6 +737,78 @@ show_charts(out_dir / "charts")
 
 
 # ==========================================================================================
+# NB04b — test obciążenia, część 2: ONNX na GPU (load_test.py --engine onnx-gpu)
+# ==========================================================================================
+def nb04b():
+    return [
+        md("""
+# 04b · Test obciążenia, część 2: YOLO i SFace w ONNX na GPU
+
+Ten sam test co w `NB04_Test_obciazenia.ipynb`, ale **obie sieci (YOLO i SFace) działają w ONNX Runtime w całości na karcie**
+(CUDA). Odpowiednik `load_test.py --engine onnx-gpu`.
+
+- Ustawienia (kamery, dzień/noc, przebiegi, modele) są brane z ukończonej części 1, której **nie trzeba powtarzać**.
+- Sesje ONNX nie mogą przejść na procesor: gdy któraś operacja nie działa na karcie, test kończy się błędem.
+- Na procesorze zostają odczyt klatek, detekcja ruchu, skalowanie obrazu i wycinanie twarzy (jak w części 1).
+- Na końcu powstaje porównanie PyTorch → ONNX.
+
+Zamknij pozostałe notatniki (ich kernele) i aplikację Guardian, bo zaniżą wyniki. Test trwa mniej więcej tyle, co część 1.
+"""),
+        code(SETUP),
+        code(SHOW_HELPERS),
+        md("## 1. Konfiguracja"),
+        code('''
+BASE_DIR = None      # folder części 1, np. cfg.RESULTS_DIR / "load_2026-12-01_0851"; None = najnowszy ukończony test PyTorch
+RESUME_DIR = None    # przerwany test ONNX, np. cfg.RESULTS_DIR / "load_2026-12-01_1200_onnx_gpu"
+
+import load_test as lt
+from load_report import build_engine_comparison
+%matplotlib inline
+
+if RESUME_DIR:
+    RESUME_DIR = Path(RESUME_DIR)
+    resume_meta = json.loads((RESUME_DIR / "meta.json").read_text(encoding="utf-8"))
+    assert resume_meta.get("engine") == "onnx-gpu", f"{RESUME_DIR} to nie jest test ONNX na GPU"
+    base_dir = cfg.RESULTS_DIR / resume_meta["like"]
+else:
+    base_dir = Path(BASE_DIR) if BASE_DIR else lt.latest_base_run()
+assert base_dir is not None, "Brak ukończonej części 1 — najpierw uruchom NB04"
+base_meta = json.loads((base_dir / "meta.json").read_text(encoding="utf-8"))
+print("Część 1 (PyTorch):", base_dir.name, "· ukończona:", base_meta.get("finished"))
+print("Kamery:", base_meta["cameras"], "· warunki:", base_meta["conditions"], "· przebiegi:", base_meta["repeats"])
+print("YOLO:", base_meta["yolo_models"], "· noc:", base_meta.get("night_yolo"), "· twarze:", base_meta["face_models"])
+'''),
+        md("## 2. Kontrola ONNX Runtime na GPU (pakiet bez zmian, dostępna CUDA)"),
+        code('''
+import onnx_gpu
+onnx_gpu.check_environment()
+print("ONNX Runtime na GPU: OK")
+'''),
+        md("""
+## 3. Test
+
+Każdy pomiar jest zapisywany od razu. Po przerwaniu zrestartuj kernel, wpisz folder testu w `RESUME_DIR` i uruchom
+wszystkie komórki. Za pierwszym razem modele YOLO są eksportowane do `cache/onnx_gpu/`.
+"""),
+        code('''
+out_dir = lt.main(["--resume", str(RESUME_DIR)] if RESUME_DIR else ["--engine", "onnx-gpu", "--like", str(base_dir)])
+'''),
+        md("## 4. Porównanie PyTorch → ONNX na GPU"),
+        code('''
+report = build_engine_comparison(base_dir, out_dir)
+print(report)
+show_md(report)
+show_charts(out_dir / "charts", "P*.png", width=1200)
+'''),
+        md("## 5. Pełny raport i wykresy części 2"),
+        code('''
+show_md(out_dir / "LOAD_RAPORT.md")
+show_charts(out_dir / "charts", "L*.png")
+'''),
+    ]
+
+
+# ==========================================================================================
 # NB05 — benchmark czasowy ONNX (onnx_benchmark.py)
 # ==========================================================================================
 def nb05():
@@ -745,7 +817,9 @@ def nb05():
 # 05 · Benchmark czasowy: modele bazowe vs ONNX
 
 Odpowiednik `onnx_benchmark.py`. YOLO: `.pt` GPU/CPU vs ONNX Runtime GPU/CPU (opcjonalnie FP16).
-DeepFace: Keras na CPU vs ONNX Runtime CPU/GPU (podmieniany jest tylko `forward` modelu).
+Modele twarzy: SFace (model aplikacji) — OpenCV DNN na CPU vs ten sam plik `.onnx` w ONNX Runtime CPU/GPU;
+modele Keras (Facenet512 itd., opcjonalnie) — Keras na CPU vs ONNX Runtime CPU/GPU. Podmieniany jest tylko `forward` modelu.
+Tabela „Cały pipeline” liczy się z modelami z `FACE_MODELS`, wersja „jak w aplikacji” = YOLO `.pt` GPU + SFace OpenCV CPU.
 
 Wymagania (jednorazowo): `pip install onnx onnxruntime-gpu` oraz `pip install tf2onnx --no-deps`.
 Eksporty trafiają do `cache/onnx/` — folder `models/` się nie zmienia.
@@ -756,7 +830,7 @@ Eksporty trafiają do `cache/onnx/` — folder `models/` się nie zmienia.
         code('''
 from types import SimpleNamespace
 YOLO = list(cfg.PRESELECTED_YOLO)
-FACE_MODELS = ["Facenet512", "Facenet"]      # tylko modele Keras (SFace jest już modelem OpenCV/ONNX)
+FACE_MODELS = ["SFace"]                       # model aplikacji; do porównania można dopisać "Facenet512", "Facenet"
 FRAMES = 200                                  # klatek do pomiaru YOLO (tyle samo wycinków twarzy)
 REPEATS = 3
 FP16 = False                                  # dodatkowo YOLO ONNX FP16 na GPU
@@ -814,11 +888,11 @@ crops = ob.face_crops(frames, det, FRAMES)
 faces_per_frame = float(np.mean([sum(1 for _ in det.detect(f)[1][: cfg.MAX_FACES_PER_FRAME]) for f in frames[:50]]))
 log(f"Wycinków twarzy do pomiaru: {len(crops)} · głów na klatkę: {faces_per_frame:.2f}")
 '''),
-        md("## 5. DeepFace: Keras vs ONNX"),
+        md("## 5. Modele twarzy: wersja bazowa (SFace: OpenCV, reszta: Keras) vs ONNX"),
         code('''
 for name in FACE_MODELS:
-    if name not in ob.FACE_KERAS:
-        log(f"DeepFace {name}: model nie jest w Keras (SFace = OpenCV/ONNX) — pomijam")
+    if name not in ob.FACE_SUPPORTED:
+        log(f"DeepFace {name}: brak wersji ONNX dla tego modelu — pomijam")
         continue
     log(f"DeepFace {name}")
     try:
@@ -970,6 +1044,7 @@ NOTEBOOKS = {
     "NB02_Benchmark_jakosci.ipynb": nb02,
     "NB03_Statystyki_komponentow.ipynb": nb03,
     "NB04_Test_obciazenia.ipynb": nb04,
+    "NB04b_Test_obciazenia_ONNX_GPU.ipynb": nb04b,
     "NB05_ONNX.ipynb": nb05,
     "NB06_Ilustracje.ipynb": nb06,
 }
@@ -979,7 +1054,14 @@ KERNEL = {"kernelspec": {"display_name": "Python 3", "language": "python", "name
 
 
 def main():
+    """Bez argumentów: wszystkie notatniki (UWAGA: kasuje zapisane w nich wyniki); z argumentami: tylko podane pliki."""
+    import sys
+    unknown = [n for n in sys.argv[1:] if n not in NOTEBOOKS]
+    if unknown:
+        sys.exit(f"Nieznane notatniki: {unknown}. Dostępne: {list(NOTEBOOKS)}")
     for name, build in NOTEBOOKS.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         nb = nbf.v4.new_notebook(cells=build(), metadata=KERNEL)
         nbf.validate(nb)
         nbf.write(nb, OUT_DIR / name)

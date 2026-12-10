@@ -13,20 +13,27 @@ logger = get_logger(__name__)
 
 
 def discover_yolo_models() -> list[YoloModelOption]:
-    """4 modele z benchmarku (Guardian.Desktop/models) i ich wersje po fine-tuningu nocnym (models/YOLO/*-night_*)."""
-    options = [
-        YoloModelOption(id=model_id, label=f"{model_id} — {description}", path=str(config.MODELS_DIR / file))
-        for model_id, (file, description) in config.YOLO_MODELS.items()
-        if (config.MODELS_DIR / file).exists()
-    ]
-    if config.TRAINED_YOLO_DIR.exists():
-        for weights in sorted(config.TRAINED_YOLO_DIR.glob("*-night_*/weights/best.pt")):
+    """Jeden model YOLO na całą dobę dla każdego z 4 modeli benchmarku.
+
+    Gdy istnieje wersja po fine-tuningu na mieszance dzień + noc (models/YOLO/<model>-night_*), jest oferowana zamiast
+    modelu bazowego (najnowsza, np. V2 przed V1). Bez niej oferowany jest model bazowy z Guardian.Desktop/models.
+    """
+    options = []
+    for model_id, (file, description) in config.YOLO_MODELS.items():
+        tuned = sorted(config.TRAINED_YOLO_DIR.glob(f"{model_id}-night_*/weights/best.pt")) if config.TRAINED_YOLO_DIR.exists() else []
+        if tuned:
+            weights = tuned[-1]
             run = weights.parent.parent.name
-            base = run.split("-night_")[0]
-            if base in config.YOLO_MODELS:
-                options.append(YoloModelOption(id=run, label=f"{base}-night — po fine-tuningu na noc ({run})",
-                                               path=str(weights), night_only=True))
+            options.append(YoloModelOption(id=run, label=f"{model_id} — po fine-tuningu dzień + noc ({run})",
+                                           path=str(weights)))
+        elif (config.MODELS_DIR / file).exists():
+            options.append(YoloModelOption(id=model_id, label=f"{model_id} — {description}", path=str(config.MODELS_DIR / file)))
     return options
+
+
+def base_model_id(model_id: str) -> str:
+    """'yolo26m-night_V1_...' -> 'yolo26m'; 'yolo26m' -> 'yolo26m'."""
+    return model_id.split("-night_")[0]
 
 
 def legacy_model_id(model_id: str) -> str:
@@ -38,7 +45,7 @@ def legacy_model_id(model_id: str) -> str:
 
 
 class SettingsService:
-    """Bieżące ustawienia AI (czułość, modele YOLO, augmentacja) zapisywane w data/app_settings.json."""
+    """Bieżące ustawienia AI (czułość, model YOLO, augmentacja) zapisywane w data/app_settings.json."""
 
     def __init__(self, repository: SettingsRepository, yolo_models: list[YoloModelOption] | None = None,
                  on_change: Callable[[AiSettings], None] | None = None):
@@ -54,16 +61,19 @@ class SettingsService:
         self.current = self._sanitize(repository.load(defaults), defaults)
 
     def _sanitize(self, settings: AiSettings, defaults: AiSettings) -> AiSettings:
-        settings = replace(settings, yolo_model=legacy_model_id(settings.yolo_model),
-                           night_yolo_model=legacy_model_id(settings.night_yolo_model))
-        option = self.find_yolo_model(settings.yolo_model)
-        if option is None or option.night_only:
-            logger.warning("Brak modelu YOLO %s — używam %s", settings.yolo_model, defaults.yolo_model)
-            settings = replace(settings, yolo_model=defaults.yolo_model)
-        if settings.night_yolo_model and self.find_yolo_model(settings.night_yolo_model) is None:
-            logger.warning("Brak nocnego modelu YOLO %s — w nocy używam modelu dziennego", settings.night_yolo_model)
-            settings = replace(settings, night_yolo_model="")
+        # Jeden model na całą dobę: dawny osobny model nocny jest ignorowany.
+        settings = replace(settings, yolo_model=legacy_model_id(settings.yolo_model), night_yolo_model="")
+        option = self.find_yolo_model(settings.yolo_model) or self._option_for_base(settings.yolo_model)
+        if option is None:
+            option = self._option_for_base(defaults.yolo_model) or (self.yolo_models[0] if self.yolo_models else None)
+            logger.warning("Brak modelu YOLO %s — używam %s", settings.yolo_model, option.id if option else defaults.yolo_model)
+        settings = replace(settings, yolo_model=option.id if option else defaults.yolo_model)
         return replace(settings, sensitivity=get_profile(settings.sensitivity).level)
+
+    def _option_for_base(self, model_id: str) -> YoloModelOption | None:
+        """Model oferowany dla danego modelu bazowego (np. 'yolo26m' -> 'yolo26m-night_V1_...')."""
+        base = base_model_id(model_id)
+        return next((option for option in self.yolo_models if base_model_id(option.id) == base), None)
 
     @property
     def profile(self) -> SensitivityProfile:
@@ -85,12 +95,8 @@ class SettingsService:
         return option.path if option else config.resolve_model_path()
 
     def night_yolo_model_path(self, settings: AiSettings | None = None) -> str | None:
-        """Ścieżka modelu nocnego albo None, gdy w nocy ma działać model dzienny."""
-        settings = settings or self.current
-        if not settings.night_yolo_model or settings.night_yolo_model == settings.yolo_model:
-            return None
-        option = self.find_yolo_model(settings.night_yolo_model)
-        return option.path if option else None
+        """Brak osobnego modelu nocnego: wybrany model działa w dzień i w nocy."""
+        return None
 
     def save(self, settings: AiSettings) -> None:
         self.repository.save(settings)

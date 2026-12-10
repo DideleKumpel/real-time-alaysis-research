@@ -1,0 +1,34 @@
+{
+  "started": "2026-11-30T10:25:07",
+  "cameras": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "repeats": 3,
+  "max_fps": 10.0,
+  "duration": null,
+  "household": 10,
+  "yolo_models": [
+    "desktop/yolo26m"
+  ],
+  "night_yolo": {
+    "desktop/yolo26m": "yolo26m-night"
+  },
+  "face_models": [
+    "SFace"
+  ],
+  "sensitivity": 3,
+  "scenario": "p1",
+  "device": "auto",
+  "seeds": [
+    2027,
+    2028,
+    2029
+  ]
+}

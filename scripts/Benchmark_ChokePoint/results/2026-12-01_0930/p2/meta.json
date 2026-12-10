@@ -1,0 +1,83 @@
+{
+  "scenario": "p2",
+  "scenario_label": "Portal 2 — wnętrze ze światłem z zewnątrz (zmienne oświetlenie)",
+  "started": "2026-12-01T09:30:29",
+  "dataset": "C:\\Users\\Dawid\\Desktop\\studia\\praca inzynierska\\real-time-alaysis-research\\datasets\\ChokePoint",
+  "sequences": [
+    "P2E_S1_C1.1",
+    "P2E_S1_C1.2",
+    "P2E_S1_C2.1",
+    "P2E_S1_C2.2",
+    "P2E_S1_C3.1",
+    "P2E_S1_C3.2",
+    "P2E_S2_C1.1",
+    "P2E_S2_C1.2",
+    "P2E_S2_C2.1",
+    "P2E_S2_C2.2",
+    "P2E_S2_C3.1",
+    "P2E_S2_C3.2",
+    "P2E_S3_C1.1",
+    "P2E_S3_C1.2",
+    "P2E_S3_C2.1",
+    "P2E_S3_C2.2",
+    "P2E_S3_C3.1",
+    "P2E_S3_C3.2",
+    "P2E_S4_C1.1",
+    "P2E_S4_C1.2",
+    "P2E_S4_C2.1",
+    "P2E_S4_C2.2",
+    "P2E_S4_C3.1",
+    "P2E_S4_C3.2"
+  ],
+  "yolo_models": [
+    "yolo26m",
+    "yolov8m",
+    "yolo26s",
+    "yolov8n",
+    "yolo26m-night",
+    "yolov8m-night",
+    "yolo26s-night",
+    "yolov8n-night"
+  ],
+  "face_models": [
+    "SFace"
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "repeats": 3,
+  "seeds": [
+    2027,
+    2028,
+    2029
+  ],
+  "frame_step": 3,
+  "household": 10,
+  "max_passes": null,
+  "augmentation": true,
+  "sensitivity": 3,
+  "yolo_confidence": 0.45,
+  "face_thresholds": {
+    "SFace": 0.34
+  },
+  "enroll_sessions": [
+    "S1"
+  ],
+  "probe_sessions": [
+    "S2",
+    "S3",
+    "S4"
+  ],
+  "night_params": {
+    "brightness": 0.2,
+    "gamma": 1.3,
+    "grayscale": true,
+    "photon_scale": 60.0,
+    "read_noise_sigma": 2.0,
+    "agc_target_mean": 0.3,
+    "agc_max_gain": 4.0,
+    "blur_kernel": 3,
+    "jpeg_quality": 45
+  }
+}

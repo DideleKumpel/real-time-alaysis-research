@@ -1,0 +1,32 @@
+{
+  "scenarios": [
+    "p1",
+    "p2"
+  ],
+  "args": {
+    "yolo": [
+      "yolo26m",
+      "yolov8m",
+      "yolo26s",
+      "yolov8n",
+      "yolo26m-night",
+      "yolov8m-night",
+      "yolo26s-night",
+      "yolov8n-night"
+    ],
+    "face_models": [
+      "SFace"
+    ],
+    "extra_face_models": false,
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "repeats": 3,
+    "frame_step": 3,
+    "household": 10,
+    "max_passes": null,
+    "no_augmentation": false,
+    "device": "auto"
+  }
+}
