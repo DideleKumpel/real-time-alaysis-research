@@ -9,8 +9,6 @@ from app.services.monitoring_service import MonitoringService, MonitoringState
 from app.services.settings_service import SettingsService
 from app.views.components import COLORS, PageView, build_back_footer, build_header, run_in_background, button, card
 
-NIGHT_SAME_AS_DAY = "— ten sam co w dzień —"
-
 
 def _section(parent, row: int, title: str, subtitle: str) -> ctk.CTkFrame:
     frame = card(parent, corner_radius=16)
@@ -26,7 +24,7 @@ def _section(parent, row: int, title: str, subtitle: str) -> ctk.CTkFrame:
 
 
 class SettingsView(PageView):
-    """Ustawienia: czułość 1-5, model YOLO (dzień i noc), augmentacja zdjęć i automatyczne wylogowanie."""
+    """Ustawienia: czułość 1-5, model YOLO (jeden na całą dobę), augmentacja zdjęć i automatyczne wylogowanie."""
 
     tick_interval_ms = 500
 
@@ -40,7 +38,6 @@ class SettingsView(PageView):
         self._applying = False
 
         self.yolo_choices = {option.label: option.id for option in settings_service.day_models}
-        self.night_choices = {NIGHT_SAME_AS_DAY: "", **{option.label: option.id for option in settings_service.yolo_models}}
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
@@ -63,14 +60,10 @@ class SettingsView(PageView):
         self.sensitivity_details.grid(row=4, column=0, padx=18, pady=(0, 14), sticky="w")
 
         yolo = _section(body, 1, "Model detekcji osób i głów (YOLO)",
-                        "4 modele wybrane w benchmarku ChokePoint (recall głowy: dzień P1 / P2, noc P1 / P2). Modele 'm' są dokładniejsze, 's'/'n' szybsze.")
-        self.yolo_menu = ctk.CTkOptionMenu(yolo, values=list(self.yolo_choices) or ["—"], width=520)
-        self.yolo_menu.grid(row=2, column=0, padx=18, pady=(4, 4), sticky="w")
-        ctk.CTkLabel(yolo, text="Model nocny — używany automatycznie, gdy obraz jest czarno-biały (kamera w trybie IR) "
-                                "albo bardzo ciemny. Np. YOLO po fine-tuningu na obrazach nocnych.",
-                     text_color=COLORS["subtle"], wraplength=1100, justify="left").grid(row=3, column=0, padx=18, pady=(6, 0), sticky="w")
-        self.night_yolo_menu = ctk.CTkOptionMenu(yolo, values=list(self.night_choices), width=520)
-        self.night_yolo_menu.grid(row=4, column=0, padx=18, pady=(4, 14), sticky="w")
+                        "4 modele wybrane w benchmarku ChokePoint, w wersji po fine-tuningu na zdjęciach dziennych i nocnych — "
+                        "jeden model działa w dzień i w nocy. Modele 'm' są dokładniejsze, 's'/'n' szybsze.")
+        self.yolo_menu = ctk.CTkOptionMenu(yolo, values=list(self.yolo_choices) or ["—"], width=620)
+        self.yolo_menu.grid(row=2, column=0, padx=18, pady=(4, 14), sticky="w")
 
         augmentation = _section(body, 2, "Augmentacja zdjęć twarzy",
                                 "Do każdego zdjęcia domownika dodawane są warianty symulujące słabszą kamerę: rozmycie, niska rozdzielczość, "
@@ -105,7 +98,6 @@ class SettingsView(PageView):
             sensitivity=int(self.sensitivity.get()),
             yolo_model=self.yolo_choices.get(self.yolo_menu.get(), self.settings_service.current.yolo_model),
             augmentation=bool(self.augmentation.get()),
-            night_yolo_model=self.night_choices.get(self.night_yolo_menu.get(), self.settings_service.current.night_yolo_model),
         )
 
     def refresh(self):
@@ -114,8 +106,6 @@ class SettingsView(PageView):
         option = self.settings_service.find_yolo_model(current.yolo_model)
         if option is not None:
             self.yolo_menu.set(option.label)
-        night = self.settings_service.find_yolo_model(current.night_yolo_model) if current.night_yolo_model else None
-        self.night_yolo_menu.set(night.label if night is not None else NIGHT_SAME_AS_DAY)
         if current.augmentation:
             self.augmentation.select()
         else:
@@ -123,7 +113,7 @@ class SettingsView(PageView):
 
         self.idle_minutes.set(f"{self.idle_logout.minutes} min")
         editable = self._is_admin()
-        for widget in (self.idle_minutes, self.sensitivity, self.yolo_menu, self.night_yolo_menu, self.augmentation, self.save_button):
+        for widget in (self.idle_minutes, self.sensitivity, self.yolo_menu, self.augmentation, self.save_button):
             widget.configure(state="normal" if editable else "disabled")
         if not editable:
             self.status_label.configure(text="Podgląd — ustawienia może zmieniać tylko administrator.", text_color=COLORS["subtle"])

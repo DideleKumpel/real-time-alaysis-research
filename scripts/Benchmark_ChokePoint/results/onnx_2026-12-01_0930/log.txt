@@ -1,0 +1,50 @@
+GPU (PyTorch): NVIDIA GeForce RTX 5070 Ti · ONNX Runtime providers: ['TensorrtExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider']
+YOLO yolo26m
+    PyTorch .pt cuda    10.1 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu    127.0 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda    10.5 ms/kl. · zgodność ramek  96.3%
+    ONNX        cpu    154.4 ms/kl. · zgodność ramek  96.3%
+YOLO yolov8m
+    PyTorch .pt cuda     9.8 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu    133.3 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda    10.7 ms/kl. · zgodność ramek  98.1%
+    ONNX        cpu    156.7 ms/kl. · zgodność ramek  98.1%
+YOLO yolo26s
+    PyTorch .pt cuda    11.9 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu     35.1 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda     6.8 ms/kl. · zgodność ramek  98.4%
+    ONNX        cpu     31.5 ms/kl. · zgodność ramek  98.4%
+YOLO yolov8n
+    PyTorch .pt cuda     6.0 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu     14.9 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda     5.8 ms/kl. · zgodność ramek  96.1%
+    ONNX        cpu     15.3 ms/kl. · zgodność ramek  96.1%
+YOLO yolo26m-night
+    PyTorch .pt cuda    13.1 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu    124.1 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda    10.5 ms/kl. · zgodność ramek  97.0%
+    ONNX        cpu    141.4 ms/kl. · zgodność ramek  97.0%
+YOLO yolov8m-night
+    PyTorch .pt cuda    11.2 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu    118.4 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda    10.1 ms/kl. · zgodność ramek  98.6%
+    ONNX        cpu    153.8 ms/kl. · zgodność ramek  98.6%
+YOLO yolo26s-night
+    PyTorch .pt cuda    11.7 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu     32.9 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda     6.8 ms/kl. · zgodność ramek  98.9%
+    ONNX        cpu     32.0 ms/kl. · zgodność ramek  98.9%
+YOLO yolov8n-night
+    PyTorch .pt cuda     8.6 ms/kl. · zgodność ramek 100.0%
+    PyTorch .pt cpu     15.0 ms/kl. · zgodność ramek 100.0%
+    ONNX        cuda     5.5 ms/kl. · zgodność ramek  96.4%
+    ONNX        cpu     15.6 ms/kl. · zgodność ramek  96.4%
+Wycinków twarzy do pomiaru: 197 · głów na klatkę: 1.08
+DeepFace Facenet512
+    Keras (app)    cpu     80.9 ms/twarz (sam model 80.6 ms)
+    ONNX          cuda     5.6 ms/twarz (sam model 5.4 ms) · podobieństwo do Keras 1.00000
+    ONNX          cpu      4.9 ms/twarz (sam model 4.6 ms) · podobieństwo do Keras 1.00000
+DeepFace Facenet
+    Keras (app)    cpu     81.5 ms/twarz (sam model 81.3 ms)
+    ONNX          cuda     6.5 ms/twarz (sam model 6.3 ms) · podobieństwo do Keras 1.00000
+    ONNX          cpu      5.0 ms/twarz (sam model 4.6 ms) · podobieństwo do Keras 1.00000

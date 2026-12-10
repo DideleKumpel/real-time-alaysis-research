@@ -1,16 +1,18 @@
 """Benchmark czasowy: modele w wersji bazowej vs wyeksportowane do ONNX.
 
 YOLO (ultralytics):     .pt na GPU / .pt na CPU / .onnx na GPU (CUDA) / .onnx na CPU [/ .onnx FP16 na GPU]
-DeepFace (TensorFlow):  Keras na CPU (tak liczy aplikacja na Windows) / .onnx na CPU / .onnx na GPU (CUDA)
+SFace (model aplikacji): OpenCV DNN na CPU (tak liczy aplikacja) / ten sam plik .onnx w ONNX Runtime na CPU i GPU (CUDA)
+DeepFace (TensorFlow):  Keras na CPU / .onnx na CPU / .onnx na GPU (CUDA)
 
-Dla DeepFace podmieniamy tylko `forward` modelu na sesję ONNX Runtime, a całe przygotowanie obrazu
+Dla modeli twarzy podmieniamy tylko `forward` modelu na sesję ONNX Runtime, a całe przygotowanie obrazu
 robi nadal DeepFace.represent. Porównanie jest więc uczciwe: ten sam wycinek, to samo przetwarzanie,
 inny silnik obliczeń. Mierzymy też zgodność wyników (IoU ramek YOLO, podobieństwo kosinusowe embeddingów).
+SFace jest już plikiem .onnx (DeepFace liczy go przez OpenCV), więc nie ma eksportu — zmienia się tylko silnik.
 
     pip install onnx onnxruntime-gpu               # (nie instaluj jednocześnie onnxruntime i onnxruntime-gpu)
     pip install tf2onnx --no-deps                  # --no-deps: nie cofa wersji protobuf, której używa TensorFlow
-    python onnx_benchmark.py                       # 8 YOLO: 4 bazowe + 4 nocne (SFace nie jest modelem Keras — dodaj --face-models)
-    python onnx_benchmark.py --face-models Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
+    python onnx_benchmark.py                       # 8 YOLO: 4 bazowe + 4 nocne, SFace (model aplikacji)
+    python onnx_benchmark.py --face-models SFace Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
     python onnx_benchmark.py --frames 300 --repeats 3
 
 Wyniki: results/onnx_<data>/ONNX_RAPORT.md + tables/*.csv + charts/*.png
@@ -40,7 +42,10 @@ from progress import stamp, track  # noqa: E402
 from chokepoint import discover, read_image  # noqa: E402
 
 CACHE = cfg.BENCH_DIR / "cache" / "onnx"
-FACE_KERAS = ("Facenet512", "Facenet", "ArcFace", "VGG-Face", "GhostFaceNet")   # SFace to już model OpenCV/ONNX
+FACE_KERAS = ("Facenet512", "Facenet", "ArcFace", "VGG-Face", "GhostFaceNet")
+FACE_OPENCV = ("SFace",)                       # już plik .onnx, DeepFace liczy go przez OpenCV DNN
+FACE_SUPPORTED = FACE_OPENCV + FACE_KERAS
+BASE_FACE_ENGINE = {"SFace": "OpenCV DNN"}      # pozostałe: TensorFlow/Keras
 
 
 # --------------------------------------------------------------------------------------------
@@ -252,6 +257,27 @@ class OnnxForward:
         self.client.forward = self.original
 
 
+def sface_onnx_path() -> Path:
+    """Plik .onnx SFace, którego używa DeepFace (pobierany przy pierwszym użyciu)."""
+    from deepface.commons import weight_utils
+    from deepface.models.facial_recognition.SFace import WEIGHTS_URL
+
+    return Path(weight_utils.download_weights_if_necessary(file_name=Path(WEIGHTS_URL).name, source_url=WEIGHTS_URL))
+
+
+class SFaceOnnxForward(OnnxForward):
+    """SFace w ONNX Runtime: przygotowanie wejścia jak FaceRecognizerSF.feature w OpenCV (tak samo jak onnx_gpu.py)."""
+
+    def __call__(self, img):
+        x = np.asarray(img, dtype=np.float32)
+        if x.ndim == 3:
+            x = x[None]
+        blob = (x * 255).astype(np.uint8)[..., ::-1].transpose(0, 3, 1, 2).astype(np.float32)
+        out = np.concatenate([self.sess.run(None, {self.input: np.ascontiguousarray(blob[i:i + 1])})[0]
+                              for i in range(len(blob))])
+        return out[0].tolist() if out.shape[0] == 1 else out.tolist()
+
+
 def _cos(a, b):
     a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
     return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
@@ -283,17 +309,19 @@ def bench_face(name, crops, args, gpu_ok, log):
         finally:
             client.forward = orig
         fwd = np.array(fwd_times[-len(crops):]) if fwd_times else np.array([np.nan])
-        rows.append({"component": "DeepFace", "model": name, "engine": "TensorFlow/Keras", "device": "cpu",
-                     "repeat": rep, **stats(times), "inference_ms": float(np.nanmean(fwd)),
+        rows.append({"component": "DeepFace", "model": name, "engine": BASE_FACE_ENGINE.get(name, "TensorFlow/Keras"),
+                     "device": "cpu", "repeat": rep, **stats(times), "inference_ms": float(np.nanmean(fwd)),
                      "preprocess_ms": float(times.mean() - np.nanmean(fwd)), "agreement": 1.0})
-    log(f"    {'Keras (app)':<14} cpu  {rows[-1]['ms_mean']:7.1f} ms/twarz (sam model {rows[-1]['inference_ms']:.1f} ms)")
+    log(f"    {BASE_FACE_ENGINE.get(name, 'Keras'):<14} cpu  {rows[-1]['ms_mean']:7.1f} ms/twarz "
+        f"(sam model {rows[-1]['inference_ms']:.1f} ms)")
     base_vecs = base
 
-    if name not in FACE_KERAS:
-        log("    (brak eksportu — model nie jest modelem Keras)")
+    if name not in FACE_SUPPORTED:
+        log("    (brak wersji ONNX — nieznany model)")
         return rows
+    forward_cls = SFaceOnnxForward if name in FACE_OPENCV else OnnxForward
     try:
-        onnx_path, exp_s = face_export(name)
+        onnx_path, exp_s = (sface_onnx_path(), None) if name in FACE_OPENCV else face_export(name)
     except Exception as exc:  # noqa: BLE001
         log(f"    eksport ONNX nieudany: {exc}")
         rows.append({"component": "DeepFace", "model": name, "engine": "ONNX", "device": "-", "error": str(exc)})
@@ -304,7 +332,7 @@ def bench_face(name, crops, args, gpu_ok, log):
             log("    ONNX cuda: brak CUDAExecutionProvider (zainstaluj onnxruntime-gpu)")
             continue
         try:
-            with OnnxForward(client, onnx_path, provider) as fw:
+            with forward_cls(client, onnx_path, provider) as fw:
                 if device == "cuda" and fw.active_provider != provider:
                     log(f"    ONNX cuda: sesja spadła do {fw.active_provider} — GPU nieobsługiwane przez tę wersję onnxruntime")
                     continue
@@ -328,7 +356,7 @@ def bench_face(name, crops, args, gpu_ok, log):
                                  "min_cosine": float(np.min(cos)) if cos else float("nan"),
                                  "file_mb": onnx_path.stat().st_size / 2**20, "export_s": exp_s})
             log(f"    ONNX          {device:<4} {rows[-1]['ms_mean']:7.1f} ms/twarz (sam model {rows[-1]['inference_ms']:.1f} ms) "
-                f"· podobieństwo do Keras {rows[-1]['agreement']:.5f}")
+                f"· podobieństwo do wersji bazowej {rows[-1]['agreement']:.5f}")
         except Exception as exc:  # noqa: BLE001
             log(f"    ONNX {device}: BŁĄD {exc}")
             client.forward = orig
@@ -349,10 +377,10 @@ def build_onnx_report(out_dir: Path, faces_per_frame: float) -> Path:
     agg = df.groupby(keys)[num].agg(["mean", "std"])
     agg.columns = [f"{a}_{b}" for a, b in agg.columns]
     agg = agg.reset_index()
-    base_engine = {"YOLO": ("PyTorch .pt", "cuda"), "DeepFace": ("TensorFlow/Keras", "cpu")}
     speedups = []
     for _, r in agg.iterrows():
-        be, bd = base_engine[r.component]
+        be, bd = (("PyTorch .pt", "cuda") if r.component == "YOLO"
+                  else (BASE_FACE_ENGINE.get(r.model, "TensorFlow/Keras"), "cpu"))
         b = agg[(agg.component == r.component) & (agg.model == r.model) & (agg.engine == be) & (agg.device == bd)]
         if b.empty and r.component == "YOLO":
             b = agg[(agg.component == "YOLO") & (agg.model == r.model) & (agg.engine == be)]
@@ -407,7 +435,8 @@ def build_onnx_report(out_dir: Path, faces_per_frame: float) -> Path:
                      f"×{r.speedup_vs_base:.2f} | {agree} |")
     if not combos.empty:
         best = combos.sort_values("pipeline_ms").groupby(["yolo", "face"]).head(1)
-        app = combos[combos.yolo_engine.str.startswith("PyTorch .pt cuda") & combos.face_engine.str.startswith("TensorFlow")]
+        app_face = combos.apply(lambda c: c.face_engine == f"{BASE_FACE_ENGINE.get(c.face, 'TensorFlow/Keras')} cpu", axis=1)
+        app = combos[combos.yolo_engine.str.startswith("PyTorch .pt cuda") & app_face]
         lines += ["", f"## Cały pipeline (szacunek: YOLO + {faces_per_frame:.1f} twarzy/kl. × embedding)", "",
                   "| YOLO | Model twarzy | wersja jak w aplikacji: FPS (kamer przy 10 kl./s) | najszybsza wersja | FPS (kamer) |",
                   "|---|---|---|---|---|"]
@@ -418,7 +447,9 @@ def build_onnx_report(out_dir: Path, faces_per_frame: float) -> Path:
     lines += ["", "![YOLO](charts/O_yolo_ms.png)", "![DeepFace](charts/O_deepface_ms.png)", "",
               "- **Zgodność YOLO**: odsetek ramek z wersji bazowej, które mają odpowiednik w danej wersji (ta sama klasa, IoU ≥ 0,5). "
               "ONNX ma stały rozmiar wejścia (kwadrat), a .pt skaluje prostokątnie, więc drobne różnice ramek są normalne.",
-              "- **Zgodność DeepFace**: średnie podobieństwo kosinusowe embeddingu ONNX do embeddingu z Keras (1,0 = identyczne).",
+              "- **Zgodność modeli twarzy**: średnie podobieństwo kosinusowe embeddingu ONNX do embeddingu z wersji bazowej "
+              "(SFace: OpenCV DNN, pozostałe: Keras; 1,0 = identyczne).",
+              "- **Wersja jak w aplikacji**: YOLO `.pt` na GPU + SFace przez OpenCV na CPU.",
               "- **sam model** = czas samego `forward`; reszta to przygotowanie obrazu w DeepFace / ultralytics."]
     path = out_dir / "ONNX_RAPORT.md"
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -430,7 +461,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR)
     ap.add_argument("--yolo", nargs="+", default=list(cfg.PRESELECTED_YOLO))
-    ap.add_argument("--face-models", nargs="+", default=[m for m in cfg.APP_FACE_MODELS if m in FACE_KERAS])
+    ap.add_argument("--face-models", nargs="+", default=[m for m in cfg.APP_FACE_MODELS if m in FACE_SUPPORTED])
     ap.add_argument("--frames", type=int, default=200, help="klatek do pomiaru YOLO (twarzy: tyle samo wycinków)")
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--fp16", action="store_true", help="dodatkowo YOLO ONNX FP16 na GPU")

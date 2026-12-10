@@ -85,6 +85,7 @@ Mierzy każdy model na 30 klatkach i wypisuje tabelę czasów dla scenariuszy p1
 | `python run_benchmark.py --report-only results\<folder>` | ponowne przeliczenie raportów i wykresów |
 | `python load_test.py` | obciążenie: 1/2/4/8 kamer, model domyślny aplikacji, a dla klatek nocnych jego wersja `-night` |
 | `python load_test.py --night-yolo yolov8m-night` | inny model nocny (`brak` = w nocy ten sam model co w dzień) |
+| `python load_test.py --engine onnx-gpu` | obciążenie, część 2: to samo, ale YOLO i SFace w ONNX Runtime w całości na GPU, z porównaniem do części 1 |
 | `python load_test.py --yolo yolov8n --face-models Facenet` | obciążenie dla innej kombinacji |
 | `python visualize.py --scenario p2` | screenshoty do prezentacji |
 | `python onnx_benchmark.py` | czas: wersje bazowe vs ONNX (ok. 10–20 min) |
@@ -129,12 +130,13 @@ więc notatnik i CLI liczą dokładnie to samo. Otwórz notatnik z folderu `scri
 | `NB02_Benchmark_jakosci.ipynb` | `run_benchmark.py` | `run_part("p1", 1, yolo="yolov8n")` = jeden scenariusz × przebieg × YOLO; raport z niepełnych danych |
 | `NB03_Statystyki_komponentow.ipynb` | `component_benchmark.py` | kalibracja → poziom 1 (twarze) → poziomy 2–3 (YOLO, wycięcie) → raport |
 | `NB04_Test_obciazenia.ipynb` | `load_test.py` | cache nocy → `run_load(...)` dla wybranych warunków / przebiegów / liczby kamer → raport |
+| `NB04b_Test_obciazenia_ONNX_GPU.ipynb` | `load_test.py --engine onnx-gpu` | kontrola ONNX → test z ustawieniami części 1 → porównanie PyTorch / ONNX |
 | `NB05_ONNX.ipynb` | `onnx_benchmark.py` | YOLO model po modelu → DeepFace → raport |
 | `NB06_Ilustracje.ipynb` | `visualize.py` | galeria → wybór klatek → panele pokazane w notatniku |
 
 Każda część zapisuje wyniki od razu (pliki `.done` jak w CLI), więc po przerwaniu wystarczy uruchomić komórkę ponownie;
 po restarcie kernela ustaw `RESUME_DIR` / `OUT_DIR` w komórce konfiguracji. Notatniki są generowane przez
-`notebooks_src/build_notebooks.py` — zmiany wprowadzaj tam i uruchom `python notebooks_src\build_notebooks.py`.
+`notebooks_src/build_notebooks.py` — zmiany wprowadzaj tam i uruchom `python notebooks_src\build_notebooks.py <notatnik.ipynb>`. Bez nazwy pliku generowane są wszystkie notatniki, co **kasuje zapisane w nich wyniki**.
 
 Modele po fine-tuningu nocnym są już w domyślnej liście `YOLO` (NB01–NB03, NB05) i w `NIGHT_YOLO` (NB04, NB06).
 
@@ -200,6 +202,23 @@ Siłę „nocy” zmieniasz w `NightParams`; zmiana `brightness` i `agc_max_gain
   - F1 alarmów i czas do rozpoznania domownika, liczone z klatek, które serwer zdążył przeanalizować.
 - **Raport:** `results\load_<data>\LOAD_RAPORT.md`. Pokazuje, przy ilu kamerach serwer utrzymuje pełne tempo.
 
+### Część 2: ONNX na GPU (`--engine onnx-gpu`, `onnx_gpu.py`)
+
+Ten sam test, ale YOLO i SFace działają w ONNX Runtime na karcie (CUDA). W części 1, tak jak w aplikacji, YOLO działa
+w PyTorch na karcie, a SFace przez OpenCV na procesorze.
+
+- **Ustawienia** pochodzą z ukończonej części 1 (`--like results\load_<data>`, domyślnie najnowszej), więc oba testy
+  różnią się tylko silnikiem. Wynikiem jest folder `results\load_<data>_onnx_gpu` z raportem `LOAD_RAPORT.md`
+  i porównaniem `POROWNANIE_PYTORCH_ONNX.md`. Folder części 1 się nie zmienia.
+- **W całości na GPU:** sesje mają wyłączone przejście na procesor, więc gdy jakaś operacja sieci nie działa na karcie, test kończy się błędem.
+  Odczyt klatek, detekcja ruchu, skalowanie obrazu i wycinanie twarzy pozostają na procesorze w obu częściach.
+- **Opset 20:** przy domyślnym opsecie 22 operacje `MaxPool` z YOLO działały na procesorze, mimo że Ultralytics wypisywało
+  `CUDAExecutionProvider`. `onnx_benchmark.py` (NB05) nadal używa domyślnego eksportu, więc jego wariant „ONNX GPU” nie jest w całości na karcie.
+- **Uczciwe porównanie YOLO:** eksport ma ten sam rozmiar wejścia co PyTorch dla klatek 800×600 (608×800 lub 480×640).
+  Dla kamery o innych proporcjach obrazu potrzebny jest inny eksport.
+- **Kontrola pakietu:** przed testem sprawdzane są sumy kontrolne plików `onnxruntime-gpu`. Ultralytics potrafiło samo doinstalować
+  `onnxruntime` i nadpisać te pliki; `bench_config.py` wyłącza to przez `YOLO_AUTOINSTALL=false`.
+
 ## 5b. Ilustracje (`visualize.py`)
 
 Wyniki trafiają do `results\screenshots\<scenariusz>_<yolo>_<model>\`. Dla każdego przykładu (domownik i obcy, dzień i noc) powstają:
@@ -217,7 +236,8 @@ Eksportuje modele do ONNX (do `cache\onnx\`, folder `models\` się nie zmienia) 
 | Komponent | Wersja bazowa (jak w aplikacji) | Wersje ONNX |
 |---|---|---|
 | YOLO (4 bazowe + 4 nocne) | PyTorch `.pt` na GPU, oraz `.pt` na CPU | ONNX Runtime na GPU (CUDA) i CPU; `--fp16` dodaje ONNX FP16 na GPU |
-| DeepFace (modele z aplikacji) | TensorFlow/Keras na CPU (TensorFlow na Windows nie używa GPU) | ONNX Runtime na CPU i GPU |
+| SFace (model aplikacji) | OpenCV DNN na CPU (ten sam plik `.onnx`, bez eksportu) | ONNX Runtime na CPU i GPU |
+| DeepFace Keras (`--face-models Facenet512 ...`) | TensorFlow/Keras na CPU (TensorFlow na Windows nie używa GPU) | ONNX Runtime na CPU i GPU |
 
 Instalacja (jednorazowo):
 ```powershell
@@ -228,12 +248,12 @@ Nie instaluj jednocześnie `onnxruntime` i `onnxruntime-gpu`. Bez `onnxruntime-g
 
 Komendy:
 ```powershell
-python onnx_benchmark.py                                   # 8 YOLO, 200 klatek × 3 powtórzenia (SFace to model OpenCV — bez wersji Keras)
-python onnx_benchmark.py --face-models Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
+python onnx_benchmark.py                                   # 8 YOLO + SFace, 200 klatek × 3 powtórzenia
+python onnx_benchmark.py --face-models SFace Facenet512 Facenet ArcFace VGG-Face GhostFaceNet --fp16
 python onnx_benchmark.py --report-only results\onnx_<data>
 ```
 
-Dla DeepFace podmieniany jest tylko `forward` modelu; przygotowanie obrazu robi dalej DeepFace, więc porównanie dotyczy wyłącznie silnika obliczeń.
+Dla modeli twarzy podmieniany jest tylko `forward` modelu; przygotowanie obrazu robi dalej DeepFace, więc porównanie dotyczy wyłącznie silnika obliczeń.
 Raport `results\onnx_<data>\ONNX_RAPORT.md` zawiera:
 - czas na klatkę / twarz (średnia ± odch., p95) i czas samego modelu,
 - przyspieszenie względem wersji bazowej (×),
@@ -304,6 +324,7 @@ Wykresy w `charts\`:
 | `check_dataset.py` | kontrola danych (per scenariusz) |
 | `estimate.py` | szacowanie czasu na tym komputerze |
 | `load_test.py`, `load_report.py` | test obciążenia i jego raport |
+| `onnx_gpu.py` | YOLO i SFace w ONNX Runtime na GPU (część 2 testu obciążenia) |
 | `visualize.py` | ilustracje do prezentacji |
 | `run_all.py` | wszystko po kolei |
 | `onnx_benchmark.py` | benchmark czasowy ONNX |

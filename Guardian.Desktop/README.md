@@ -117,16 +117,16 @@ Guardian.Desktop/
   Próg dobrano na zapisanych odległościach (próg z DeepFace, 0,593, przyjmował 95% obcych).
   Baza (v5) trzyma tylko embeddingi SFace; migracja z v4 usuwa wektory innych modeli (kopia: `guardian.db.v4.bak`),
   a brakujące embeddingi monitoring liczy przy starcie ze zdjęć w `data/faces`. Bazy starsze niż v4 nie są obsługiwane.
-- **Model YOLO** — jeden z 4 modeli z preselekcji benchmarku ChokePoint (`YOLO_MODELS` w `app/config/settings.py`,
-  pliki w `models/`): **yolo26m** (domyślny — najwyższy recall głowy w nocy, 18% / 27%, i najlepszy łącznie w dzień,
-  96% P1 / 82% P2), **yolov8m** (najdokładniejszy w dzień), **yolo26s** (kompromis), **yolov8n** (najszybszy, dla CPU).
-  Pozostałe modele z części badawczej (yolo11, yolov10) były zdominowane i nie są w aplikacji.
-  Klasy osoby/głowy są odczytywane z nazw w modelu. Stare identyfikatory (`best.pt`, nazwy folderów z `models/YOLO`)
-  są przy wczytaniu ustawień zamieniane na nowe.
-- **Model YOLO (noc)** — opcjonalny drugi model, używany automatycznie dla klatek nocnych: obraz bez koloru
-  (kamera w trybie IR) albo bardzo ciemny (`NIGHT_MAX_COLOR`, `NIGHT_MAX_BRIGHTNESS` w `app/config/settings.py`).
-  Domyślnie „ten sam co w dzień”. Do wyboru są też modele po fine-tuningu nocnym
-  (`../models/YOLO/<model>-night_*/weights/best.pt`, notatniki `scripts/YOLO/YOLO_Night_FineTuning*.ipynb`).
+- **Model YOLO** — jeden model na całą dobę (dzień i noc), wybierany z 4 modeli z preselekcji benchmarku ChokePoint
+  (`YOLO_MODELS` w `app/config/settings.py`): **yolo26m** (domyślny), **yolov8m**, **yolo26s** (kompromis),
+  **yolov8n** (najszybszy, dla CPU). Jeśli model ma wersję po fine-tuningu na mieszance zdjęć dziennych i nocnych
+  (`../models/YOLO/<model>-night_*/weights/best.pt`, notatniki `scripts/YOLO/YOLO_Night_FineTuning*.ipynb`),
+  aplikacja oferuje ją zamiast modelu bazowego (najnowszą, np. V2 przed V1); bez niej — model bazowy z `models/`.
+  Osobnego modelu nocnego i przełączania dzień/noc nie ma (od 8.12.2026); funkcja `is_night_frame`
+  w `ai/yolo_detector.py` została, ale aplikacja jej nie używa. Pozostałe modele z części badawczej
+  (yolo11, yolov10) nie są w aplikacji. Klasy osoby/głowy są odczytywane z nazw w modelu. Stare identyfikatory
+  (`best.pt`, nazwy folderów z `models/YOLO`, np. `yolo26m_V1_…`) są przy wczytaniu ustawień zamieniane na model
+  oferowany dla danej rodziny (np. `yolo26m-night_V1_…`); dawne pole `night_yolo_model` jest ignorowane.
 - **Augmentacja** — przy rejestracji twarzy zapisywane są warianty: rozmycie, niska rozdzielczość,
   kompresja JPEG, przyciemnienie, szum (`ai/augmentation.py`). Przełącznik decyduje, czy biorą udział w porównaniu.
 

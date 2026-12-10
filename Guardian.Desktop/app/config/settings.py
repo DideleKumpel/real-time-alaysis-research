@@ -54,8 +54,9 @@ YOLO_MODELS = {
     "yolov8n": ("yolov8n.pt", "najszybszy (CPU ok. 53 kl./s) — dla stacji bez karty graficznej"),
 }
 DEFAULT_YOLO_MODEL = "yolo26m"
-# Model dla klatek nocnych (IR / bardzo ciemno). "" = ten sam co w dzień. Do wyboru są też modele po fine-tuningu
-# nocnym (models/YOLO/<model>-night_*/weights/best.pt, scripts/YOLO/YOLO_Night_FineTuning*.ipynb).
+# Jeden model na całą dobę: jeśli istnieje wersja po fine-tuningu na mieszance dzień + noc
+# (models/YOLO/<model>-night_*/weights/best.pt, scripts/YOLO/YOLO_Night_FineTuning*.ipynb), aplikacja oferuje ją
+# zamiast modelu bazowego. Osobnego modelu nocnego i przełączania dzień/noc nie ma.
 DEFAULT_NIGHT_YOLO_MODEL = ""
 DEFAULT_AUGMENTATION = True
 
