@@ -1,0 +1,6 @@
+path: C:/Users/Dawid/Desktop/studia/praca inzynierska/real-time-alaysis-research/datasets/Person&Head_DataSet_V2
+train: images/val
+val: images/val
+names:
+  0: Person
+  1: Human head
