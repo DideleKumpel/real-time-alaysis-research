@@ -1,0 +1,6 @@
+names:
+  0: Person
+  1: Human head
+path: c:\Users\Dawid\Desktop\studia\praca inzynierska\real-time-alaysis-research\datasets\Person&Head_DataSet_V2_train12k
+train: .\images\train\
+val: .\images\val\

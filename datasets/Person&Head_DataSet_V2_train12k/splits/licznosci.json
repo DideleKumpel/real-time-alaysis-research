@@ -1,0 +1,25 @@
+{
+  "train": {
+    "pasujace_w_OI": 43196,
+    "odrzucone_IsGroupOf_-1": 53,
+    "ramki_Man_jako_Person": 15766,
+    "ramki_Woman_jako_Person": 9406,
+    "ramki_Boy_jako_Person": 1538,
+    "ramki_Girl_jako_Person": 3324,
+    "pobrano": 12000,
+    "uzyte": 12000,
+    "ramki_Person": 35361,
+    "ramki_Human head": 42593
+  },
+  "val": {
+    "pasujace_w_OI": 3069,
+    "ramki_Man_jako_Person": 1758,
+    "ramki_Woman_jako_Person": 1302,
+    "ramki_Boy_jako_Person": 307,
+    "ramki_Girl_jako_Person": 1117,
+    "pobrano": 3069,
+    "uzyte": 3069,
+    "ramki_Person": 6471,
+    "ramki_Human head": 5013
+  }
+}
