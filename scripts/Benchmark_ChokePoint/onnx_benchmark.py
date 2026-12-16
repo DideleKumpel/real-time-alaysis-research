@@ -26,6 +26,7 @@ import os
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 import argparse  # noqa: E402
+import hashlib  # noqa: E402
 import json  # noqa: E402
 import platform  # noqa: E402
 import shutil  # noqa: E402
@@ -88,7 +89,8 @@ def ort_providers():
 def yolo_export(name: str, pt_path: Path, half: bool = False) -> tuple[Path, float]:
     from ultralytics import YOLO
 
-    work = CACHE / "yolo" / name
+    digest = hashlib.md5(pt_path.read_bytes()).hexdigest()[:10]   # po podmianie wag (np. V1 → V2) nowy eksport
+    work = CACHE / "yolo" / f"{name}_{digest}"
     work.mkdir(parents=True, exist_ok=True)
     pt_copy = work / "best.pt"
     if not pt_copy.exists():

@@ -410,9 +410,9 @@ def main(argv: list[str] | None = None) -> Path | None:
     ap.add_argument("--cameras", nargs="+", type=int, default=[1, 2, 4, 8])
     ap.add_argument("--scenario", choices=list(cfg.SCENARIOS), default=cfg.DEFAULT_SCENARIO,
                     help="z którego scenariusza brać nagrania kamer (domyślnie p1)")
-    ap.add_argument("--yolo", nargs="+", default=None, help=f"modele YOLO (domyślnie model aplikacji: {cfg.DEFAULT_YOLO})")
+    ap.add_argument("--yolo", nargs="+", default=None, help=f"modele YOLO (domyślnie model aplikacji: {cfg.APP_YOLO})")
     ap.add_argument("--night-yolo", default="auto",
-                    help="model dla klatek nocnych, przełączany jak w aplikacji: auto = wersja -night modelu dziennego, "
+                    help="osobny model dla klatek nocnych: auto = wersja -night modelu bazowego (model -night działa całą dobę), "
                          "brak = w nocy ten sam model, albo nazwa, np. yolov8m-night")
     ap.add_argument("--face-models", nargs="+", default=None, help=f"modele twarzy (domyślnie {cfg.DEFAULT_FACE_MODEL})")
     ap.add_argument("--all-models", action="store_true", help="wszystkie YOLO × modele twarzy z aplikacji")
@@ -484,7 +484,7 @@ def main(argv: list[str] | None = None) -> Path | None:
             yolo_names = list(yolo_all)
             face_models = list(cfg.APP_FACE_MODELS)
         else:
-            yolo_names = args.yolo or [cfg.DEFAULT_YOLO if cfg.DEFAULT_YOLO in yolo_all else next(iter(yolo_all))]
+            yolo_names = args.yolo or [cfg.APP_YOLO if cfg.APP_YOLO in yolo_all else next(iter(yolo_all))]
             face_models = args.face_models or [cfg.DEFAULT_FACE_MODEL]
         if args.extra_face_models and base_meta is None:
             face_models += [m for m in cfg.EXTRA_FACE_MODELS if m not in face_models]

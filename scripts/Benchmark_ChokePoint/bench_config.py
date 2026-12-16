@@ -156,6 +156,10 @@ USE_AUGMENTATION = app_settings.DEFAULT_AUGMENTATION
 MOTION_DIFF_THRESHOLD = app_settings.MOTION_DIFF_THRESHOLD
 AI_HOLD_SECONDS = app_settings.AI_HOLD_SECONDS
 DEFAULT_YOLO = "desktop/" + Path(app_settings.YOLO_MODELS[app_settings.DEFAULT_YOLO_MODEL][0]).stem   # model domyślny aplikacji
+# Model, którego aplikacja naprawdę używa przez całą dobę (Guardian.Desktop: discover_yolo_models): najnowsza wersja
+# po fine-tuningu dzień + noc, a bez niej model bazowy. DEFAULT_YOLO zostaje do kalibracji ramki wzorcowej (NB03),
+# żeby wyniki kolejnych wersji modeli były porównywalne.
+APP_YOLO = night_counterpart(DEFAULT_YOLO) if night_counterpart(DEFAULT_YOLO) in available_yolo_models() else DEFAULT_YOLO
 DEFAULT_FACE_MODEL = app_settings.FACE_MODEL
 GRACE_SECONDS = app_settings.EVENT_GRACE_SECONDS
 MAX_EVENT_SECONDS = app_settings.MAX_EVENT_SECONDS

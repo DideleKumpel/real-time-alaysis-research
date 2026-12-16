@@ -141,7 +141,7 @@ def embedding_figure(crop, vec, distances, threshold, result, model_name, ref_cr
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dataset", type=Path, default=cfg.DATASET_DIR)
-    ap.add_argument("--yolo", default=cfg.DEFAULT_YOLO)
+    ap.add_argument("--yolo", default=cfg.APP_YOLO)
     ap.add_argument("--night-yolo", default="auto",
                     help="model dla klatek nocnych: auto = wersja -night modelu dziennego, brak = ten sam co w dzień, albo nazwa")
     ap.add_argument("--face-model", default=cfg.DEFAULT_FACE_MODEL)

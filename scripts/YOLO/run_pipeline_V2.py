@@ -198,7 +198,7 @@ def model_files(pattern: str) -> list[Path]:
     return files
 
 
-def commit_push(title: str, body: str, paths: list[Path], force: list[Path] = ()) -> None:
+def commit_push(title: str, body: str, paths: list[Path], force: list[Path] = ()) -> bool:
     """Commit na BRANCH przez osobny indeks (bez zmiany bieżącej gałęzi i plików roboczych), potem push."""
     import os
     try:
@@ -222,16 +222,25 @@ def commit_push(title: str, body: str, paths: list[Path], force: list[Path] = ()
             log(f"commit {commit[:9]} „{title}” na {BRANCH.split('/', 2)[2]}")
     except Exception as e:
         log(f"BŁĄD commitu „{title}”: {e}")
-        return
+        return False
     for attempt in range(4):
         r = subprocess.run(["git", "push", "-u", "origin", f"{BRANCH}:{BRANCH}"], cwd=ROOT, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=3600)
         if r.returncode == 0:
             log(f"push OK: origin/{BRANCH.split('/', 2)[2]}")
-            return
+            return True
         log(f"push nieudany (próba {attempt + 1}): {r.stderr.strip()[-300:]}")
         time.sleep(30 * 2 ** attempt)
     log("push nie wyszedł — spróbuję przy następnym etapie")
+    return False
+
+
+def shutdown_windows(pushed: bool) -> None:
+    msg = ("Praca zakonczona, commit wypchniety." if pushed else
+           "Praca zakonczona, ale commit/push sie nie udal (szczegoly w pipeline_V2.log).")
+    r = subprocess.run(["shutdown", "/s", "/t", "300", "/c", msg + " Wylaczenie za 5 min (anuluj: shutdown /a)."],
+                       capture_output=True, text=True, errors="replace")
+    log(f"shutdown za 5 min: kod {r.returncode} {r.stderr.strip()}")
 
 
 CMP_DIR = CMP.parent
@@ -296,8 +305,29 @@ def check_bench_models() -> bool:
     return True
 
 
+NIGHT_BASES = ["yolo26m", "yolov8m", "yolo26s", "yolov8n"]
+
+
+def wait_for_night() -> bool:
+    """Notatnik nocny uruchamia Dawid ręcznie w VS Code; ciąg czeka na 4 modele -night_V2 i bezczynne GPU,
+    potem zamyka kernel, który trzyma pamięć karty."""
+    idle = 0
+    while True:
+        missing = [b for b in NIGHT_BASES if not list(MODELS.glob(f"{b}-night_V2_*/weights/best.pt"))]
+        mem, util = gpu()
+        if not missing:
+            idle = idle + 1 if util < 40 else 0   # pulpit sam daje do ok. 25%, trening ok. 97%
+            if idle >= 3:
+                log(f"fine-tuning nocny zakończony (4 modele -night_V2); GPU {mem} MiB, {util}%")
+                if mem >= VRAM_FREE_BELOW_MIB:
+                    shutdown_training_kernel()
+                return True
+        status(f"CZEKAM_NA_TRENING_NOCNY (ręcznie w notatniku; brak: {missing or '-'}; GPU {mem} MiB, {util}%)")
+        time.sleep(POLL_S)
+
+
 STEPS = [
-    ("nocny", "Fine-tuning nocny (YOLO_Night_FineTuning_V2.ipynb)", lambda: run_notebook("YOLO_Night_FineTuning_V2.ipynb")),
+    ("nocny", "Fine-tuning nocny (ręcznie: YOLO_Night_FineTuning_V2.ipynb)", wait_for_night),
     ("podsumowanie", "Podsumowanie V2 (YOLO_Summary_Of_Results_V2.ipynb)", lambda: run_notebook("YOLO_Summary_Of_Results_V2.ipynb")),
     ("porownanie", "Porównanie miarami aplikacji (porownaj_V2_all.py)", lambda: run_cmd([str(CMP)], ROOT)),
     ("modele_benchmarku", "Kontrola: benchmark wskazuje modele V2", check_bench_models),
@@ -343,6 +373,8 @@ def commit_day():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--shutdown-after-night", action="store_true",
+                    help="po fine-tuningu nocnym: commit + push, wyłączenie komputera; bez podsumowania i benchmarków")
     args = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     STATE.mkdir(exist_ok=True)
@@ -363,7 +395,7 @@ def main():
         status("KROK commit: modele dzienne V2")
         commit_day()
         (STATE / "dzienne_commit.done").write_text(datetime.now().isoformat(), encoding="utf-8")
-    for _ in range(3):                       # kernel Jupytera po Run All dalej trzyma pamięć karty
+    for _ in range(0 if (STATE / "dzienne_kernel.done").exists() else 3):  # kernel po Run All trzyma pamięć karty
         mem, util = gpu()
         if 0 <= mem < VRAM_FREE_BELOW_MIB:
             break
@@ -375,7 +407,8 @@ def main():
         if done.exists():
             log(f"pomijam (zrobione): {title}")
             continue
-        wait_for_vram(False)
+        if key != "nocny":
+            wait_for_vram(False)
         status(f"KROK {key}: {title}")
         t0 = time.time()
         ok = fn()
@@ -388,8 +421,17 @@ def main():
         log(f"OK: {title} ({mins:.0f} min)")
         if key in COMMITS:
             t, body, files = COMMITS[key]
-            normal, forced = files()
-            commit_push(t, body, normal, forced)
+            pushed = False
+            try:
+                normal, forced = files()
+                pushed = commit_push(t, body, normal, forced)
+            except Exception as e:
+                log(f"BŁĄD commitu/pushu: {type(e).__name__}: {e}")
+            if key == "nocny" and args.shutdown_after_night:
+                status(f"KONIEC po fine-tuningu nocnym (push: {'OK' if pushed else 'NIEUDANY'}); wyłączam komputer, "
+                       "benchmarki ręcznie")
+                shutdown_windows(pushed)
+                return
     status("KONIEC: wszystkie kroki zakończone")
 
 
