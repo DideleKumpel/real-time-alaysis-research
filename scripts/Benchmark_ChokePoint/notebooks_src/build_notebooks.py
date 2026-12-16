@@ -51,7 +51,7 @@ from IPython.display import Image, Markdown, display
 pd.set_option("display.max_columns", 60, "display.width", 250)
 print("Folder benchmarku:", BENCH_DIR)
 print("Zbiór ChokePoint: ", cfg.DATASET_DIR, "(jest)" if cfg.DATASET_DIR.exists() else "(BRAK)")
-print("Domyślny model aplikacji:", cfg.DEFAULT_YOLO, "+", cfg.DEFAULT_FACE_MODEL)
+print("Domyślny model aplikacji:", cfg.APP_YOLO, "+", cfg.DEFAULT_FACE_MODEL)
 '''
 
 SHOW_HELPERS = '''
@@ -592,8 +592,8 @@ przerwać i uruchomić ponownie. Klatki nocne są generowane raz do `cache/night
         code('''
 CAMERAS = [1, 2, 4, 8]
 SCENARIO = cfg.DEFAULT_SCENARIO                 # z którego scenariusza brać nagrania kamer
-YOLO = [cfg.DEFAULT_YOLO]                       # model aplikacji; np. ["desktop/yolo26m", "yolov8n"]
-NIGHT_YOLO = "auto"                             # klatki nocne: "auto" = wersja -night, "brak" = jak w dzień, albo nazwa
+YOLO = [cfg.APP_YOLO]                           # model aplikacji na całą dobę; np. ["desktop/yolo26m", "yolov8n"]
+NIGHT_YOLO = "brak"                             # "brak" = jeden model w dzień i w nocy (jak aplikacja), "auto" = wersja -night, albo nazwa
 FACE_MODELS = [cfg.DEFAULT_FACE_MODEL]
 CONDITIONS = ["day", "night"]
 REPEATS = cfg.REPEATS
@@ -931,8 +931,8 @@ do DeepFace, embedding z odległościami do domowników. Panele są zapisywane w
         md("## 1. Konfiguracja"),
         code('''
 SCENARIO = cfg.DEFAULT_SCENARIO
-YOLO_NAME = cfg.DEFAULT_YOLO
-NIGHT_YOLO = "auto"                  # klatki nocne: "auto" = wersja -night, "brak" = jak w dzień, albo nazwa modelu
+YOLO_NAME = cfg.APP_YOLO             # model aplikacji na całą dobę
+NIGHT_YOLO = "brak"                  # "brak" = jeden model w dzień i w nocy (jak aplikacja), "auto" = wersja -night, albo nazwa
 FACE_MODEL = cfg.DEFAULT_FACE_MODEL
 EXAMPLES = 4                         # połowa domownicy, połowa obcy
 CONDITIONS = ["day", "night"]

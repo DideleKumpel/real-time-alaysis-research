@@ -350,10 +350,10 @@ def build_scenario_comparison(out_dir: Path) -> Path:
     """Zestawienie scenariuszy (p1 / p2 / tłum): najlepsza kombinacja i kombinacja domyślna aplikacji."""
     import bench_config as cfg
 
-    # Domyślny YOLO aplikacji ma w wynikach nazwę desktop/<model> albo <model> (te same wagi). W nocy bierzemy jego
-    # wersję -night, jeśli była mierzona (starsze wyniki jej nie mają).
+    # Aplikacja używa jednego modelu przez całą dobę (cfg.APP_YOLO, np. yolo26m-night). Starsze wyniki mogą go nie mieć,
+    # wtedy bierzemy model bazowy: desktop/<model> albo <model>.
     day_default = cfg.DEFAULT_YOLO.removeprefix("desktop/")
-    night_default = cfg.night_counterpart(cfg.DEFAULT_YOLO)
+    app_yolo = getattr(cfg, "APP_YOLO", None) or cfg.night_counterpart(cfg.DEFAULT_YOLO) or day_default
     rows = []
     for sc_dir in sorted(d for d in out_dir.iterdir() if (d / "tables" / "combo_summary.csv").exists()):
         meta = json.loads((sc_dir / "meta.json").read_text(encoding="utf-8"))
@@ -364,7 +364,7 @@ def build_scenario_comparison(out_dir: Path) -> Path:
             if d.empty:
                 continue
             best = d.iloc[0]
-            preferred = ([night_default] if cond == "night" else []) + [cfg.DEFAULT_YOLO, day_default]
+            preferred = [app_yolo, cfg.DEFAULT_YOLO, day_default]
             default_yolo = next((y for y in preferred if y in set(d.yolo)), "")
             default = d[(d.yolo == default_yolo) & (d.face_model == cfg.DEFAULT_FACE_MODEL)]
             dd = det[(det.condition == cond) & (det.yolo == best.yolo)]
@@ -387,7 +387,7 @@ def build_scenario_comparison(out_dir: Path) -> Path:
         scen = list(dict.fromkeys(table.scenario))
         fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), sharey=True)
         for ax, (col, title) in zip(axes, (("best_f1", "Najlepsza kombinacja w scenariuszu"),
-                                           ("default_f1", f"Domyślny YOLO ({day_default}, w nocy -night, jeśli zmierzony) + {cfg.DEFAULT_FACE_MODEL}"))):
+                                           ("default_f1", f"Model aplikacji ({app_yolo}, dzień i noc) + {cfg.DEFAULT_FACE_MODEL}"))):
             x = np.arange(len(scen))
             for k, cond in enumerate(("day", "night")):
                 d = table[table.condition == cond].set_index("scenario").reindex(scen)
