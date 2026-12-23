@@ -1,0 +1,41 @@
+{
+  "model": "mobilenet_v3_ssdlite_V2_S12000_E80_IMG320_B32",
+  "zbior": "Person&Head_DataSet_V2_train12k",
+  "zdjecia_train": 12000,
+  "zdjecia_val": 3069,
+  "ramki_train": {
+    "1": 35361,
+    "2": 42593
+  },
+  "ramki_val": {
+    "1": 6471,
+    "2": 5013
+  },
+  "epoki": 80,
+  "epoki_plan": 80,
+  "najlepsza_epoka": 70,
+  "czas_h": 3.03,
+  "img": 320,
+  "batch": 32,
+  "lr": 0.0005,
+  "optymalizator": "SGD + CosineAnnealingLR",
+  "patience": 15,
+  "mAP50": 0.6383,
+  "mAP50_95": -1.0,
+  "P_bestF1": 0.8195,
+  "R_bestF1": 0.5717,
+  "F1_best": 0.6735,
+  "conf_bestF1": 0.45,
+  "P_045": 0.8195,
+  "R_045": 0.5717,
+  "F1_045": 0.6735,
+  "fps_cpu": 41.7,
+  "fps_gpu": 57.5,
+  "ms_cpu": 23.99,
+  "ms_gpu": 17.38,
+  "rozmiar_MB": 9.2,
+  "parametry_M": 2.22,
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "torch": "2.14.1+cu130",
+  "torchvision": "0.29.1+cu130"
+}
