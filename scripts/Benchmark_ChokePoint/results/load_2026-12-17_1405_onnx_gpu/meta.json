@@ -1,0 +1,39 @@
+{
+  "started": "2026-12-17T14:05:52",
+  "cameras": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "conditions": [
+    "day",
+    "night"
+  ],
+  "repeats": 3,
+  "max_fps": 10.0,
+  "duration": null,
+  "household": 10,
+  "yolo_models": [
+    "yolo26m-night"
+  ],
+  "night_yolo": {
+    "yolo26m-night": null
+  },
+  "engine": "onnx-gpu",
+  "like": "load_2026-12-17_1246",
+  "face_models": [
+    "SFace"
+  ],
+  "sensitivity": 3,
+  "scenario": "p1",
+  "device": "auto",
+  "seeds": [
+    2027,
+    2028,
+    2029
+  ],
+  "finished": "2026-12-17T14:39:08",
+  "duration_min": 33.1,
+  "hardware": "Windows-10-10.0.26300-SP0 · AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD · 12 wątków CPU · GPU: NVIDIA GeForce RTX 5070 Ti"
+}

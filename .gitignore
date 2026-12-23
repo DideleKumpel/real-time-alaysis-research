@@ -30,3 +30,6 @@ __pycache__/
 
 # Lista kamer tej stacji (lokalna konfiguracja, tworzona przez aplikacje)
 Guardian.Desktop/data/camera_registry.json
+
+# Notatki robocze z rozmow (lokalnie, poza repo)
+docs/praca/
