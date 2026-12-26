@@ -21,7 +21,7 @@
   "optymalizator": "SGD + CosineAnnealingLR",
   "patience": 15,
   "mAP50": 0.6383,
-  "mAP50_95": -1.0,
+  "mAP50_95": 0.3549,
   "P_bestF1": 0.8195,
   "R_bestF1": 0.5717,
   "F1_best": 0.6735,
@@ -37,5 +37,14 @@
   "parametry_M": 2.22,
   "gpu": "NVIDIA GeForce RTX 5070 Ti",
   "torch": "2.14.1+cu130",
-  "torchvision": "0.29.1+cu130"
+  "torchvision": "0.29.1+cu130",
+  "mAP50_klasy": {
+    "Person": 0.6796,
+    "Human head": 0.5971
+  },
+  "mAP50_95_klasy": {
+    "Person": 0.3955,
+    "Human head": 0.3142
+  },
+  "ewaluacja_mAP": "MobileNet_Eval_V2.ipynb (limit 300 wykryć, próg pewności 0,001, 10 progów IoU 0,50–0,95)"
 }
