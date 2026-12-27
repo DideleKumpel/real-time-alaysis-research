@@ -164,6 +164,11 @@ nie zmienia drugiej.
 | Services | `PushDispatcher : BackgroundService` — czyta kanał, wybiera odbiorców, wysyła, usuwa nieważne tokeny |
 | Controllers | `PushTokensController` (`/me/push-tokens`) |
 
+**Włączenie (27.12):** w `appsettings.json` jest `Push:Enabled = true` i `Push:CredentialsPath =
+secrets/firebase-service-account.json` (ścieżka względna od katalogu `Guardian.API`, katalog `secrets/` w `.gitignore`).
+Gdy plik klucza istnieje, wysyłka idzie przez `FcmPushSender`; gdy go brak, API startuje normalnie z `LoggingPushSender`
+i ostrzeżeniem w logu. Aplikacja mobilna włącza FCM sama po dodaniu `Guardian.APP/Platforms/Android/google-services.json`.
+
 ### Reguły
 
 - Odpowiedź dla stacji (`POST /devices/me/incidents`) **nie czeka** na FCM — tylko zapis do kanału w pamięci.

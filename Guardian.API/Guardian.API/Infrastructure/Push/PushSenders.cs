@@ -15,12 +15,27 @@ public interface IPushSender
     Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, PushMessage message, CancellationToken ct);
 }
 
-/// <summary>Gdy powiadomienia są wyłączone (środowisko deweloperskie bez projektu Firebase).</summary>
-public sealed class LoggingPushSender(ILogger<LoggingPushSender> logger) : IPushSender
+/// <summary>
+/// Gdy FCM nie jest dostępny: Push:Enabled = false albo brak pliku klucza Firebase (Push:CredentialsPath).
+/// Wiadomości trafiają tylko do logu; przy włączonym push, ale bez klucza, przy starcie pojawia się ostrzeżenie.
+/// </summary>
+public sealed class LoggingPushSender : IPushSender
 {
+    private readonly ILogger<LoggingPushSender> _logger;
+
+    public LoggingPushSender(ILogger<LoggingPushSender> logger, IOptions<PushOptions> options)
+    {
+        _logger = logger;
+        var push = options.Value;
+        if (push.Enabled)
+            logger.LogWarning(
+                "Push:Enabled = true, ale brak pliku klucza konta serwisowego Firebase ({Path}) — powiadomienia trafiają tylko do logu.",
+                push.CredentialsPath);
+    }
+
     public Task<IReadOnlyList<string>> SendAsync(IReadOnlyList<string> tokens, PushMessage message, CancellationToken ct)
     {
-        logger.LogInformation("Push (wyłączony) do {Count} telefonów: {Title} — {Body}", tokens.Count, message.Title, message.Body);
+        _logger.LogInformation("Push (bez FCM) do {Count} telefonów: {Title} — {Body}", tokens.Count, message.Title, message.Body);
         return Task.FromResult<IReadOnlyList<string>>([]);
     }
 }

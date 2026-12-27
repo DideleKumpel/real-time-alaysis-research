@@ -2,24 +2,30 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Guardian.API.Infrastructure.Options;
 
-/// <summary>Powiadomienia push (Firebase Cloud Messaging). Wyłączone → wiadomości trafiają tylko do logu.</summary>
-public sealed class PushOptions : IValidatableObject
+/// <summary>
+/// Powiadomienia push (Firebase Cloud Messaging). Włączone domyślnie: gdy plik klucza konta serwisowego
+/// (<see cref="CredentialsPath"/>) istnieje, wysyłka idzie przez FCM; gdy go brak, API startuje normalnie,
+/// a wiadomości trafiają tylko do logu (z ostrzeżeniem przy starcie).
+/// </summary>
+public sealed class PushOptions
 {
     public const string Section = "Push";
 
     public bool Enabled { get; set; }
 
-    /// <summary>Plik klucza konta serwisowego Firebase (JSON) — poza repozytorium.</summary>
+    /// <summary>
+    /// Plik klucza konta serwisowego Firebase (JSON) — poza repozytorium (katalog <c>secrets/</c> jest w .gitignore).
+    /// Ścieżka względna liczona jest od katalogu aplikacji (content root).
+    /// </summary>
     public string? CredentialsPath { get; set; }
 
     [Required]
     public string AndroidChannelId { get; set; } = "alerts";
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (Enabled && (string.IsNullOrWhiteSpace(CredentialsPath) || !File.Exists(CredentialsPath)))
-            yield return new ValidationResult(
-                $"Push:Enabled = true wymaga istniejącego pliku Push:CredentialsPath (klucz konta serwisowego Firebase): '{CredentialsPath}'.",
-                [nameof(CredentialsPath)]);
-    }
+    /// <summary>Pełna ścieżka pliku klucza (względna → od <paramref name="contentRoot"/>) albo null, gdy nie podano.</summary>
+    public static string? ResolveCredentialsPath(string? path, string contentRoot) =>
+        string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path, contentRoot);
+
+    /// <summary>Czy wysyłać przez FCM: włączone i plik klucza istnieje.</summary>
+    public bool CanUseFcm => Enabled && CredentialsPath is not null && File.Exists(CredentialsPath);
 }

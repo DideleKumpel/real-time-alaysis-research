@@ -161,12 +161,22 @@ public static class ServiceCollectionExtensions
         });
     }
 
-    /// <summary>FCM, gdy skonfigurowany (Push:Enabled); w przeciwnym razie powiadomienia trafiają tylko do logu.</summary>
+    /// <summary>
+    /// FCM, gdy Push:Enabled i istnieje plik klucza Push:CredentialsPath; w przeciwnym razie powiadomienia
+    /// trafiają tylko do logu (brak pliku przy włączonym push nie blokuje startu API — patrz ostrzeżenie w logu).
+    /// </summary>
     private static void AddPush(IServiceCollection services, IConfiguration configuration)
     {
+        var contentRoot = configuration[HostDefaults.ContentRootKey] ?? Directory.GetCurrentDirectory();
+        services.PostConfigure<PushOptions>(o => o.CredentialsPath = PushOptions.ResolveCredentialsPath(o.CredentialsPath, contentRoot));
+
         services.AddSingleton<PushQueue>();
         services.AddHostedService<PushDispatcher>();
-        if (configuration.GetValue<bool>($"{PushOptions.Section}:{nameof(PushOptions.Enabled)}"))
+
+        var push = new PushOptions();
+        configuration.GetSection(PushOptions.Section).Bind(push);
+        push.CredentialsPath = PushOptions.ResolveCredentialsPath(push.CredentialsPath, contentRoot);
+        if (push.CanUseFcm)
             services.AddSingleton<IPushSender, FcmPushSender>();
         else
             services.AddSingleton<IPushSender, LoggingPushSender>();
